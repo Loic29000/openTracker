@@ -2,8 +2,8 @@ import os
 
 import pytest
 
-from fleur.config import DEFAULT_CONFIG
-from fleur.db import Database, PlayerNote
+from opentracker.config import DEFAULT_CONFIG
+from opentracker.db import Database, PlayerNote
 
 
 def test_notes_crud():
@@ -21,7 +21,7 @@ def test_notes_crud():
 
 
 def test_render_badge_and_lines():
-    from fleur.hud.overlay import render_lines, render_popup
+    from opentracker.hud.overlay import render_lines, render_popup
     cfg = DEFAULT_CONFIG
     plain = render_lines("Alice", {}, cfg)
     assert "●" not in plain and "✎" not in plain
@@ -33,7 +33,7 @@ def test_render_badge_and_lines():
 
 
 def test_apply_tag_uses_config_colors():
-    from fleur.hud.notes_dialog import apply_tag, tag_choices
+    from opentracker.hud.notes_dialog import apply_tag, tag_choices
     note = apply_tag(PlayerNote("Alice", note="x"), "nit", DEFAULT_CONFIG)
     assert (note.tag, note.label, note.color) == ("nit", "Nit", "#9aa5b1")
     assert apply_tag(note, None, DEFAULT_CONFIG).tag is None and note.note == "x"
@@ -49,7 +49,7 @@ def qapp():
 
 
 def test_note_dialog_perso(qapp):
-    from fleur.hud.notes_dialog import NoteDialog
+    from opentracker.hud.notes_dialog import NoteDialog
     dlg = NoteDialog(PlayerNote("Alice", "fish", "Fish", "#ff6b6b", "ancienne"), DEFAULT_CONFIG)
     assert dlg.combo.currentData() == "fish"
     dlg.combo.setCurrentIndex(dlg.combo.findData("perso"))
@@ -63,9 +63,9 @@ def test_note_dialog_perso(qapp):
 def test_manager_save_note_refreshes_panels(qapp, tmp_path):
     import copy
     from conftest import FIXTURES
-    from fleur.hud.overlay import HudManager, TableHud
-    from fleur.parser import iter_hands
-    from fleur.watcher import HistoryWatcher
+    from opentracker.hud.overlay import HudManager, TableHud
+    from opentracker.parser import iter_hands
+    from opentracker.watcher import HistoryWatcher
 
     db = Database(":memory:")
     hands = list(iter_hands((FIXTURES / "cash_6max.txt").read_text(encoding="utf-8")))

@@ -1,7 +1,7 @@
 import pytest
 from conftest import FIXTURES
 
-from fleur.equity import describe, equity, evaluate, parse_cards
+from opentracker.equity import describe, equity, evaluate, parse_cards
 
 
 def p(text):
@@ -52,8 +52,8 @@ def test_equity_known_values():
 
 
 def test_allin_ev_on_real_hands():
-    from fleur.allin import allin_ev, allin_situation
-    from fleur.parser import iter_hands
+    from opentracker.allin import allin_ev, allin_situation
+    from opentracker.parser import iter_hands
     hands = {h.hand_id.split("-")[1]: h
              for name in ("cash_6max.txt", "winamax_reelles.txt")
              for h in iter_hands((FIXTURES / name).read_text(encoding="utf-8"))}
@@ -69,9 +69,9 @@ def test_allin_ev_on_real_hands():
 
 
 def test_report_curves():
-    from fleur.allin import hero_allin_report
-    from fleur.db import Database
-    from fleur.parser import iter_hands
+    from opentracker.allin import hero_allin_report
+    from opentracker.db import Database
+    from opentracker.parser import iter_hands
     db = Database(":memory:")
     for name in ("cash_6max.txt", "winamax_reelles.txt"):
         db.add_hands(iter_hands((FIXTURES / name).read_text(encoding="utf-8")))

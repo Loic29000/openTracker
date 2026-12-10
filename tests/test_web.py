@@ -5,14 +5,14 @@ import urllib.request
 import pytest
 from conftest import FIXTURES
 
-from fleur.config import DEFAULT_CONFIG
-from fleur.db import Database
-from fleur.parser import iter_hands
+from opentracker.config import DEFAULT_CONFIG
+from opentracker.db import Database
+from opentracker.parser import iter_hands
 
 
 @pytest.fixture(scope="module")
 def db_path(tmp_path_factory):
-    path = tmp_path_factory.mktemp("web") / "fleur.db"
+    path = tmp_path_factory.mktemp("web") / "opentracker.db"
     db = Database(path)
     for name in ("cash_6max.txt", "winamax_reelles.txt"):
         db.add_hands(iter_hands((FIXTURES / name).read_text(encoding="utf-8")))
@@ -22,7 +22,7 @@ def db_path(tmp_path_factory):
 
 @pytest.fixture(scope="module")
 def server(db_path):
-    from fleur.web.server import AnalysisServer
+    from opentracker.web.server import AnalysisServer
     srv = AnalysisServer(db_path, dict(DEFAULT_CONFIG)).start()
     yield srv
     srv.stop()
@@ -47,7 +47,7 @@ def post(server, path, data):
 
 
 def test_page_and_token(server):
-    assert "Fleur" in get(server, "/", token=False)
+    assert "openTracker" in get(server, "/", token=False)
     with pytest.raises(urllib.error.HTTPError) as err:
         get(server, "/api/meta", token=False)
     assert err.value.code == 403
@@ -120,7 +120,7 @@ def test_backup(server, tmp_path, monkeypatch):
 
 
 def test_hand_class_and_grid():
-    from fleur.analysis import grid_labels, hand_class
+    from opentracker.analysis import grid_labels, hand_class
     assert [hand_class(c) for c in ("Ah Kd", "Qs Qc", "9h Th", "2c Ad", None, "Ah Kd Qs Jc")] == \
         ["AKo", "QQ", "T9s", "A2o", None, None]
     labels = grid_labels()

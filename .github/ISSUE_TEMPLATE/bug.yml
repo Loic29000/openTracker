@@ -18,7 +18,7 @@ body:
   - type: input
     id: version
     attributes:
-      label: Version de Fleur
+      label: Version de openTracker
       placeholder: "ex. v1.0.0 (menu de l'icône)"
     validations:
       required: true

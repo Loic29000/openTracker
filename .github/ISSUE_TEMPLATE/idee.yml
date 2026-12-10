@@ -16,5 +16,5 @@ body:
   - type: markdown
     attributes:
       value: |
-        Rappel : Fleur reste un outil d'analyse. Les aides à la décision pendant
+        Rappel : openTracker reste un outil d'analyse. Les aides à la décision pendant
         une main sont exclues (règles Winamax).

@@ -3,19 +3,19 @@ import time
 import pytest
 from conftest import FIXTURES
 
-from fleur.config import DEFAULT_CONFIG
-from fleur.db import Database
-from fleur.parser import iter_hands
-from fleur.web.server import AnalysisApp
+from opentracker.config import DEFAULT_CONFIG
+from opentracker.db import Database
+from opentracker.parser import iter_hands
+from opentracker.web.server import AnalysisApp
 
 
 @pytest.fixture
 def app(tmp_path):
-    db = Database(tmp_path / "fleur.db")
+    db = Database(tmp_path / "opentracker.db")
     for name in ("cash_6max.txt", "winamax_reelles.txt"):
         db.add_hands(iter_hands((FIXTURES / name).read_text(encoding="utf-8")))
     db.close()
-    return AnalysisApp(tmp_path / "fleur.db", dict(DEFAULT_CONFIG))
+    return AnalysisApp(tmp_path / "opentracker.db", dict(DEFAULT_CONFIG))
 
 
 def test_dashboard_payload(app):
@@ -35,7 +35,7 @@ def test_meta_reports_last_hand(app):
 
 
 def test_importer_thread_adds_new_hands(tmp_path):
-    from fleur.gui.analysis_window import _Importer
+    from opentracker.gui.analysis_window import _Importer
     hist = tmp_path / "history"
     hist.mkdir()
     (hist / "20260101_Table_real_holdem_no-limit.txt").write_text(
@@ -59,7 +59,7 @@ def test_importer_thread_adds_new_hands(tmp_path):
 
 
 def test_analyse_entry_point_accepts_any_option_order():
-    from fleur.analyse_main import build_argv
+    from opentracker.analyse_main import build_argv
     assert build_argv([]) == ["analyse"]
     assert build_argv(["--sans-import"]) == ["analyse", "--sans-import"]
     assert build_argv(["--sans-import", "--db", "x.db"]) == ["--db", "x.db", "analyse", "--sans-import"]

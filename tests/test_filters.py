@@ -3,9 +3,9 @@ import copy
 import pytest
 from conftest import FIXTURES
 
-from fleur.config import DEFAULT_CONFIG
-from fleur.db import Database
-from fleur.parser import iter_hands
+from opentracker.config import DEFAULT_CONFIG
+from opentracker.db import Database
+from opentracker.parser import iter_hands
 
 
 @pytest.fixture(scope="module")
@@ -47,7 +47,7 @@ def test_same_stakes(db):
 
 
 def test_unknown_player_and_filter_args(db):
-    from fleur.hud.overlay import stats_filter_args
+    from opentracker.hud.overlay import stats_filter_args
     assert db.totals(["Personne"], max_seats=6, seats_mode="same")["Personne"]["hands"] == 0
     cfg = copy.deepcopy(DEFAULT_CONFIG)
     hand = next(iter_hands((FIXTURES / "cash_6max.txt").read_text(encoding="utf-8")))
@@ -62,10 +62,10 @@ def test_tray_filter_menu_saves_config(tmp_path, monkeypatch):
     os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
     from PySide6.QtWidgets import QApplication
     app = QApplication.instance() or QApplication([])
-    from fleur.config import load_config
-    from fleur.hud.overlay import HudManager
-    from fleur.hud.tray import Tray
-    from fleur.watcher import HistoryWatcher
+    from opentracker.config import load_config
+    from opentracker.hud.overlay import HudManager
+    from opentracker.hud.tray import Tray
+    from opentracker.watcher import HistoryWatcher
     db = Database(":memory:")
     cfg = load_config()
     manager = HudManager(db, HistoryWatcher(db, []), cfg, tmp_path / "layouts.json")

@@ -3,19 +3,19 @@ from datetime import date
 import pytest
 from conftest import FIXTURES
 
-from fleur.config import DEFAULT_CONFIG
-from fleur.db import Database
-from fleur.parser import iter_hands
-from fleur.web.server import AnalysisApp, ApiError
+from opentracker.config import DEFAULT_CONFIG
+from opentracker.db import Database
+from opentracker.parser import iter_hands
+from opentracker.web.server import AnalysisApp, ApiError
 
 
 @pytest.fixture
 def app(tmp_path):
-    db = Database(tmp_path / "fleur.db")
+    db = Database(tmp_path / "opentracker.db")
     for name in ("cash_6max.txt", "winamax_reelles.txt"):
         db.add_hands(iter_hands((FIXTURES / name).read_text(encoding="utf-8")))
     db.close()
-    return AnalysisApp(tmp_path / "fleur.db", dict(DEFAULT_CONFIG))
+    return AnalysisApp(tmp_path / "opentracker.db", dict(DEFAULT_CONFIG))
 
 
 def test_period_and_weekly_totals(app):
@@ -49,7 +49,7 @@ def test_goals_flow(app):
 
 
 def test_goal_status_logic():
-    from fleur.progress import _status
+    from opentracker.progress import _status
     assert _status(None, 1, 2) == "pas assez de mains"
     assert _status(10, 20, 30) == "trop bas" and _status(40, 20, 30) == "trop élevé"
     assert _status(25, 20, 30) == "atteint" and _status(25, None, 30) == "atteint"

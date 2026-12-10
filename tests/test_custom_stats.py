@@ -2,8 +2,8 @@ import json
 
 import pytest
 
-from fleur.formulas import FormulaError, compile_formula, evaluate
-from fleur.stats import ALL_COUNTERS, STAT_BY_KEY, compute_all, make_custom_stat, set_custom_stats
+from opentracker.formulas import FormulaError, compile_formula, evaluate
+from opentracker.stats import ALL_COUNTERS, STAT_BY_KEY, compute_all, make_custom_stat, set_custom_stats
 
 KNOWN = frozenset(ALL_COUNTERS)
 
@@ -58,7 +58,7 @@ def test_make_custom_stat_validation():
 
 
 def test_config_loads_custom_stats(tmp_path):
-    from fleur.config import load_config
+    from opentracker.config import load_config
     path = tmp_path / "config.json"
     path.write_text(json.dumps({"custom_stats": [
         {"key": "fvr", "label": "FvR", "num": "fold_vs_bet_r", "den": "opp_vs_bet_r", "kind": "pct"}]}),
@@ -69,9 +69,9 @@ def test_config_loads_custom_stats(tmp_path):
 
 def test_editor_routes(tmp_path, monkeypatch):
     monkeypatch.setenv("APPDATA", str(tmp_path))
-    from fleur.config import DEFAULT_CONFIG, load_config
-    from fleur.web.server import AnalysisApp, ApiError
-    app = AnalysisApp(tmp_path / "fleur.db", dict(DEFAULT_CONFIG))
+    from opentracker.config import DEFAULT_CONFIG, load_config
+    from opentracker.web.server import AnalysisApp, ApiError
+    app = AnalysisApp(tmp_path / "opentracker.db", dict(DEFAULT_CONFIG))
     spec = {"key": "fvr", "label": "FvR", "num": "fold_vs_bet_r", "den": "opp_vs_bet_r", "kind": "pct"}
     _, r = app.handle("POST", "/api/custom_stats/test", {}, spec)
     assert r["value"] == "-"  # base vide

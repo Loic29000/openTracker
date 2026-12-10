@@ -3,14 +3,14 @@ import zipfile
 import pytest
 from conftest import FIXTURES
 
-from fleur.parser import iter_hands
+from opentracker.parser import iter_hands
 
 
 @pytest.fixture
 def diag(tmp_path, monkeypatch):
     monkeypatch.setenv("APPDATA", str(tmp_path))
-    from fleur.diagnostics import Diagnostics
-    return Diagnostics(tmp_path / "Fleur" / "diagnostic")
+    from opentracker.diagnostics import Diagnostics
+    return Diagnostics(tmp_path / "openTracker" / "diagnostic")
 
 
 def fixture_text():
@@ -18,7 +18,7 @@ def fixture_text():
 
 
 def test_fixture_hands_are_clean(diag):
-    from fleur.diagnostics import consistency_problems
+    from opentracker.diagnostics import consistency_problems
     for hand in iter_hands(fixture_text()):
         assert hand.unknown_lines == []
         assert consistency_problems(hand) == [], hand.hand_id
@@ -48,7 +48,7 @@ def test_parse_errors_and_report(diag, tmp_path):
     assert diag.parse_errors == 1
     assert "format bizarre" in (diag.dir / "mains_illisibles.txt").read_text(encoding="utf-8")
 
-    from fleur.diagnostics import make_report
+    from opentracker.diagnostics import make_report
     out = make_report(tmp_path, {"test": True})
     names = zipfile.ZipFile(out).namelist()
     assert "infos.json" in names and "diagnostic/mains_illisibles.txt" in names
@@ -57,13 +57,13 @@ def test_parse_errors_and_report(diag, tmp_path):
 def test_report_is_anonymized_by_default(tmp_path, monkeypatch):
     monkeypatch.setenv("APPDATA", str(tmp_path / "appdata"))
     monkeypatch.setenv("USERNAME", "lolo_win")
-    from fleur.config import app_dir
-    from fleur.diagnostics import Diagnostics, make_report
+    from opentracker.config import app_dir
+    from opentracker.diagnostics import Diagnostics, make_report
     d = Diagnostics(app_dir() / "diagnostic")
     text = fixture_text().replace("Hero", "MonPseudo").replace("Bob", "Le Gros Bob")
     broken = "Winamax Poker - CashGame - HandId: #1-2-3 - format bizarre\n"
     d.parse_error(broken + text.split("\n\n\n")[0], ValueError("test"))
-    (app_dir() / "fleur.log").write_text(
+    (app_dir() / "opentracker.log").write_text(
         "historiques : C:\\Users\\lolo_win\\Documents\\Winamax Poker\\accounts\\MonPseudo\\history\n"
         "session de lolo_win ; Le Gros Bob relance\n", encoding="utf-8")
 

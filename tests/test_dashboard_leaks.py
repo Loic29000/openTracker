@@ -3,9 +3,9 @@ from datetime import timedelta
 import pytest
 from conftest import FIXTURES
 
-from fleur.db import Database
-from fleur.leaks import REFERENCES, Reference, find_leaks
-from fleur.parser import iter_hands
+from opentracker.db import Database
+from opentracker.leaks import REFERENCES, Reference, find_leaks
+from opentracker.parser import iter_hands
 
 
 @pytest.fixture(scope="module")
@@ -35,7 +35,7 @@ def test_leaks_need_a_sample():
 
 
 def test_dashboard_html(db):
-    from fleur.dashboard import build_html, main_hero, sessions
+    from opentracker.dashboard import build_html, main_hero, sessions
     assert main_hero(db) == "Hero"
     page = build_html(db)
     for text in ("Tableau de bord", "Courbe de gains (€)", "Courbe de gains (big blinds)", "Par position",
@@ -48,5 +48,5 @@ def test_dashboard_html(db):
 
 
 def test_dashboard_without_hero():
-    from fleur.dashboard import build_html
+    from opentracker.dashboard import build_html
     assert "Aucune main" in build_html(Database(":memory:"))

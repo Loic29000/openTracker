@@ -1,9 +1,9 @@
 import pytest
 from conftest import FIXTURES
 
-from fleur.db import Database
-from fleur.parser import iter_hands
-from fleur.stats import compute_all, hand_counters, positions
+from opentracker.db import Database
+from opentracker.parser import iter_hands
+from opentracker.stats import compute_all, hand_counters, positions
 
 
 @pytest.fixture

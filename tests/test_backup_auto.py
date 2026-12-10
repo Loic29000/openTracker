@@ -3,13 +3,13 @@ import time
 
 from conftest import FIXTURES
 
-from fleur.backup import auto_backup_due, last_backup_age_hours, list_backups, start_auto_backup
-from fleur.db import Database
-from fleur.parser import iter_hands
+from opentracker.backup import auto_backup_due, last_backup_age_hours, list_backups, start_auto_backup
+from opentracker.db import Database
+from opentracker.parser import iter_hands
 
 
 def make_db(tmp_path):
-    path = tmp_path / "fleur.db"
+    path = tmp_path / "opentracker.db"
     db = Database(path)
     db.add_hands(iter_hands((FIXTURES / "cash_6max.txt").read_text(encoding="utf-8")))
     db.close()
@@ -34,7 +34,7 @@ def test_auto_backup_runs_once_per_interval(tmp_path):
 
 
 def test_backup_keeps_only_the_latest(tmp_path):
-    from fleur.backup import backup_file
+    from opentracker.backup import backup_file
     db_path, dest = make_db(tmp_path), tmp_path / "s"
     for _ in range(4):
         backup_file(db_path, dest, keep=2)

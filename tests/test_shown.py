@@ -3,9 +3,9 @@ import sqlite3
 import pytest
 from conftest import FIXTURES
 
-from fleur.db import Database
-from fleur.parser import iter_hands
-from fleur.summary import action_line
+from opentracker.db import Database
+from opentracker.parser import iter_hands
+from opentracker.summary import action_line
 
 
 @pytest.fixture(scope="module")
@@ -59,12 +59,12 @@ def test_old_database_is_backfilled(tmp_path, hands):
     db.close()
     db = Database(path)
     assert db.last_shown("Eve")[0].cards == "Ad Kd"
-    assert sqlite3.connect(path).execute("SELECT value FROM meta").fetchone()[0] == str(__import__("fleur.db").db.SCHEMA_VERSION)
+    assert sqlite3.connect(path).execute("SELECT value FROM meta").fetchone()[0] == str(__import__("opentracker.db").db.SCHEMA_VERSION)
 
 
 def test_popup_lists_shown_hands(hands):
-    from fleur.config import DEFAULT_CONFIG
-    from fleur.hud.overlay import render_cards, render_popup
+    from opentracker.config import DEFAULT_CONFIG
+    from opentracker.hud.overlay import render_cards, render_popup
     db = Database(":memory:")
     db.add_hands(hands.values())
     html = render_popup("Joueur3", db.totals(["Joueur3"])["Joueur3"], DEFAULT_CONFIG,

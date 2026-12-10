@@ -2,8 +2,8 @@ import copy
 
 import pytest
 
-from fleur.config import DEFAULT_CONFIG
-from fleur.profile import classify, classify_values
+from opentracker.config import DEFAULT_CONFIG
+from opentracker.profile import classify, classify_values
 
 
 @pytest.mark.parametrize("vpip, pfr, af, expected", [
@@ -38,7 +38,7 @@ def test_min_hands_threshold_and_config_labels():
 
 
 def test_badge_on_panel():
-    from fleur.hud.overlay import render_lines
+    from opentracker.hud.overlay import render_lines
     cfg = copy.deepcopy(DEFAULT_CONFIG)
     assert "Fish" in render_lines("X", totals(200, 90, 10), cfg)
     assert "Fish" not in render_lines("X", totals(20, 18, 2), cfg)

@@ -1,11 +1,11 @@
 import pytest
 from conftest import FIXTURES
 
-from fleur.config import DEFAULT_CONFIG
-from fleur.db import Database
-from fleur.gto_review import build_reviews, review_hand, summary
-from fleur.parser import iter_hands
-from fleur.web.server import AnalysisApp, ApiError
+from opentracker.config import DEFAULT_CONFIG
+from opentracker.db import Database
+from opentracker.gto_review import build_reviews, review_hand, summary
+from opentracker.parser import iter_hands
+from opentracker.web.server import AnalysisApp, ApiError
 
 
 @pytest.fixture(scope="module")

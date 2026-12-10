@@ -2,9 +2,9 @@ import sqlite3
 
 from conftest import FIXTURES
 
-from fleur.config import DEFAULT_CONFIG
-from fleur.db import Database
-from fleur.parser import iter_hands
+from opentracker.config import DEFAULT_CONFIG
+from opentracker.db import Database
+from opentracker.parser import iter_hands
 
 
 def load(db):
@@ -38,7 +38,7 @@ def test_old_database_gets_positions(tmp_path):
 
 
 def test_render_positions():
-    from fleur.hud.overlay import render_popup, render_positions
+    from opentracker.hud.overlay import render_popup, render_positions
     db = Database(":memory:")
     load(db)
     html = render_positions(db.position_totals("Hero"), DEFAULT_CONFIG)

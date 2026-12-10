@@ -3,18 +3,18 @@ from urllib.parse import quote
 import pytest
 from conftest import FIXTURES
 
-from fleur.config import DEFAULT_CONFIG
-from fleur.db import Database
-from fleur.parser import iter_hands
-from fleur.web.server import AnalysisApp, ApiError
+from opentracker.config import DEFAULT_CONFIG
+from opentracker.db import Database
+from opentracker.parser import iter_hands
+from opentracker.web.server import AnalysisApp, ApiError
 
 
 @pytest.fixture
 def app(tmp_path):
-    db = Database(tmp_path / "fleur.db")
+    db = Database(tmp_path / "opentracker.db")
     db.add_hands(iter_hands((FIXTURES / "cash_6max.txt").read_text(encoding="utf-8")))
     db.close()
-    return AnalysisApp(tmp_path / "fleur.db", dict(DEFAULT_CONFIG))
+    return AnalysisApp(tmp_path / "opentracker.db", dict(DEFAULT_CONFIG))
 
 
 def test_opponents_list(app):

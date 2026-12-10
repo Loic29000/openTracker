@@ -1,8 +1,8 @@
 import pytest
 from conftest import FIXTURES
 
-from fleur.parser import iter_hands
-from fleur.stats import compute_all, hand_counters
+from opentracker.parser import iter_hands
+from opentracker.stats import compute_all, hand_counters
 
 
 @pytest.fixture(scope="module")
@@ -53,8 +53,8 @@ def test_overbet_frequency():
 
 
 def test_popup_street_section():
-    from fleur.config import DEFAULT_CONFIG
-    from fleur.hud.overlay import render_popup, render_streets
+    from opentracker.config import DEFAULT_CONFIG
+    from opentracker.hud.overlay import render_popup, render_streets
     totals = {"hands": 50, "opp_bet_f": 10, "did_bet_f": 6, "opp_vs_bet_r": 8, "fold_vs_bet_r": 2,
               "opp_vs_big": 4, "fold_vs_big": 3, "n_bets": 10, "n_overbets": 1}
     html = render_streets(totals, DEFAULT_CONFIG)

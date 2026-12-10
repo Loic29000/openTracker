@@ -11,11 +11,11 @@ Particularités du format confirmées sur les historiques :
 import pytest
 from conftest import FIXTURES
 
-from fleur.db import Database
-from fleur.diagnostics import consistency_problems
-from fleur.parser import iter_hands
-from fleur.stats import hand_counters
-from fleur.watcher import HistoryWatcher
+from opentracker.db import Database
+from opentracker.diagnostics import consistency_problems
+from opentracker.parser import iter_hands
+from opentracker.stats import hand_counters
+from opentracker.watcher import HistoryWatcher
 
 
 @pytest.fixture(scope="module")

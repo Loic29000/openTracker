@@ -1,6 +1,6 @@
 import json
 
-from fleur.hud.layouts import DEFAULT_LAYOUTS, Layouts, visual_index
+from opentracker.hud.layouts import DEFAULT_LAYOUTS, Layouts, visual_index
 
 
 def test_only_modified_formats_are_saved(tmp_path):
@@ -23,7 +23,7 @@ def test_hero_at_bottom_clockwise():
 
 
 def test_fit_table_keeps_winamax_proportions():
-    from fleur.hud.overlay import fit_table
+    from opentracker.hud.overlay import fit_table
     # capture réelle : 1368x1031 -> table pleine fenêtre ; 1789x1027 -> bandes latérales
     assert all(abs(a - b) < 0.5 for a, b in zip(fit_table(0, 0, 1368, 1031, 1.327), (0, 0, 1368, 1031)))
     x, y, w, h = fit_table(0, 0, 1789, 1027, 1.327)
@@ -36,7 +36,7 @@ def test_fit_table_keeps_winamax_proportions():
 
 
 def test_popup_always_fits_on_screen():
-    from fleur.hud.overlay import fit_popup
+    from opentracker.hud.overlay import fit_popup
     screen = (0, 0, 1366, 1040)  # zone utile de l'écran (barre des tâches exclue)
     # panneau en bas de l'écran (cas de la capture) : le popup passe au-dessus
     x, y, w, h = fit_popup((765, 770, 140, 60), (300, 500), screen)

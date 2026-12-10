@@ -1,16 +1,16 @@
 from conftest import FIXTURES
 
-from fleur.config import DEFAULT_CONFIG
-from fleur.db import Database
-from fleur.parser import iter_hands
-from fleur.web.server import AnalysisApp
+from opentracker.config import DEFAULT_CONFIG
+from opentracker.db import Database
+from opentracker.parser import iter_hands
+from opentracker.web.server import AnalysisApp
 
 
 def make_app(tmp_path):
-    db = Database(tmp_path / "fleur.db")
+    db = Database(tmp_path / "opentracker.db")
     db.add_hands(iter_hands((FIXTURES / "winamax_reelles.txt").read_text(encoding="utf-8")))
     db.close()
-    return AnalysisApp(tmp_path / "fleur.db", dict(DEFAULT_CONFIG))
+    return AnalysisApp(tmp_path / "opentracker.db", dict(DEFAULT_CONFIG))
 
 
 def test_mark_lifecycle_and_filters(tmp_path):
@@ -35,7 +35,7 @@ def test_mark_lifecycle_and_filters(tmp_path):
 
 def test_mark_unknown_hand(tmp_path):
     import pytest
-    from fleur.web.server import ApiError
+    from opentracker.web.server import ApiError
     app = make_app(tmp_path)
     with pytest.raises(ApiError):
         app.handle("POST", "/api/mark", {}, {"hand_id": "nope", "tags": ["x"]})

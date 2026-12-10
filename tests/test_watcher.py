@@ -3,8 +3,8 @@ import time
 
 from conftest import FIXTURES
 
-from fleur.db import Database
-from fleur.watcher import HistoryWatcher, complete_prefix_length
+from opentracker.db import Database
+from opentracker.watcher import HistoryWatcher, complete_prefix_length
 
 
 def test_incremental_reads(tmp_path):
@@ -41,7 +41,7 @@ def test_last_hand_needs_summary_and_settle():
 
 def test_find_history_dirs_current_client(tmp_path, monkeypatch):
     # Client Winamax actuel : %APPDATA%\winamax\documents\accounts\<pseudo>\history
-    from fleur.watcher import find_history_dirs
+    from opentracker.watcher import find_history_dirs
     hist = tmp_path / "winamax" / "documents" / "accounts" / "pseudo" / "history"
     hist.mkdir(parents=True)
     monkeypatch.setenv("APPDATA", str(tmp_path))

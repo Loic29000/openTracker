@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from fleur import install
+from opentracker import install
 
 
 class FakeRunner:
@@ -21,7 +21,7 @@ class FakeRunner:
 def fake_env(tmp_path, monkeypatch):
     monkeypatch.setenv("APPDATA", str(tmp_path / "Roaming"))
     monkeypatch.setattr(install, "desktop_dir", lambda: tmp_path / "Desktop")
-    exe = tmp_path / "dist" / "Fleur" / "Fleur.exe"
+    exe = tmp_path / "dist" / "openTracker" / "openTracker.exe"
     exe.parent.mkdir(parents=True)
     exe.write_text("exe")
     monkeypatch.setattr(install, "program_path", lambda: exe)
@@ -32,8 +32,8 @@ def fake_env(tmp_path, monkeypatch):
 def test_create_shortcuts(fake_env):
     runner = FakeRunner()
     made = install.create_shortcuts(runner=runner)
-    assert sorted(p.name for p in made) == ["Fleur.lnk", "Fleur.lnk"]
-    assert (install.start_menu_dir() / "Fleur.lnk").is_file() and (fake_env / "Desktop" / "Fleur.lnk").is_file()
+    assert sorted(p.name for p in made) == ["openTracker.lnk", "openTracker.lnk"]
+    assert (install.start_menu_dir() / "openTracker.lnk").is_file() and (fake_env / "Desktop" / "openTracker.lnk").is_file()
     assert "IconLocation" in runner.calls[0][-1]
 
 
@@ -51,10 +51,14 @@ def test_old_shortcuts_are_migrated(fake_env):
     for name in install.OLD_SHORTCUTS:
         (desktop / name).write_text("old")
     install.startup_dir().mkdir(parents=True)
-    (install.startup_dir() / "Fleur HUD.lnk").write_text("old")
+    (install.startup_dir() / "Fleur.lnk").write_text("old")
+    legacy_menu = install.legacy_menu_dir()
+    legacy_menu.mkdir(parents=True)
+    (legacy_menu / "Fleur.lnk").write_text("old")
     assert install.migrate_shortcuts(runner=runner) is True
-    assert sorted(p.name for p in desktop.iterdir()) == ["Fleur.lnk"]
-    assert (install.startup_dir() / "Fleur.lnk").is_file() and not (install.startup_dir() / "Fleur HUD.lnk").exists()
+    assert sorted(p.name for p in desktop.iterdir()) == ["openTracker.lnk"]
+    assert (install.startup_dir() / "openTracker.lnk").is_file() and not (install.startup_dir() / "Fleur.lnk").exists()
+    assert not legacy_menu.exists() and (install.start_menu_dir() / "openTracker.lnk").is_file()
     assert install.migrate_shortcuts(runner=runner) is False  # plus rien à migrer
 
 

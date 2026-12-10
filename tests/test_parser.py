@@ -1,6 +1,6 @@
 from conftest import FIXTURES
 
-from fleur.parser import iter_hands, parse_amount, split_hands
+from opentracker.parser import iter_hands, parse_amount, split_hands
 
 
 def load():

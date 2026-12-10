@@ -1,6 +1,6 @@
 name: Version Windows
 
-# Construit Fleur pour Windows et publie une version téléchargeable :
+# Construit openTracker pour Windows et publie une version téléchargeable :
 #   git tag v1.0.0 && git push origin v1.0.0
 # Lancement manuel possible (onglet Actions) : l'archive est alors seulement
 # disponible comme artefact du workflow, sans publier de version.
@@ -26,22 +26,22 @@ jobs:
           cache: pip
       - run: pip install -r requirements-dev.txt
       - run: python -m pytest -q
-      - name: Construction de Fleur.exe
+      - name: Construction de openTracker.exe
         shell: cmd
         run: |
-          pyinstaller --noconfirm --onedir --windowed --name Fleur --icon fleur\assets\fleur.ico ^
-            --add-data "fleur\web\static;fleur\web\static" --add-data "fleur\assets;fleur\assets" ^
-            fleur\__main__.py
+          pyinstaller --noconfirm --onedir --windowed --name openTracker --icon opentracker\assets\opentracker.ico ^
+            --add-data "opentracker\web\static;opentracker\web\static" --add-data "opentracker\assets;opentracker\assets" ^
+            opentracker\__main__.py
       - name: Archive
         shell: pwsh
         run: |
-          $name = if ($env:GITHUB_REF_TYPE -eq 'tag') { "Fleur-$env:GITHUB_REF_NAME-windows" } else { "Fleur-dev-windows" }
-          Copy-Item LICENSE dist\Fleur\LICENSE.txt
-          Compress-Archive -Path dist\Fleur -DestinationPath "$name.zip"
+          $name = if ($env:GITHUB_REF_TYPE -eq 'tag') { "openTracker-$env:GITHUB_REF_NAME-windows" } else { "openTracker-dev-windows" }
+          Copy-Item LICENSE dist\openTracker\LICENSE.txt
+          Compress-Archive -Path dist\openTracker -DestinationPath "$name.zip"
           "ARCHIVE=$name.zip" | Out-File -FilePath $env:GITHUB_ENV -Append
       - uses: actions/upload-artifact@v4
         with:
-          name: fleur-windows
+          name: opentracker-windows
           path: ${{ env.ARCHIVE }}
       - name: Publication de la version
         if: github.ref_type == 'tag'
@@ -49,4 +49,4 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$env:GITHUB_REF_NAME" "$env:ARCHIVE" --title "Fleur $env:GITHUB_REF_NAME" --generate-notes
+          gh release create "$env:GITHUB_REF_NAME" "$env:ARCHIVE" --title "openTracker $env:GITHUB_REF_NAME" --generate-notes

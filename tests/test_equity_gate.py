@@ -1,11 +1,11 @@
 import pytest
 
-from fleur.config import DEFAULT_CONFIG
-from fleur.web.server import AnalysisApp, ApiError
+from opentracker.config import DEFAULT_CONFIG
+from opentracker.web.server import AnalysisApp, ApiError
 
 
 def app_with(table_open: bool, tmp_path) -> AnalysisApp:
-    return AnalysisApp(tmp_path / "fleur.db", dict(DEFAULT_CONFIG), table_open=lambda: table_open)
+    return AnalysisApp(tmp_path / "opentracker.db", dict(DEFAULT_CONFIG), table_open=lambda: table_open)
 
 
 def test_equity_blocked_while_a_table_is_open(tmp_path):
@@ -33,7 +33,7 @@ def test_equity_rejects_bad_cards(tmp_path):
 
 
 def test_table_open_detection(monkeypatch):
-    from fleur.hud import win32
+    from opentracker.hud import win32
     W = win32.WindowInfo if hasattr(win32, "WindowInfo") else None
     monkeypatch.setattr(win32, "IS_WINDOWS", True)
     monkeypatch.setattr(win32, "list_windows", lambda: [W(1, "Winamax")] if W else [])
