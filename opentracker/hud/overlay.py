@@ -10,7 +10,7 @@ from pathlib import Path
 
 from PySide6.QtCore import QObject, QPoint, Qt, QTimer
 from PySide6.QtGui import QFont, QGuiApplication
-from PySide6.QtWidgets import QApplication, QLabel, QMenu, QScrollArea, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QApplication, QFrame, QLabel, QMenu, QScrollArea, QVBoxLayout, QWidget
 
 from opentracker.db import Database, PlayerNote
 from opentracker.hud import win32
@@ -36,9 +36,16 @@ def stats_filter_args(cfg: dict, hand: Hand) -> dict:
             "seats_mode": filt.get("seats", "all"), "stakes_mode": filt.get("stakes", "all")}
 
 
+# Palette shared with the analysis app (dark theme values)
+TEXT, MUTED, FAINT, SEP = "#f2f2f7", "#98989f", "#8e8e93", "#48484a"
+BLUE, GREEN, YELLOW, RED = "#0a84ff", "#30d158", "#ffd60a", "#ff453a"
+
 # Light theme: darker colours so that they stay readable on a light background
-_LIGHT = {"#4fa3ff": "#1f6fd1", "#7ddc6f": "#2e8b3e", "#ffd84a": "#a87b00", "#ff6b6b": "#d03030",
-          "#e8e8e8": "#222222", "#bbbbbb": "#555555", "#777": "#999", "#888": "#777"}
+# (older colours are kept so that saved configurations still look right)
+_LIGHT = {BLUE: "#0062cc", GREEN: "#248a3d", YELLOW: "#a05a00", RED: "#d70015",
+          TEXT: "#1c1c1e", MUTED: "#6c6c70", FAINT: "#8e8e93", SEP: "#c7c7cc",
+          "#4fa3ff": "#1f6fd1", "#7ddc6f": "#2e8b3e", "#ffd84a": "#a87b00", "#ff6b6b": "#d03030",
+          "#e8e8e8": "#1c1c1e", "#bbbbbb": "#6c6c70", "#777": "#999", "#888": "#777"}
 
 
 def theme_color(color: str, cfg: dict) -> str:
@@ -48,15 +55,26 @@ def theme_color(color: str, cfg: dict) -> str:
 
 
 def panel_style(cfg: dict) -> str:
+    """Style of the rounded card behind a panel or the popup."""
     if cfg.get("hud_theme") == "light":
-        return "background:#f4f4f4; border:1px solid #bbb;"
-    return "background:#151515; border:1px solid #333;"
+        return "background:#ffffff; border:1px solid #d1d1d6; border-radius:9px;"
+    return "background:#1c1c1e; border:1px solid #3a3a3c; border-radius:9px;"
+
+
+def hud_font(size: int, bold: bool = False) -> QFont:
+    """The interface font of the analysis app (Segoe UI on Windows, figures of equal width)."""
+    font = QFont()
+    font.setFamilies(["Segoe UI Variable Text", "Segoe UI", "Inter", "Helvetica Neue", "Arial"])
+    font.setPointSize(size)
+    font.setWeight(QFont.Weight.DemiBold if bold else QFont.Weight.Medium)
+    font.setHintingPreference(QFont.HintingPreference.PreferNoHinting)
+    return font
 
 
 def color_for(key: str, sv: StatValue, hands: float, cfg: dict) -> str:
     rules = cfg.get("colors", {}).get(key)
     if not rules or sv.value is None or hands < cfg.get("min_hands_for_colors", 0):
-        return theme_color("#e8e8e8", cfg)
+        return theme_color(TEXT, cfg)
     for threshold, color in rules:
         if sv.value < threshold:
             return theme_color(color, cfg)
@@ -69,10 +87,10 @@ def render_badge(note: PlayerNote | None) -> str:
         return ""
     out = ""
     if note.tag:
-        color = html.escape(note.color or "#e8e8e8")
+        color = html.escape(note.color or TEXT)
         out += f"<span style='color:{color}'>● {html.escape((note.label or '')[:10])}</span> "
     if note.note.strip():
-        out += "<span style='color:#ffd84a'>✎</span> "
+        out += f"<span style='color:{YELLOW}'>✎</span> "
     return out
 
 
@@ -91,7 +109,7 @@ def render_lines(player: str, totals: dict[str, float], cfg: dict, note: PlayerN
     stats = compute_all(totals)
     hands = totals.get("hands", 0)
     rows = [render_profile(totals, cfg) + render_badge(note)
-            + f"<span style='color:{theme_color('#bbbbbb', cfg)}'>{html.escape(player[:16])}</span>"]
+            + f"<span style='color:{theme_color(MUTED, cfg)}'>{html.escape(player[:16])}</span>"]
     for line in cfg["hud_lines"]:
         parts = []
         for key in line:
@@ -103,11 +121,11 @@ def render_lines(player: str, totals: dict[str, float], cfg: dict, note: PlayerN
             if sd.kind == "count":
                 text = f"({text})"
             parts.append(f"<span style='color:{color_for(key, sv, hands, cfg)}'>{text}</span>")
-        rows.append("<span style='color:#777'>/</span>".join(parts))
+        rows.append(f"<span style='color:{theme_color(SEP, cfg)}'> / </span>".join(parts))
     return "<br>".join(rows)
 
 
-_SUITS = {"s": ("♠", "#e8e8e8"), "h": ("♥", "#ff6b6b"), "d": ("♦", "#4fa3ff"), "c": ("♣", "#7ddc6f")}
+_SUITS = {"s": ("♠", TEXT), "h": ("♥", RED), "d": ("♦", BLUE), "c": ("♣", GREEN)}
 
 
 def render_cards(cards: str) -> str:
@@ -115,7 +133,7 @@ def render_cards(cards: str) -> str:
     out = []
     for card in cards.split():
         rank, suit = card[:-1], card[-1:].lower()
-        symbol, color = _SUITS.get(suit, (suit, "#e8e8e8"))
+        symbol, color = _SUITS.get(suit, (suit, TEXT))
         out.append(f"<span style='color:{color}'>{html.escape(rank)}{symbol}</span>")
     return " ".join(out)
 
@@ -124,15 +142,15 @@ def render_shown(shown: list) -> str:
     """Popup lines for the last hands shown at showdown."""
     if not shown:
         return ""
-    rows = [f"<tr><td colspan=3 style='color:#bbbbbb'><br><b>{_('Hands shown')}</b></td></tr>"]
+    rows = [f"<tr><td colspan=3 style='font-size:large'><br><b>{_('Hands shown')}</b></td></tr>"]
     for sh in shown:
-        color = "#7ddc6f" if sh.net > 0 else "#ff6b6b" if sh.net < 0 else "#e8e8e8"
+        color = GREEN if sh.net > 0 else RED if sh.net < 0 else TEXT
         result = f"{sh.net:+.2f} ({sh.net_bb:+.1f} bb)"
-        board = render_cards(sh.board) if sh.board else f"<span style='color:#888'>{_('no flop')}</span>"
+        board = render_cards(sh.board) if sh.board else f"<span style='color:{FAINT}'>{_('no flop')}</span>"
         rows.append(
             f"<tr><td colspan=3><b>{render_cards(sh.cards)}</b>&nbsp; {board}"
             f"&nbsp; <span style='color:{color}'>{result}</span><br>"
-            f"<span style='color:#aaaaaa'>&nbsp;&nbsp;{html.escape(sh.line)}</span></td></tr>"
+            f"<span style='color:{MUTED}'>&nbsp;&nbsp;{html.escape(sh.line)}</span></td></tr>"
         )
     return "".join(rows)
 
@@ -146,7 +164,7 @@ def render_positions(by_pos: dict[str, dict[str, float]], cfg: dict) -> str:
     if not by_pos:
         return ""
     head = "".join(f"<td align=right><b>{label}</b></td>" for _key, label in POSITION_STATS)
-    rows = [f"<tr><td colspan=3 style='color:#bbbbbb'><br><b>{_('By position')}</b></td></tr>",
+    rows = [f"<tr><td colspan=3 style='font-size:large'><br><b>{_('By position')}</b></td></tr>",
             f"<tr><td colspan=3><table cellspacing=0 cellpadding=1><tr><td></td>"
             f"<td align=right>{_('Hands')}</td>{head}</tr>"]
     for pos in sorted(by_pos, key=lambda p: POSITION_ORDER.index(p) if p in POSITION_ORDER else 99):
@@ -158,7 +176,7 @@ def render_positions(by_pos: dict[str, dict[str, float]], cfg: dict) -> str:
             if key == "fsteal" and pos not in ("SB", "BB"):
                 cells.append("<td></td>")
                 continue
-            sample = f"<span style='color:#777'>({int(sv.den)})</span>" if sv.den else ""
+            sample = f"<span style='color:{FAINT}'>({int(sv.den)})</span>" if sv.den else ""
             color = color_for(key, sv, totals.get("hands", 0), cfg)
             cells.append(f"<td align=right>&nbsp;<span style='color:{color}'>{sv.format('pct')}</span>{sample}</td>")
         rows.append(f"<tr><td>{pos}</td><td align=right>{int(totals.get('hands', 0))}</td>{''.join(cells)}</tr>")
@@ -171,10 +189,10 @@ def render_popup(player: str, totals: dict[str, float], cfg: dict, note: PlayerN
     stats = compute_all(totals)
     hands = totals.get("hands", 0)
     rows = [f"<tr><td colspan=3>{render_profile(totals, cfg)}{render_badge(note)}"
-            f"<b>{html.escape(player)}</b></td></tr>"]
+            f"<b style='font-size:x-large'>{html.escape(player)}</b></td></tr>"]
     if note and note.note.strip():
         text = html.escape(note.note).replace("\n", "<br>")
-        rows.append(f"<tr><td colspan=3 style='color:#ffd84a'>{text}</td></tr>")
+        rows.append(f"<tr><td colspan=3 style='color:{YELLOW}'>{text}</td></tr>")
     for key in cfg["popup_stats"]:
         sd = STAT_BY_KEY.get(key)
         if not sd:
@@ -182,17 +200,17 @@ def render_popup(player: str, totals: dict[str, float], cfg: dict, note: PlayerN
         sv = stats[key]
         sample = "" if sd.kind in ("count", "money", "bb100") else f"{int(sv.num)}/{int(sv.den)}"
         rows.append(
-            f"<tr><td>{_(sd.label)}</td><td align=right style='color:{color_for(key, sv, hands, cfg)}'>"
-            f"<b>{sv.format(sd.kind)}</b></td>"
-            f"<td style='color:#888'>&nbsp;{sample}</td></tr>"
+            f"<tr><td style='color:{MUTED}'>{_(sd.label)}</td><td align=right style='color:{color_for(key, sv, hands, cfg)}'>"
+            f"&nbsp;&nbsp;<b>{sv.format(sd.kind)}</b></td>"
+            f"<td style='color:{FAINT}'>&nbsp;{sample}</td></tr>"
         )
     # Two columns to stay compact: stats on the left, details on the right
     right = render_streets(totals, cfg) + render_positions(by_pos or {}, cfg) + render_shown(shown or [])
-    left = f"<table cellspacing=0 cellpadding=1>{''.join(rows)}</table>"
+    left = f"<table cellspacing=0 cellpadding=2>{''.join(rows)}</table>"
     if not right:
         return left
-    return (f"<table cellspacing=0 cellpadding=0><tr><td valign=top>{left}</td><td width=14></td>"
-            f"<td valign=top><table cellspacing=0 cellpadding=1>{right}</table></td></tr></table>")
+    return (f"<table cellspacing=0 cellpadding=0><tr><td valign=top>{left}</td><td width=24></td>"
+            f"<td valign=top><table cellspacing=0 cellpadding=2>{right}</table></td></tr></table>")
 
 
 def fit_popup(anchor: tuple[int, int, int, int], size: tuple[int, int],
@@ -219,10 +237,10 @@ def fit_popup(anchor: tuple[int, int, int, int], size: tuple[int, int],
 
 def _pct_cell(sv, key: str, totals: dict, cfg: dict) -> str:
     if not sv.den:
-        return "<td align=right style='color:#555'>-</td>"
+        return f"<td align=right style='color:{SEP}'>-</td>"
     color = color_for(key, sv, totals.get("hands", 0), cfg)
     return (f"<td align=right>&nbsp;<span style='color:{color}'>{sv.value:.0f}</span>"
-            f"<span style='color:#777'>({int(sv.den)})</span></td>")
+            f"<span style='color:{FAINT}'>({int(sv.den)})</span></td>")
 
 
 def render_streets(totals: dict[str, float], cfg: dict) -> str:
@@ -231,7 +249,7 @@ def render_streets(totals: dict[str, float], cfg: dict) -> str:
     if not any(totals.get(k) for k in ("opp_bet_f", "opp_vs_bet_f", "opp_bet_t", "opp_vs_bet_t",
                                        "opp_bet_r", "opp_vs_bet_r")):
         return ""
-    rows = [f"<tr><td colspan=3 style='color:#bbbbbb'><br><b>{_('By street')}</b></td></tr>",
+    rows = [f"<tr><td colspan=3 style='font-size:large'><br><b>{_('By street')}</b></td></tr>",
             f"<tr><td colspan=3><table cellspacing=0 cellpadding=1><tr><td></td><td align=right>{_('Bet')}</td>"
             f"<td align=right>{_('Fold vs bet')}</td><td align=right>{_('Raise')}</td></tr>"]
     for s, name in (("f", "Flop"), ("t", "Turn"), ("r", "River")):
@@ -244,7 +262,7 @@ def render_streets(totals: dict[str, float], cfg: dict) -> str:
     return "".join(rows)
 
 
-class StatsPopup(QScrollArea):
+class StatsPopup(QWidget):
     """Detailed popup: always fully visible on screen (scrolls if needed).
     Left click or Escape closes it."""
 
@@ -252,14 +270,37 @@ class StatsPopup(QScrollArea):
         super().__init__(None)
         self.setWindowFlags(Qt.WindowType.FramelessWindowHint | Qt.WindowType.Tool
                             | Qt.WindowType.WindowStaysOnTopHint)
-        self.setStyleSheet("QScrollArea { background:#1d1d1d; border:1px solid #555; }"
-                           "QLabel { background:#1d1d1d; color:#e8e8e8; padding:4px; }")
+        # Rounded card: the window itself is transparent
+        self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(0, 0, 0, 0)
+        card = QFrame(self)
+        card.setObjectName("card")
+        card.setStyleSheet(
+            "#card { background:#1c1c1e; border:1px solid #3a3a3c; border-radius:14px; }"
+            f"QLabel {{ background:transparent; color:{TEXT}; padding:12px 14px; border:none; }}"
+            "QScrollArea, QScrollArea > QWidget > QWidget { background:transparent; border:none; }"
+            "QScrollBar:vertical { background:transparent; width:10px; margin:10px 2px; }"
+            "QScrollBar::handle:vertical { background:#48484a; border-radius:3px; min-height:24px; }"
+            "QScrollBar::add-line, QScrollBar::sub-line { height:0; width:0; }"
+            "QScrollBar:horizontal { height:0; }")
+        outer.addWidget(card)
+        inner = QVBoxLayout(card)
+        inner.setContentsMargins(1, 1, 1, 1)
+        self.scroll = QScrollArea(card)
+        self.scroll.setFrameShape(QFrame.Shape.NoFrame)
+        self.scroll.viewport().setAutoFillBackground(False)
+        inner.addWidget(self.scroll)
         self.label = QLabel()
+        self.label.setFont(hud_font(10))
         self.label.setTextFormat(Qt.TextFormat.RichText)
         self.label.mousePressEvent = lambda _e: self.hide()
-        self.setWidget(self.label)
-        self.setWidgetResizable(True)
-        self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
+        self.scroll.setWidget(self.label)
+        self.scroll.setWidgetResizable(True)
+        self.scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
+
+    def verticalScrollBar(self):
+        return self.scroll.verticalScrollBar()
 
     def keyPressEvent(self, event):
         if event.key() == Qt.Key.Key_Escape:
@@ -277,9 +318,9 @@ class StatsPopup(QScrollArea):
         hint = self.label.sizeHint()
         bar = self.verticalScrollBar().sizeHint().width()
         x, y, w, h = fit_popup((anchor.x(), anchor.y(), anchor.width(), anchor.height()),
-                               (hint.width() + 4, hint.height() + 4),
+                               (hint.width() + 6, hint.height() + 6),
                                (avail.x(), avail.y(), avail.width(), avail.height()))
-        if h < hint.height() + 4:  # it will scroll: room for the scrollbar
+        if h < hint.height() + 6:  # it will scroll: room for the scrollbar
             w = min(w + bar, avail.width() - 8)
         self.setGeometry(x, y, w, h)
 
@@ -298,20 +339,25 @@ class HudPanel(QWidget):
         self._popup: "StatsPopup | None" = None
 
         self.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating)
+        self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
         self.setWindowOpacity(cfg.get("opacity", 0.85))
-        self.setStyleSheet(panel_style(cfg))
-        layout = QVBoxLayout(self)
-        layout.setContentsMargins(3, 1, 3, 1)
-        self.label = QLabel(self)
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(0, 0, 0, 0)
+        # The rounded card (the window around it is transparent)
+        self.card = QFrame(self)
+        self.card.setObjectName("card")
+        self.card.setStyleSheet(f"#card {{ {panel_style(cfg)} }}")
+        outer.addWidget(self.card)
+        layout = QVBoxLayout(self.card)
+        layout.setContentsMargins(7, 3, 7, 4)
+        self.label = QLabel(self.card)
         self.label.setTextFormat(Qt.TextFormat.RichText)
-        self.label.setStyleSheet("border:none;")
+        self.label.setStyleSheet("border:none; background:transparent;")
         # A QLabel's rich text grabs clicks: leave them to the panel so it can
         # be dragged and opened with a double-click.
         self.label.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
         self.setCursor(Qt.CursorShape.SizeAllCursor)
-        font = QFont("Consolas")
-        font.setPointSize(cfg.get("font_size", 9))
-        self.label.setFont(font)
+        self.label.setFont(hud_font(cfg.get("font_size", 9)))
         layout.addWidget(self.label)
         self.setWindowTitle("openTracker HUD")
 

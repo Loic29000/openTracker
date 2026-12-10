@@ -49,7 +49,7 @@ def migrate_legacy_dir(old: Path, new: Path, prefixes: dict[str, str] | None = N
     return True
 
 
-B, G, Y, R = "#4fa3ff", "#7ddc6f", "#ffd84a", "#ff6b6b"  # blue, green, yellow, red
+B, G, Y, R = "#0a84ff", "#30d158", "#ffd60a", "#ff453a"  # blue, green, yellow, red
 
 DEFAULT_CONFIG: dict = {
     # Interface language: "auto" (Windows language) or a code such as "en", "fr"
@@ -117,11 +117,11 @@ DEFAULT_CONFIG: dict = {
     },
     # Tags offered when right-clicking a panel: key -> [text, colour]
     "player_tags": {
-        "fish": ["Fish", "#ff6b6b"],
-        "reg": ["Reg", "#4fa3ff"],
-        "nit": ["Nit", "#9aa5b1"],
-        "lag": ["LAG", "#ffa94d"],
-        "maniac": ["Maniac", "#d16bff"],
+        "fish": ["Fish", "#ff453a"],
+        "reg": ["Reg", "#0a84ff"],
+        "nit": ["Nit", "#8e8e93"],
+        "lag": ["LAG", "#ff9f0a"],
+        "maniac": ["Maniac", "#bf5af2"],
     },
     # Filters of the displayed stats, depending on the table being played:
     # seats: "all" (every format), "same" (same max number of seats),
@@ -133,11 +133,11 @@ DEFAULT_CONFIG: dict = {
     "show_profile": True,
     "profile_min_hands": 50,
     "profiles": {
-        "maniac": ["Maniac", "#d16bff"],
-        "lag": ["LAG", "#ffa94d"],
-        "fish": ["Fish", "#ff6b6b"],
-        "nit": ["Nit", "#9aa5b1"],
-        "tag": ["TAG", "#4fa3ff"],
+        "maniac": ["Maniac", "#bf5af2"],
+        "lag": ["LAG", "#ff9f0a"],
+        "fish": ["Fish", "#ff453a"],
+        "nit": ["Nit", "#8e8e93"],
+        "tag": ["TAG", "#0a84ff"],
     },
     # Number of hands shown at showdown listed in the popup
     "shown_hands_count": 8,

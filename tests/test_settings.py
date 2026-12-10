@@ -45,10 +45,10 @@ def test_light_theme_colors():
     from opentracker.hud.overlay import color_for, panel_style, render_lines
     cfg = copy.deepcopy(DEFAULT_CONFIG)
     sv = compute_all({"hands": 100, "vpip": 50})["vpip"]
-    assert color_for("vpip", sv, 100, cfg) == "#ff6b6b"
+    assert color_for("vpip", sv, 100, cfg) == "#ff453a"
     cfg["hud_theme"] = "light"
-    assert color_for("vpip", sv, 100, cfg) == "#d03030" and "#f4f4f4" in panel_style(cfg)
-    assert "#555555" in render_lines("X", {"hands": 1}, cfg)
+    assert color_for("vpip", sv, 100, cfg) == "#d70015" and "#ffffff" in panel_style(cfg)
+    assert "#6c6c70" in render_lines("X", {"hands": 1}, cfg)
 
 
 def test_hud_reloads_when_config_file_changes(tmp_path, monkeypatch):

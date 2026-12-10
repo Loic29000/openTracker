@@ -13,7 +13,7 @@ from opentracker.db import PlayerNote
 from opentracker.i18n import _
 
 PERSO = "perso"
-DEFAULT_PERSO_COLOR = "#7ddc6f"
+DEFAULT_PERSO_COLOR = "#30d158"
 
 
 def tag_choices(cfg: dict) -> list[tuple[str | None, str, str | None]]:

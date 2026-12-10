@@ -35,7 +35,7 @@ def test_render_badge_and_lines():
 def test_apply_tag_uses_config_colors():
     from opentracker.hud.notes_dialog import apply_tag, tag_choices
     note = apply_tag(PlayerNote("Alice", note="x"), "nit", DEFAULT_CONFIG)
-    assert (note.tag, note.label, note.color) == ("nit", "Nit", "#9aa5b1")
+    assert (note.tag, note.label, note.color) == ("nit", "Nit", "#8e8e93")
     assert apply_tag(note, None, DEFAULT_CONFIG).tag is None and note.note == "x"
     keys = [k for k, _, _ in tag_choices(DEFAULT_CONFIG)]
     assert keys == [None, "fish", "reg", "nit", "lag", "maniac", "perso"]

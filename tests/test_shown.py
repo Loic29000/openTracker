@@ -70,5 +70,5 @@ def test_popup_lists_shown_hands(hands):
     html = render_popup("Joueur3", db.totals(["Joueur3"])["Joueur3"], DEFAULT_CONFIG,
                         shown=db.last_shown("Joueur3"))
     assert "Hands shown" in html and "raise (all-in) turn" in html and "+1.79" in html
-    assert "♥" in render_cards("Ah") and "#4fa3ff" in render_cards("Kd")
+    assert "♥" in render_cards("Ah") and "#0a84ff" in render_cards("Kd")
     assert "Hands shown" not in render_popup("X", {}, DEFAULT_CONFIG)

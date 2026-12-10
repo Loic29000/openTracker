@@ -964,7 +964,7 @@ async function loadEv() {
       <div><span>${t("All-in EV")}</span><b class="${cls(d.ev)}">${money(d.ev)}</b></div>
       <div><span>${t("Luck")}</span><b class="${cls(d.actual - d.ev)}">${money(d.actual - d.ev)}</b></div>
       <div><span>${t("All-ins analysed")}</span><b>${d.allins.length}</b></div>`;
-    $("#ev-chart").innerHTML = lineChart([{name:t("Actual winnings"), color:"#7ddc6f", values:d.curve_actual, width:2},
+    $("#ev-chart").innerHTML = lineChart([{name:t("Actual winnings"), color:"#30d158", values:d.curve_actual, width:2},
       {name:t("All-in EV"), color:"#ffa94d", values:d.curve_ev}], "€");
     $("#ev-rows").innerHTML = d.allins.slice().reverse().slice(0, 300).map(a => `<tr class="click" data-id="${esc(a.hand_id)}"><td>${fmtDate(a.played_at)}</td>
       <td>${cards(a.cards)}</td><td>${a.opponents.map(cards).join(" ")}</td><td>${cards(a.board)}</td><td class="n">${(100*a.equity).toFixed(0)} %</td>
@@ -1060,8 +1060,8 @@ async function loadDashboard() {
     <div><span>${t("Without showdown")}</span><b class="${cls(k.nsd)}">${money(k.nsd)}</b></div>
     <div><span>${t("Last session")}</span><b class="${ls ? cls(ls.net) : ""}">${ls ? money(ls.net) : "-"}</b>
       <span>${ls ? `${new Date(ls.start).toLocaleString(LANG,{dateStyle:"short",timeStyle:"short"})} · ${t("{count} hands", {count: ls.hands})}` : ""}</span></div>`;
-  const curve = (c, unit) => lineChart([{name:t("Without showdown"), color:"#ff6b6b", values:c.nsd},
-    {name:t("At showdown"), color:"#4fa3ff", values:c.sd}, {name:t("Winnings"), color:"#7ddc6f", values:c.total, width:2.2}], unit);
+  const curve = (c, unit) => lineChart([{name:t("Without showdown"), color:"#ff453a", values:c.nsd},
+    {name:t("At showdown"), color:"#0a84ff", values:c.sd}, {name:t("Winnings"), color:"#30d158", values:c.total, width:2.2}], unit);
   $("#d-money").innerHTML = curve(d.curves.money, "€");
   $("#d-bb").innerHTML = curve(d.curves.bb, "bb");
   const sevColor = {high:"var(--neg)", medium:"var(--yel)", low:"var(--muted)"};
@@ -1085,8 +1085,8 @@ function sparkline(g) {
     band = `<rect x="0" y="${top}" width="${W}" height="${Math.max(bot - top, 1)}" fill="rgba(125,220,111,.15)"/>`; }
   let path = "", pen = false;
   vals.forEach((v, i) => { if (v == null) { pen = false; return; } path += `${pen ? "L" : "M"}${x(i).toFixed(1)},${y(v).toFixed(1)} `; pen = true; });
-  const dots = vals.map((v, i) => v == null ? "" : `<circle cx="${x(i)}" cy="${y(v)}" r="2.2" fill="#ffd84a"><title>${g.series[i].week} : ${v.toFixed(1)} (${g.series[i].sample})</title></circle>`).join("");
-  return `<svg viewBox="0 0 ${W} ${H}" style="width:${W}px;height:${H}px">${band}<path d="${path}" fill="none" stroke="#ffd84a" stroke-width="1.5"/>${dots}</svg>`;
+  const dots = vals.map((v, i) => v == null ? "" : `<circle cx="${x(i)}" cy="${y(v)}" r="2.2" fill="#ffd60a"><title>${g.series[i].week} : ${v.toFixed(1)} (${g.series[i].sample})</title></circle>`).join("");
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:${W}px;height:${H}px">${band}<path d="${path}" fill="none" stroke="#ffd60a" stroke-width="1.5"/>${dots}</svg>`;
 }
 const fmtGoal = g => g.low != null && g.high != null ? `${g.low} – ${g.high}` : g.low != null ? `≥ ${g.low}` : `≤ ${g.high}`;
 async function loadGoals() {
@@ -1230,8 +1230,8 @@ $("#st-color-stat").onchange = drawColors;
 $("#st-color-add").onclick = () => { const k = $("#st-color-stat").value, rules = SET.colors[k] || (SET.colors[k] = []);
   const last = rules.length ? rules[rules.length - 1] : null;
   // new threshold inserted before the "beyond" colour
-  rules.splice(Math.max(rules.length - 1, 0), 0, [last ? Math.max(1, (rules.length > 1 ? rules[rules.length - 2][0] : 0) + 10) : 10, "#7ddc6f"]);
-  if (rules.length === 1) rules.push([999, "#ff6b6b"]);
+  rules.splice(Math.max(rules.length - 1, 0), 0, [last ? Math.max(1, (rules.length > 1 ? rules[rules.length - 2][0] : 0) + 10) : 10, "#30d158"]);
+  if (rules.length === 1) rules.push([999, "#ff453a"]);
   drawColors(); };
 $("#st-color-clear").onclick = () => { delete SET.colors[$("#st-color-stat").value]; drawColors(); };
 $("#st-save").onclick = async () => {

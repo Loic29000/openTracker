@@ -227,7 +227,7 @@ def main(argv: list[str] | None = None) -> int:
             _app = QApplication.instance() or QApplication([])
             splash = QLabel(_("openTracker: opening the database…"))
             splash.setWindowFlags(Qt.WindowType.FramelessWindowHint | Qt.WindowType.WindowStaysOnTopHint)
-            splash.setStyleSheet("background:#1b1e23; color:#e8e8e8; padding:18px 26px; font-size:14px;"
+            splash.setStyleSheet("background:#1c1c1e; color:#f2f2f7; padding:18px 26px; font-size:14px;"
                                  "border:1px solid #21b5a0;")
         except Exception:
             splash = None
@@ -288,7 +288,7 @@ def main(argv: list[str] | None = None) -> int:
                 from PySide6.QtWidgets import QApplication, QLabel
                 start = QLabel(_("openTracker is starting: reading new hands…"))
                 start.setWindowFlags(Qt.WindowType.FramelessWindowHint | Qt.WindowType.WindowStaysOnTopHint)
-                start.setStyleSheet("background:#1b1e23; color:#e8e8e8; padding:18px 26px; font-size:14px;"
+                start.setStyleSheet("background:#1c1c1e; color:#f2f2f7; padding:18px 26px; font-size:14px;"
                                     "border:1px solid #21b5a0;")
                 start.show()
                 QApplication.processEvents()

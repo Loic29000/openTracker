@@ -13,11 +13,11 @@ from opentracker.stats import compute_all
 
 # Default badge colours (can be changed with the "profiles" config key)
 DEFAULT_PROFILES = {
-    "maniac": [N_("Maniac"), "#d16bff"],
-    "lag": ["LAG", "#ffa94d"],
-    "fish": ["Fish", "#ff6b6b"],
-    "nit": ["Nit", "#9aa5b1"],
-    "tag": ["TAG", "#4fa3ff"],
+    "maniac": [N_("Maniac"), "#bf5af2"],
+    "lag": ["LAG", "#ff9f0a"],
+    "fish": ["Fish", "#ff453a"],
+    "nit": ["Nit", "#8e8e93"],
+    "tag": ["TAG", "#0a84ff"],
 }
 
 

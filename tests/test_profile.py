@@ -31,7 +31,7 @@ def test_min_hands_threshold_and_config_labels():
     cfg = copy.deepcopy(DEFAULT_CONFIG)
     assert classify(totals(49, 10, 8), cfg) is None
     p = classify(totals(100, 22, 18), cfg)
-    assert (p.key, p.label, p.color) == ("tag", "TAG", "#4fa3ff")
+    assert (p.key, p.label, p.color) == ("tag", "TAG", "#0a84ff")
     cfg["profile_min_hands"] = 20
     cfg["profiles"]["tag"] = ["Régulier", "#123456"]
     assert classify(totals(30, 7, 6), cfg).label == "Régulier"
