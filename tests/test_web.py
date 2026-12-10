@@ -140,3 +140,15 @@ def test_server_closes_connections_after_each_request(server):
     busy, _, _ = conn.execute("PRAGMA wal_checkpoint(TRUNCATE)").fetchone()
     conn.close()
     assert busy == 0
+
+
+def test_static_table_pictures(server):
+    base = server.url.split("?")[0].rstrip("/")
+    for name in ("table.jpg", "table_tall.jpg"):
+        with urllib.request.urlopen(f"{base}/static/{name}", timeout=10) as r:
+            assert r.headers["Content-Type"] == "image/jpeg"
+            assert r.read(3) == b"\xff\xd8\xff"
+    for bad in ("index.html", "..%2Fserver.py", "../server.py", "nothing.jpg"):
+        with pytest.raises(urllib.error.HTTPError) as err:
+            urllib.request.urlopen(f"{base}/static/{bad}", timeout=10)
+        assert err.value.code == 404

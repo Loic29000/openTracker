@@ -18,6 +18,7 @@ from opentracker.db import Database
 
 log = logging.getLogger("opentracker")
 STATIC = Path(__file__).parent / "static"
+STATIC_TYPES = {".jpg": "image/jpeg", ".png": "image/png", ".svg": "image/svg+xml"}
 
 
 class ApiError(Exception):
@@ -85,8 +86,8 @@ def make_handler(app: AnalysisApp, token: str):
             self.send_response(status)
             self.send_header("Content-Type", ctype)
             self.send_header("Content-Length", str(len(data)))
-            self.send_header("Cache-Control", "no-store")
-            for k, v in (extra or {}).items():
+            extra = {"Cache-Control": "no-store", **(extra or {})}
+            for k, v in extra.items():
                 self.send_header(k, v)
             self.end_headers()
             self.wfile.write(data)
@@ -97,6 +98,13 @@ def make_handler(app: AnalysisApp, token: str):
             if url.path in ("/", "/index.html"):
                 html = (STATIC / "index.html").read_bytes()
                 return self._send(200, "text/html; charset=utf-8", html)
+            if url.path.startswith("/static/"):
+                name = url.path[len("/static/"):]
+                ctype = STATIC_TYPES.get(Path(name).suffix.lower())
+                path = STATIC / name
+                if ctype and "/" not in name and "\\" not in name and path.is_file():
+                    return self._send(200, ctype, path.read_bytes(), {"Cache-Control": "max-age=86400"})
+                return self._send(404, "text/plain; charset=utf-8", b"not found")
             if not url.path.startswith("/api/"):
                 return self._send(404, "text/plain; charset=utf-8", b"introuvable")
             if not secrets.compare_digest(query.pop("t", ""), token):

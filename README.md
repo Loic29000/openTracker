@@ -65,6 +65,10 @@ GPL. Everyone runs their own copy at home.
   list of your regular opponents.
 - Custom stats written as formulas over the counters, usable in the HUD and the popup.
 
+<p align="center">
+  <img src="docs/replayer.jpg" alt="The hand replayer: a top-down poker table with the board, the players' panels, bets and the action of the current step" width="760">
+</p>
+
 **Study, away from the tables**
 
 - Reference preflop ranges, postflop texture guides and a review of your hands against them.

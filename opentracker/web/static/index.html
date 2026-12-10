@@ -5,145 +5,205 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>openTracker</title>
 <style>
-:root { --bg:#121417; --panel:#1b1e23; --panel2:#22262c; --line:#2d323a; --text:#e8e8e8; --muted:#9aa5b1;
-  --pos:#7ddc6f; --neg:#ff6b6b; --acc:#21b5a0; --blue:#4fa3ff; --yel:#ffd84a; --felt:#1f5a46; }
-:root[data-theme="light"] { --bg:#f3f4f6; --panel:#ffffff; --panel2:#eceef1; --line:#d9dce1; --text:#1d2127;
-  --muted:#5f6b78; --pos:#2e8b3e; --neg:#d03030; --acc:#178a7a; --blue:#1f6fd1; --yel:#a87b00; --felt:#2f7a5f; }
-:root[data-theme="light"] .chart text { fill:#5f6b78; }
+/* openTracker — design system (same family as openGym): neutral surfaces, one accent,
+   hairlines instead of borders, regular weights, quiet motion. Dark is the default. */
+:root {
+  --bg:#000000; --bg-el:rgba(14,14,16,.82);
+  --surface:#1c1c1e; --surface-2:#2c2c2e; --surface-3:#3a3a3c;
+  --text:#ffffff; --muted:rgba(235,235,245,.60); --faint:rgba(235,235,245,.32);
+  --sep:rgba(84,84,88,.60); --sep-soft:rgba(84,84,88,.34);
+  --pos:#30d158; --neg:#ff453a; --blue:#0a84ff; --yel:#ffd60a; --orange:#ff9f0a;
+  --acc:#2ec4a9; --acc-ink:#2ec4a9; --on-acc:#000000;
+  --acc-soft:color-mix(in srgb, var(--acc) 16%, transparent);
+  --felt:#1d5a5e;
+  --r-sm:8px; --r:12px; --r-lg:16px; --r-xl:22px;
+  --ease:cubic-bezier(.32,.72,0,1); --fast:140ms; --med:220ms;
+  /* legacy names still used by inline styles */
+  --panel:var(--surface); --panel2:var(--surface-2); --line:var(--sep);
+}
+:root[data-theme="light"] {
+  --bg:#f2f2f7; --bg-el:rgba(247,247,250,.82);
+  --surface:#ffffff; --surface-2:#ececef; --surface-3:#e3e3e8;
+  --text:#000000; --muted:rgba(60,60,67,.75); --faint:rgba(60,60,67,.30);
+  --sep:rgba(60,60,67,.29); --sep-soft:rgba(60,60,67,.16);
+  --pos:#248a3d; --neg:#d70015; --blue:#0062cc; --yel:#a05a00; --orange:#c93400;
+  --acc:#1fb39a; --acc-ink:#0b7a68; --on-acc:#ffffff;
+}
+:root[data-theme="light"] .chart text { fill:var(--muted); }
 * { box-sizing:border-box; }
-body { margin:0; background:var(--bg); color:var(--text); font:14px/1.45 "Segoe UI", system-ui, sans-serif; }
-header { display:flex; align-items:center; gap:16px; padding:10px 18px; border-bottom:1px solid var(--line);
-  background:var(--panel); position:sticky; top:0; z-index:5; flex-wrap:wrap; }
-header h1 { font-size:18px; margin:0; } header h1 span { color:var(--acc); }
-nav { display:flex; gap:4px; flex-wrap:wrap; }
-nav button { background:none; border:0; color:var(--muted); padding:7px 12px; border-radius:7px; cursor:pointer; font:inherit; }
-nav button.on { background:var(--panel2); color:var(--text); }
+html { -webkit-text-size-adjust:100%; }
+body { margin:0; background:var(--bg); color:var(--text);
+  font:15px/1.4 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable Text", "Segoe UI", Inter, system-ui, sans-serif;
+  letter-spacing:-.005em; -webkit-font-smoothing:antialiased; }
+
+/* ---------- top bar ---------- */
+header { position:sticky; top:0; z-index:5; display:flex; align-items:center; gap:22px; padding:12px 28px;
+  background:var(--bg-el); backdrop-filter:saturate(180%) blur(20px); -webkit-backdrop-filter:saturate(180%) blur(20px);
+  border-bottom:.5px solid var(--sep-soft); }
+header h1 { margin:0; font-size:19px; font-weight:600; letter-spacing:-.02em; display:flex; align-items:center; gap:9px; white-space:nowrap; }
+header h1 svg { width:26px; height:26px; flex:none; }
+header h1 .brand::before { content:"open"; }
+header h1 .brand::after { content:"Tracker"; color:var(--acc-ink); }
+nav { display:flex; gap:2px; padding:3px; background:var(--surface); border-radius:var(--r); overflow-x:auto; scrollbar-width:none; }
+nav::-webkit-scrollbar { display:none; }
+nav button { background:none; border:0; color:var(--muted); padding:7px 15px; border-radius:9px; cursor:pointer;
+  font:inherit; font-size:14px; white-space:nowrap; transition:background var(--fast) var(--ease), color var(--fast) var(--ease); }
 nav button:hover { color:var(--text); }
-#who { margin-left:auto; color:var(--muted); font-size:13px; }
-#subnav { display:flex; gap:4px; padding:8px 18px; border-bottom:1px solid var(--line); background:var(--bg); flex-wrap:wrap; }
+nav button.on { background:var(--surface-3); color:var(--text); font-weight:500; }
+
+/* ---------- page head ---------- */
+main { max-width:1320px; margin:0 auto; padding:26px 28px 60px; }
+.page-head { display:flex; align-items:flex-end; justify-content:space-between; gap:16px; margin:4px 0 18px; }
+.page-head h1 { margin:0; font-size:34px; line-height:1.06; font-weight:700; letter-spacing:-.028em; }
+#who { margin-top:6px; color:var(--muted); font-size:17px; letter-spacing:-.01em; }
+#subnav { display:inline-flex; gap:2px; padding:3px; margin:0 0 18px; background:var(--surface); border-radius:var(--r);
+  max-width:100%; overflow-x:auto; scrollbar-width:none; }
+#subnav::-webkit-scrollbar { display:none; }
 #subnav:empty { display:none; }
-#subnav button { background:none; border:1px solid transparent; color:var(--muted); padding:5px 12px; border-radius:20px; cursor:pointer; font:inherit; font-size:13px; }
-#subnav button.on { border-color:var(--acc); color:var(--text); }
+#subnav button { background:none; border:0; color:var(--muted); padding:7px 16px; border-radius:9px; cursor:pointer;
+  font:inherit; font-size:14px; white-space:nowrap; transition:background var(--fast) var(--ease), color var(--fast) var(--ease); }
+#subnav button:hover { color:var(--text); }
+#subnav button.on { background:var(--surface-3); color:var(--text); font-weight:500; }
+
+/* ---------- surfaces ---------- */
+.tab { display:none; } .tab.on { display:block; animation:fade var(--med) var(--ease); }
+@keyframes fade { from { opacity:0; transform:translateY(4px); } to { opacity:1; transform:none; } }
+section, .card { background:var(--surface); border:0; border-radius:var(--r-xl); padding:20px 22px; margin-bottom:16px; overflow-x:auto; }
+.card .card, section .card { background:var(--surface-2); border-radius:var(--r-lg); padding:14px 16px; }
+section .card input, section .card select, section .card textarea, section .card button.b:not(.p), section .card .chip:not(.on) { background:var(--surface-3); }
+h2 { margin:0 0 12px; font-size:20px; line-height:1.2; font-weight:600; letter-spacing:-.021em; color:var(--text); }
+h2 + .note { margin-top:-6px; }
+.row { display:flex; gap:16px; flex-wrap:wrap; align-items:flex-start; }
+.grow { flex:1 1 380px; min-width:0; }
+.note { color:var(--muted); font-size:13px; line-height:1.38; margin:0 0 12px; }
+.muted { color:var(--muted); } .pos { color:var(--pos); } .neg { color:var(--neg); } .err { color:var(--neg); }
+.warn { background:color-mix(in srgb, var(--orange) 14%, var(--surface)); }
+code { background:var(--surface-2); padding:1px 6px; border-radius:6px; font-size:.92em; }
+
+/* ---------- controls ---------- */
+label { color:var(--muted); font-size:12px; display:inline-flex; flex-direction:column; gap:5px; }
+input, select, textarea { background:var(--surface-2); color:var(--text); border:0; border-radius:10px; padding:8px 11px;
+  font:inherit; font-size:14px; transition:background var(--fast) var(--ease); }
+input:hover, select:hover, textarea:hover { background:var(--surface-3); }
+input[type="checkbox"], input[type="radio"] { accent-color:var(--acc); width:17px; height:17px; padding:0; }
+input[type="range"] { accent-color:var(--acc); background:none; padding:0; }
+input[type="color"] { padding:2px; width:44px; height:32px; }
+input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-visible { outline:2px solid var(--acc); outline-offset:2px; }
+button.b { background:var(--surface-2); color:var(--text); border:0; border-radius:10px; padding:8px 15px; cursor:pointer;
+  font:inherit; font-size:14px; font-weight:500; transition:transform var(--fast) var(--ease), background var(--fast) var(--ease); }
+button.b:hover { background:var(--surface-3); }
+button.b:active, button.chip:active, nav button:active, #subnav button:active { transform:scale(.97); }
+button.p, button.b.p { background:var(--acc); color:var(--on-acc); }
+button.p:hover, button.b.p:hover { background:color-mix(in srgb, var(--acc) 86%, #fff); }
+.filters { display:flex; gap:12px; flex-wrap:wrap; align-items:flex-end; margin-bottom:14px; }
+.ctrl { display:flex; gap:8px; margin:10px 0; flex-wrap:wrap; align-items:center; }
+.seg { display:inline-flex; padding:2px; background:var(--surface-2); border-radius:9px; }
+.seg button { background:none; border:0; color:var(--muted); padding:5px 13px; border-radius:7px; cursor:pointer; font:inherit; font-size:13px; }
+.seg button.on { background:var(--surface-3); color:var(--text); font-weight:500; }
+.chip { display:inline-block; font-size:12px; padding:2px 9px; border-radius:20px; background:var(--surface-2); border:0; margin:0 4px 3px 0; }
+.chip.on, button.chip.on { background:var(--acc); color:var(--on-acc); }
+.chip a { color:var(--muted); text-decoration:none; font-weight:600; font-size:14px; padding:0 3px; }
+.chip a:hover { color:var(--acc-ink); }
+button.chip { cursor:pointer; font:inherit; font-size:13px; color:var(--text); padding:5px 12px; transition:transform var(--fast) var(--ease); }
+#st-lines .chip { font-size:13px; padding:4px 10px; }
+#st-popup label { display:flex; width:100%; break-inside:avoid; margin-bottom:4px; }
+
+/* ---------- tables ---------- */
+table { width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums; font-size:14px; }
+th, td { padding:9px 10px; text-align:left; white-space:nowrap; border-bottom:.5px solid var(--sep-soft); }
+tr:last-child td { border-bottom:0; }
+th { color:var(--muted); font-weight:400; font-size:12px; border-bottom:.5px solid var(--sep); }
+.n { text-align:right; }
+tbody tr { transition:background var(--fast) var(--ease); }
+tbody tr:hover { background:color-mix(in srgb, var(--surface-2) 55%, transparent); }
+tbody tr.click { cursor:pointer; } tbody tr.click:hover, tbody tr.sel { background:var(--surface-2); }
+tbody tr.sel td:first-child { box-shadow:inset 3px 0 0 var(--acc); }
+.scroll { max-height:580px; overflow:auto; }
+
+/* ---------- figures ---------- */
+.kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:12px; margin-bottom:16px; }
+.kpis div { background:var(--surface); border-radius:var(--r-lg); padding:16px 18px; }
+.kpis span { display:block; color:var(--muted); font-size:13px; }
+.kpis b { display:block; margin-top:4px; font-size:28px; line-height:1.1; font-weight:600; letter-spacing:-.025em; font-variant-numeric:tabular-nums; }
+.bar { height:8px; border-radius:4px; background:var(--acc); display:inline-block; vertical-align:middle; }
+.legend-box { display:inline-block; width:12px; height:12px; border-radius:4px; vertical-align:middle; margin:0 4px 0 10px; }
+.chart { width:100%; height:auto; display:block; }
+.chart .grid { stroke:var(--sep-soft); } .chart .zero { stroke:var(--faint); stroke-dasharray:4 4; }
+.chart text { fill:var(--muted); font-size:11px; }
+.legend { display:flex; gap:18px; flex-wrap:wrap; font-size:13px; margin-bottom:8px; color:var(--muted); }
+.legend b { color:var(--text); font-weight:600; }
+.legend i { display:inline-block; width:14px; height:3px; border-radius:2px; margin-right:7px; vertical-align:middle; }
+.bars { display:flex; align-items:flex-end; gap:4px; height:160px; padding-top:10px; }
+.bars div { flex:1; display:flex; flex-direction:column; justify-content:flex-end; align-items:center; font-size:10px; color:var(--muted); height:100%; }
+.bars i { width:100%; border-radius:5px 5px 2px 2px; display:block; }
+.eqrow { display:flex; gap:10px; align-items:center; margin-bottom:8px; }
+.eqbar { height:8px; background:var(--surface-2); border-radius:4px; overflow:hidden; flex:1; min-width:120px; }
+.eqbar i { display:block; height:100%; background:var(--pos); border-radius:4px; }
+.grid13 { display:grid; grid-template-columns:repeat(13, 1fr); gap:3px; max-width:740px; }
+.grid13 div { aspect-ratio:1/0.8; border-radius:6px; font-size:11px; display:flex; flex-direction:column;
+  align-items:center; justify-content:center; background:var(--surface-2); color:#111; cursor:default; line-height:1.1; }
+.grid13 div small { font-size:9.5px; opacity:.8; }
 .gto-cell { position:relative; }
 .gto-cell small.hero { position:absolute; right:3px; bottom:2px; font-size:9px; opacity:.9; }
-.legend-box { display:inline-block; width:12px; height:12px; border-radius:3px; vertical-align:middle; margin:0 4px 0 10px; }
-.bar { height:8px; border-radius:4px; background:var(--acc); display:inline-block; vertical-align:middle; }
-main { max-width:1280px; margin:0 auto; padding:18px; }
-.tab { display:none; } .tab.on { display:block; }
-section, .card { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:14px; margin-bottom:14px; }
-h2 { font-size:15px; margin:0 0 10px; color:var(--muted); font-weight:600; }
-.row { display:flex; gap:14px; flex-wrap:wrap; align-items:flex-start; }
-.grow { flex:1 1 380px; min-width:0; }
-label { color:var(--muted); font-size:12px; display:inline-flex; flex-direction:column; gap:3px; }
-input, select, textarea { background:var(--panel2); color:var(--text); border:1px solid var(--line); border-radius:6px;
-  padding:6px 8px; font:inherit; }
-button.b { background:var(--panel2); color:var(--text); border:1px solid var(--line); border-radius:6px; padding:6px 12px;
-  cursor:pointer; font:inherit; }
-button.b:hover { border-color:var(--muted); } button.p { background:var(--acc); color:#111; border-color:var(--acc); }
-.filters { display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end; margin-bottom:10px; }
-table { width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums; }
-th, td { padding:5px 8px; border-bottom:1px solid var(--line); text-align:left; white-space:nowrap; }
-th { color:var(--muted); font-weight:600; font-size:12px; } .n { text-align:right; }
-tbody tr.click { cursor:pointer; } tbody tr.click:hover, tbody tr.sel { background:var(--panel2); }
-.pos { color:var(--pos); } .neg { color:var(--neg); } .muted { color:var(--muted); }
-.scroll { max-height:560px; overflow:auto; }
-.kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; margin-bottom:14px; }
-.kpis div { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:10px 12px; }
-.kpis span { display:block; color:var(--muted); font-size:12px; } .kpis b { font-size:20px; }
-.c-s { color:#e8e8e8; } .c-h { color:#ff6b6b; } .c-d { color:#4fa3ff; } .c-c { color:#7ddc6f; }
+.c-s { color:var(--text); } .c-h { color:#ff453a; } .c-d { color:#0a84ff; } .c-c { color:#30d158; }
+:root[data-theme="light"] .c-h { color:#d70015; } :root[data-theme="light"] .c-d { color:#0062cc; } :root[data-theme="light"] .c-c { color:#248a3d; }
 .cards b { margin-right:3px; }
+
+/* ---------- replayer ---------- */
+@media (min-width: 981px) {
+  #tab-hands .row > section:first-child { flex:1 1 440px !important; }
+  #tab-hands #replayer { flex:1.7 1 640px !important; }
+}
 #replayer svg { width:100%; height:auto; display:block; }
-.rp-head { display:flex; justify-content:space-between; align-items:flex-start; gap:10px; margin-bottom:8px; }
-.rp-table { background:var(--bg); border-radius:12px; overflow:hidden; }
-.rp-now { min-height:26px; margin:8px 2px 0; font-size:15px; }
-.rp-now b { color:var(--acc); }
-.rp-ctrl { display:flex; gap:6px; align-items:center; flex-wrap:wrap; margin-top:8px; }
-.rp-ctrl .icon { min-width:40px; font-size:15px; }
-.rp-streets { display:flex; gap:4px; flex-wrap:wrap; margin-top:8px; }
-.rp-streets button { flex:1; min-width:70px; background:var(--panel2); border:1px solid var(--line); color:var(--muted);
-  border-radius:6px; padding:5px 6px; cursor:pointer; font:inherit; font-size:12px; }
-.rp-streets button.on { color:var(--text); border-color:var(--acc); }
-.rp-streets button small { display:block; font-size:11px; opacity:.8; }
-.seg { display:inline-flex; border:1px solid var(--line); border-radius:7px; overflow:hidden; }
-.seg button { background:var(--panel2); border:0; color:var(--muted); padding:5px 12px; cursor:pointer; font:inherit; }
-.seg button.on { background:var(--acc); color:#111; }
-.steps .st { display:flex; justify-content:space-between; }
-.steps { max-height:420px; overflow:auto; font-size:13px; position:relative; }
-.steps div { padding:3px 6px; border-radius:5px; cursor:pointer; } .steps div.on { background:var(--panel2); }
-.steps .st { color:var(--muted); font-size:11px; text-transform:uppercase; margin-top:6px; cursor:default; }
-.ctrl { display:flex; gap:6px; margin:8px 0; flex-wrap:wrap; }
-.grid13 { display:grid; grid-template-columns:repeat(13, 1fr); gap:2px; max-width:720px; }
-.grid13 div { aspect-ratio:1/0.8; border-radius:4px; font-size:11px; display:flex; flex-direction:column;
-  align-items:center; justify-content:center; background:var(--panel2); color:#111; cursor:default; line-height:1.1; }
-.grid13 div small { font-size:9.5px; opacity:.8; }
-.chart { width:100%; height:auto; display:block; }
-.chart .grid { stroke:var(--line); } .chart .zero { stroke:var(--muted); stroke-dasharray:4 4; }
-.chart text { fill:var(--muted); font-size:11px; }
-.legend { display:flex; gap:16px; flex-wrap:wrap; font-size:13px; margin-bottom:6px; }
-.legend i { display:inline-block; width:12px; height:3px; margin-right:6px; vertical-align:middle; }
-.bars { display:flex; align-items:flex-end; gap:3px; height:150px; padding-top:10px; }
-.bars div { flex:1; display:flex; flex-direction:column; justify-content:flex-end; align-items:center; font-size:10px; color:var(--muted); height:100%; }
-.bars i { width:100%; border-radius:3px 3px 0 0; display:block; }
-.note { color:var(--muted); font-size:12.5px; margin:0 0 10px; }
-.warn { border-color:#7a5a12; background:#2a2412; }
-.err { color:var(--neg); }
-code { background:var(--panel2); padding:1px 5px; border-radius:4px; }
-.eqrow { display:flex; gap:8px; align-items:center; margin-bottom:6px; }
-.eqbar { height:10px; background:var(--panel2); border-radius:5px; overflow:hidden; flex:1; min-width:120px; }
-.eqbar i { display:block; height:100%; background:var(--pos); }
-.chip { display:inline-block; font-size:11px; padding:1px 7px; border-radius:20px; background:var(--panel2); border:1px solid var(--line); margin:0 3px 2px 0; }
-.chip.on, button.chip.on { background:var(--acc); color:#111; border-color:var(--acc); }
-.chip a { color:var(--muted); text-decoration:none; font-weight:700; font-size:14px; padding:0 3px; }
-.chip a:hover { color:var(--acc); }
-#st-lines .chip { font-size:13px; padding:3px 8px; }
-#st-popup label { display:flex; width:100%; break-inside:avoid; margin-bottom:4px; }
-button.chip { cursor:pointer; font:inherit; font-size:12px; color:var(--text); padding:3px 10px; }
-/* ---------- finitions d'ensemble ---------- */
-body { font-family:"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif; -webkit-font-smoothing:antialiased; }
-header { box-shadow:0 1px 0 var(--line), 0 6px 18px rgba(0,0,0,.18); }
-header h1 { font-size:20px; letter-spacing:.2px; white-space:nowrap; }
-nav { flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; }
-nav::-webkit-scrollbar { display:none; }
-nav button { white-space:nowrap; font-size:14px; font-weight:500; transition:background .15s, color .15s; }
-#subnav { position:sticky; top:57px; z-index:4; overflow-x:auto; flex-wrap:nowrap; scrollbar-width:none; }
-#subnav button { white-space:nowrap; }
-section, .card { box-shadow:0 1px 2px rgba(0,0,0,.12); overflow-x:auto; }
-h2 { font-size:15px; color:var(--text); letter-spacing:.1px; }
-h2 + .note { margin-top:-4px; }
-button.b { transition:border-color .15s, background .15s; }
-button.b:active { transform:translateY(1px); }
-input:focus, select:focus, textarea:focus, button:focus-visible { outline:2px solid var(--acc); outline-offset:1px; }
-tbody tr:hover { background:color-mix(in srgb, var(--panel2) 60%, transparent); }
-.kpis div { box-shadow:0 1px 2px rgba(0,0,0,.12); }
-.kpis b { display:block; margin-top:2px; }
+.rp-head { display:flex; justify-content:space-between; align-items:flex-start; gap:10px; margin-bottom:12px; }
+.rp-table { position:relative; border-radius:var(--r-lg); overflow:hidden; background:#1f2327 center / 100% 100% no-repeat; }
+.rp-table.wide { background-image:url("/static/table.jpg"); aspect-ratio:1344/756; }
+.rp-table.tall { background-image:url("/static/table_tall.jpg"); aspect-ratio:756/1344; }
+.rp-now { min-height:26px; margin:12px 2px 0; font-size:15px; }
+.rp-now b { color:var(--text); font-weight:600; }
+.rp-ctrl { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-top:10px; }
+.rp-ctrl .icon { min-width:42px; font-size:14px; }
+.rp-streets { display:flex; gap:2px; flex-wrap:wrap; margin-top:10px; padding:3px; background:var(--surface-2); border-radius:var(--r); }
+.rp-streets button { flex:1; min-width:70px; background:none; border:0; color:var(--muted); border-radius:9px; padding:6px;
+  cursor:pointer; font:inherit; font-size:13px; transition:background var(--fast) var(--ease); }
+.rp-streets button.on { color:var(--text); background:var(--surface-3); font-weight:500; }
+.rp-streets button small { display:block; font-size:11px; opacity:.8; font-weight:400; }
+.steps { max-height:420px; overflow:auto; font-size:14px; position:relative; }
+.steps div { padding:6px 10px; border-radius:8px; cursor:pointer; transition:background var(--fast) var(--ease); }
+.steps div:hover { background:color-mix(in srgb, var(--surface-2) 55%, transparent); }
+.steps div.on { background:var(--surface-2); }
+.steps .st { display:flex; justify-content:space-between; color:var(--muted); font-size:12px; text-transform:uppercase;
+  letter-spacing:.04em; margin-top:10px; cursor:default; }
+.steps .st:hover { background:none; }
+
 ::-webkit-scrollbar { width:10px; height:10px; }
-::-webkit-scrollbar-thumb { background:var(--line); border-radius:6px; }
+::-webkit-scrollbar-thumb { background:var(--surface-3); border-radius:6px; border:2px solid transparent; background-clip:padding-box; }
 ::-webkit-scrollbar-track { background:transparent; }
 
 /* ---------- narrow screens / small windows ---------- */
 @media (max-width: 980px) {
-  main { padding:10px; }
-  header { padding:8px 10px; gap:10px; }
-  #who { display:none; }
-  #subnav { padding:6px 10px; top:53px; }
-  .row { flex-direction:column; gap:10px; }
+  header { padding:10px 14px; gap:12px; }
+  main { padding:18px 14px 40px; }
+  .page-head h1 { font-size:30px; }
+  #who { font-size:15px; }
+  .row { flex-direction:column; gap:12px; }
   .row > .grow, .row > section { flex:1 1 auto !important; width:100%; min-width:0; }
-  section, .card { padding:10px; margin-bottom:10px; }
-  .filters { gap:8px; }
+  section, .card { padding:16px; margin-bottom:12px; border-radius:var(--r-lg); }
+  .filters { gap:10px; }
   .filters label { flex:1 1 140px; }
   .filters label input, .filters label select { width:100% !important; }
   .scroll { max-height:none; }
   .steps { max-height:260px; }
   table { font-size:13px; }
-  th, td { padding:4px 6px; }
+  th, td { padding:7px 7px; }
 }
 @media (max-width: 620px) {
   header h1 span { display:none; }
-  nav button { padding:6px 9px; font-size:13px; }
+  nav button { padding:6px 10px; font-size:13px; }
   .kpis { grid-template-columns:1fr 1fr; gap:8px; }
-  .kpis b { font-size:17px; }
+  .kpis b { font-size:22px; }
   .grid13 { gap:1px; }
-  .grid13 div { font-size:8.5px; border-radius:2px; }
+  .grid13 div { font-size:8.5px; border-radius:3px; }
   .grid13 div small { display:none; }
   .rp-ctrl #r-speed { display:none; }
   .rp-streets button small { display:none; }
@@ -154,7 +214,7 @@ tbody tr:hover { background:color-mix(in srgb, var(--panel2) 60%, transparent); 
 </head>
 <body>
 <header>
-  <h1><span>openTracker</span></h1>
+  <h1 aria-label="openTracker"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="var(--acc)"/><circle cx="32" cy="32" r="20" fill="#16181c"/><g fill="#fff"><rect x="29" y="3" width="6" height="8" rx="2"/><rect x="29" y="53" width="6" height="8" rx="2"/><rect x="3" y="29" width="8" height="6" rx="2"/><rect x="53" y="29" width="8" height="6" rx="2"/><rect x="9" y="11" width="7" height="6" rx="2" transform="rotate(45 12.5 14)"/><rect x="48" y="11" width="7" height="6" rx="2" transform="rotate(-45 51.5 14)"/><rect x="9" y="47" width="7" height="6" rx="2" transform="rotate(-45 12.5 50)"/><rect x="48" y="47" width="7" height="6" rx="2" transform="rotate(45 51.5 50)"/></g><path d="M22 40l8-8 5 5 9-11" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="brand"></span></h1>
   <nav id="nav">
     <button data-group="home">Home</button>
     <button data-group="hands">My hands</button>
@@ -163,10 +223,10 @@ tbody tr:hover { background:color-mix(in srgb, var(--panel2) 60%, transparent); 
     <button data-group="study">Study</button>
     <button data-group="settings">Settings</button>
   </nav>
-  <div id="who"></div>
 </header>
-<div id="subnav"></div>
 <main>
+<div class="page-head"><div><h1 id="page-title">Home</h1><div id="who"></div></div></div>
+<div id="subnav"></div>
 
 <!-- ======================= Dashboard ======================= -->
 <div class="tab on" id="tab-dashboard">
@@ -552,6 +612,7 @@ function show(tab) {
   const group = groupOf(tab);
   lastView[group] = tab;
   document.querySelectorAll("#nav button").forEach(b => b.classList.toggle("on", b.dataset.group === group));
+  $("#page-title").textContent = document.querySelector(`#nav button[data-group="${group}"]`).textContent;
   const views = GROUPS[group];
   $("#subnav").innerHTML = views.length > 1 ? views.map(([v, label]) =>
     `<button data-view="${v}" class="${v === tab ? "on" : ""}">${esc(t(label))}</button>`).join("") : "";
@@ -661,97 +722,125 @@ function startPlay() {
 function stopPlay() { if (PLAY) clearInterval(PLAY); PLAY = null; $("#r-play").textContent = "▶"; }
 $("#r-speed").onchange = () => { if (PLAY) { stopPlay(); startPlay(); } };
 
-// ---- table drawing (SVG, adapts to the width) ----
-// Horizontal table on wide screens, vertical on narrow screens (easier to read)
-const WIDE = {W: 1000, H: 660, CX: 500, CY: 330, RX: 370, RY: 175, dx: 40, dy: 50};
-const TALL = {W: 640, H: 880, CX: 320, CY: 445, RX: 200, RY: 290, dx: 0, dy: 55};
-let W, H, CX, CY, RX, RY, G;
+// ---- table drawing (SVG over the table picture, adapts to the width) ----
+// Horizontal table on wide screens; on narrow screens the same table turned a quarter, so the hero
+// stays at the bottom. Coordinates are in the picture's space scaled to 1000 on the long side.
+// Anchors of the 11 chairs (seat panels) and of the card spots printed on the felt, clockwise from
+// the bottom centre, in the horizontal picture. "TC" (top centre) only serves heads-up tables.
+const CHAIRS = [[500,525],[327,521],[138,454],[60,283],[138,123],[324,41],[677,41],[863,123],[939,283],[863,454],[673,521]];
+const SPOTS = [[500,392],[355,392],[246,366],[224,281],[246,197],[339,171],[660,171],[755,197],[776,281],[755,366],[644,392]];
+CHAIRS.TC = [500,41]; SPOTS.TC = [500,171];
+const WIDE = {W: 1000, H: 562.5, CX: 500, CY: 281, box: 166, card: 48, board: 60, gap: 66, inward: 0, potY: 212, boardY: 240, bx: 500,
+  seats: {2:[0,"TC"],3:[0,4,7],4:[1,4,7,10],5:[0,2,5,6,9],6:[1,3,5,6,8,10],7:[0,2,3,5,6,8,9],8:[1,2,4,5,6,7,9,10],
+          9:[0,2,3,4,5,6,7,8,9],10:[1,2,3,4,5,6,7,8,9,10]},
+  map: ([x, y]) => [x, y]};
+const TALL = {W: 562.5, H: 1000, CX: 281, CY: 500, box: 140, card: 46, board: 52, gap: 56, inward: 0.22, potY: 428, boardY: 464, bx: 314,
+  seats: {2:[3,8],3:[3,6,10],4:[3,5,8,1],5:[3,5,7,9,1],6:[3,5,6,8,10,1],7:[3,5,6,7,9,10,1],8:[3,4,5,6,8,10,0,2],
+          9:[3,4,5,6,7,9,10,1,2],10:[3,4,5,6,7,9,10,0,1,2]},
+  map: ([x, y]) => [y, 1000 - x]};
+let W, H, CX, CY, G;
 function setGeometry() {
-  G = ($("#r-table").clientWidth || 1000) < 620 ? TALL : WIDE;
-  ({W, H, CX, CY, RX, RY} = G);
+  G = ($("#r-table").clientWidth || 1000) < 560 ? TALL : WIDE;
+  ({W, H, CX, CY} = G);
+  $("#r-table").className = "rp-table " + (G === TALL ? "tall" : "wide");
 }
-function seatXY(i, n) { // 0 = hero at the bottom, then clockwise
-  const a = Math.PI / 2 + 2 * Math.PI * i / n;
-  return [CX + (RX + G.dx) * Math.cos(a), CY + (RY + G.dy) * Math.sin(a)];
+// seat panel and card spot of the i-th player clockwise from the hero, at a table of n seats
+function seatAt(i, n) {
+  const list = G.seats[Math.min(10, Math.max(2, n))], key = list[i % list.length];
+  let [x, y] = G.map(CHAIRS[key]); const [sx0, sy0] = G.map(SPOTS[key]);
+  const half = G.box / 2 + 4;
+  x = Math.min(W - half, Math.max(half, x)); y = Math.min(H - 32, Math.max(30, y));
+  const sx = sx0 + (CX - sx0) * G.inward, sy = sy0 + (CY - sy0) * G.inward;
+  return {x, y, sx, sy};
 }
 let _resizeTimer;
 window.addEventListener("resize", () => { clearTimeout(_resizeTimer); _resizeTimer = setTimeout(() => CURRENT && drawHand(), 150); });
-const ACTION_COLORS = {fold: "#6b7280", check: "#4fa3ff", call: "#22a06b", bet: "#f08c2e", raise: "#e0566b",
-  post_sb: "#8b95a1", post_bb: "#8b95a1", post_other: "#8b95a1", post_dead: "#8b95a1", post_ante: "#8b95a1"};
+const ACTION_COLORS = {fold: "#636366", check: "#0a84ff", call: "#248a3d", bet: "#c76a00", raise: "#d1352b",
+  post_sb: "#48484a", post_bb: "#48484a", post_other: "#48484a", post_dead: "#48484a", post_ante: "#48484a"};
+const SUIT_COLORS = {s: "#1c1c1e", h: "#d61f2c", d: "#1565d8", c: "#1e8e3e"};
+const TABLE_DEFS = `<defs>
+  <filter id="sh" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="2" stdDeviation="2.2" flood-color="#000" flood-opacity=".45"/></filter>
+  <pattern id="back" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+    <rect width="8" height="8" fill="#203a5c"/><rect width="4" height="8" fill="#26456c"/></pattern></defs>`;
 function svgCard(c, x, y, w, faceDown = false) {
-  const h = w * 1.4;
-  if (faceDown) return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${w * 0.12}" fill="#145a51" stroke="#21b5a0" stroke-width="1.5"/>
-    <rect x="${x + 4}" y="${y + 4}" width="${w - 8}" height="${h - 8}" rx="${w * 0.08}" fill="none" stroke="#21b5a0" stroke-opacity=".5"/>`;
-  const colors = {s: "#2b2b2b", h: "#c0392b", d: "#1f6fd1", c: "#2e9a4a"}, su = c.slice(-1).toLowerCase();
-  return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${w * 0.12}" fill="${colors[su] || "#555"}" stroke="#ffffff" stroke-opacity=".35"/>
-    <text x="${x + w / 2}" y="${y + h * 0.48}" text-anchor="middle" fill="#fff" font-size="${w * 0.48}" font-weight="700">${esc(c.slice(0, -1))}</text>
-    <text x="${x + w / 2}" y="${y + h * 0.85}" text-anchor="middle" fill="#fff" font-size="${w * 0.42}">${SUIT[su] || ""}</text>`;
+  const h = w * 1.4, r = w * 0.11;
+  if (faceDown) return `<g filter="url(#sh)"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="#f4f4f6"/>
+    <rect x="${x + 3}" y="${y + 3}" width="${w - 6}" height="${h - 6}" rx="${r * 0.7}" fill="url(#back)"/></g>`;
+  const su = c.slice(-1).toLowerCase(), col = SUIT_COLORS[su] || "#444", rank = c.slice(0, -1).replace("T", "10");
+  return `<g filter="url(#sh)"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="#fbfbfd"/>
+    <text x="${x + w * 0.1}" y="${y + h * 0.3}" fill="${col}" font-size="${w * (rank.length > 1 ? 0.4 : 0.46)}" font-weight="700" letter-spacing="-1">${esc(rank)}</text>
+    <text x="${x + w * 0.1}" y="${y + h * 0.5}" fill="${col}" font-size="${w * 0.3}">${SUIT[su] || ""}</text>
+    <text x="${x + w * 0.9}" y="${y + h * 0.92}" text-anchor="end" fill="${col}" font-size="${w * 0.62}">${SUIT[su] || ""}</text></g>`;
 }
 function chip(x, y, text) {
-  return `<g><circle cx="${x - 30}" cy="${y}" r="9" fill="#ffd84a" stroke="#a87b00" stroke-width="2"/>
-    <rect x="${x - 18}" y="${y - 12}" width="${Math.max(54, text.length * 8.5)}" height="24" rx="12" fill="#000" fill-opacity=".55"/>
-    <text x="${x - 18 + Math.max(54, text.length * 8.5) / 2}" y="${y + 5}" text-anchor="middle" fill="#ffe680" font-size="15" font-weight="600">${esc(text)}</text></g>`;
+  const tw = Math.max(46, text.length * 8.2 + 16);
+  return `<g filter="url(#sh)"><circle cx="${x - tw / 2 - 2}" cy="${y}" r="10" fill="#e8b923"/>
+    <circle cx="${x - tw / 2 - 2}" cy="${y}" r="10" fill="none" stroke="#fff" stroke-width="2.5" stroke-dasharray="3.2 4.65"/>
+    <circle cx="${x - tw / 2 - 2}" cy="${y}" r="5.5" fill="#f4cf55"/>
+    <rect x="${x - tw / 2 + 10}" y="${y - 12}" width="${tw}" height="24" rx="12" fill="#000" fill-opacity=".62"/>
+    <text x="${x + 10}" y="${y + 5}" text-anchor="middle" fill="#fff" font-size="14" font-weight="600">${esc(text)}</text></g>`;
 }
 function drawHand() {
   if (!CURRENT) return;
   setGeometry();
   const st = CURRENT.steps[STEP], ps = CURRENT.players, n = Math.max(CURRENT.max_seats || 0, ps.length);
   const heroSeat = (ps.find(p => p.hero) || ps[0]).seat;
-  const felt = getComputedStyle(document.documentElement).getPropertyValue("--felt").trim() || "#1f5a46";
   const winners = st.winners || {};
-  let g = `<rect width="${W}" height="${H}" fill="#101215"/>
-    <ellipse cx="${CX}" cy="${CY}" rx="${RX + 22}" ry="${RY + 22}" fill="#3a2a1e"/>
-    <ellipse cx="${CX}" cy="${CY}" rx="${RX}" ry="${RY}" fill="${felt}"/>
-    <ellipse cx="${CX}" cy="${CY}" rx="${RX - 30}" ry="${RY - 30}" fill="none" stroke="#ffffff" stroke-opacity=".06" stroke-width="2"/>`;
+  const acc = getComputedStyle(document.documentElement).getPropertyValue("--acc").trim() || "#2ec4a9";
+  let g = TABLE_DEFS;
   // central pot + board (5 slots)
   const live = Object.values(st.bets).reduce((a, b) => a + b, 0);
-  const ty = CY - (G === TALL ? 82 : 72);
+  const shadow = `style="paint-order:stroke" stroke="#0b2a2c" stroke-opacity=".55" stroke-width="3"`;
   if (st.pot > 0) {
-    g += `<text x="${CX}" y="${ty}" text-anchor="middle" fill="#ffffff" font-size="22" font-weight="700">Pot ${amt(st.pot)}</text>`;
-    if (live > 0) g += `<text x="${CX}" y="${ty + 24}" text-anchor="middle" fill="#cfd8dc" font-size="14">${t("with the current bets: {amount}", {amount: amt(st.pot + live)})}</text>`;
+    g += `<text x="${G.bx}" y="${G.potY}" text-anchor="middle" fill="#fff" font-size="19" font-weight="600" ${shadow}>Pot ${amt(st.pot)}</text>`;
+    if (live > 0) g += `<text x="${G.bx}" y="${G.potY + 18}" text-anchor="middle" fill="#fff" fill-opacity=".75" font-size="12.5" ${shadow}>${t("with the current bets: {amount}", {amount: amt(st.pot + live)})}</text>`;
   } else if (live > 0) {
-    g += `<text x="${CX}" y="${ty}" text-anchor="middle" fill="#ffffff" font-size="20" font-weight="700">${t("Current bets {amount}", {amount: amt(live)})}</text>`;
+    g += `<text x="${G.bx}" y="${G.potY}" text-anchor="middle" fill="#fff" font-size="17" font-weight="600" ${shadow}>${t("Current bets {amount}", {amount: amt(live)})}</text>`;
   }
+  const bw = G.board, bh = bw * 1.4;
   for (let i = 0; i < 5; i++) {
-    const x = CX - 2.5 * 62 + i * 62 + 3, y = CY - (G === TALL ? 40 : 30);
-    g += i < st.board ? svgCard(CURRENT.board[i], x, y, 56) :
-      `<rect x="${x}" y="${y}" width="56" height="78" rx="7" fill="none" stroke="#ffffff" stroke-opacity=".12" stroke-dasharray="4 4"/>`;
+    const x = G.bx - 2.5 * G.gap + i * G.gap + (G.gap - bw) / 2, y = G.boardY;
+    g += i < st.board ? svgCard(CURRENT.board[i], x, y, bw) :
+      `<rect x="${x}" y="${y}" width="${bw}" height="${bh}" rx="${bw * 0.11}" fill="#000" fill-opacity=".08" stroke="#fff" stroke-opacity=".22" stroke-width="1.2" stroke-dasharray="4 4"/>`;
   }
+  const layer = {cards: "", seats: "", bets: ""};
   for (const p of ps) {
     if (p.sitting_out) continue;
-    const vi = ((p.seat - heroSeat) % n + n) % n, [x, y] = seatXY(vi, n);
+    const vi = ((p.seat - heroSeat) % n + n) % n, {x, y, sx, sy} = seatAt(vi, n);
     const folded = st.folded.includes(p.name), active = st.player === p.name, won = winners[p.name] > 0;
     const showCards = p.cards.length && st.revealed.includes(p.name);
-    // cards above the seat
-    const cw = 44, cy = y - 92;
-    if (!folded || p.hero) {
-      p.cards.length || !folded ? [0, 1].forEach(k => { const c = p.cards[k];
-        g += `<g opacity="${folded ? 0.35 : 1}">${svgCard(c || "", x - cw - 2 + k * (cw + 4), cy, cw, !showCards)}</g>`; }) : null;
-    }
-    // seat
-    const border = won ? "#ffd84a" : active ? "#21b5a0" : p.hero ? "#21b5a0" : "#3a404a";
-    g += `<g opacity="${folded ? 0.45 : 1}">
-      <rect x="${x - 92}" y="${y - 30}" width="184" height="62" rx="14" fill="${active ? "#2a2f37" : "#191c21"}" stroke="${border}" stroke-width="${won || active ? 3 : 1.5}"/>
-      <text x="${x}" y="${y - 6}" text-anchor="middle" fill="#f1f3f5" font-size="17" font-weight="600">${esc(p.name.length > 15 ? p.name.slice(0, 14) + "…" : p.name)}</text>
-      <text x="${x}" y="${y + 19}" text-anchor="middle" fill="#ffd84a" font-size="16">${amt(st.stacks[p.name] ?? p.stack)}</text>
-      <rect x="${x - 92}" y="${y - 44}" width="${p.position.length * 10 + 16}" height="20" rx="10" fill="#4a5361"/>
-      <text x="${x - 92 + (p.position.length * 10 + 16) / 2}" y="${y - 29}" text-anchor="middle" fill="#fff" font-size="12" font-weight="700">${esc(p.position)}</text></g>`;
-    if (p.button) g += `<circle cx="${x + 82}" cy="${y - 34}" r="13" fill="#fff"/><text x="${x + 82}" y="${y - 29}" text-anchor="middle" fill="#111" font-size="14" font-weight="800">D</text>`;
-    // bet in front of the player (towards the centre)
+    // hole cards on the player's spot of the felt
+    const cw = G.card, ch = cw * 1.4;
+    if ((!folded || p.hero) && (p.cards.length || !folded)) [0, 1].forEach(k => {
+      const c = p.cards[k], cx = sx - cw - 1 + k * (cw + 2) + (k ? 0 : 4), tilt = k ? 4 : -4;
+      layer.cards += `<g opacity="${folded ? 0.4 : 1}" transform="rotate(${tilt} ${cx + cw / 2} ${sy})">${svgCard(c || "", cx, sy - ch / 2, cw, !showCards)}</g>`; });
+    // seat panel on the chair
+    const half = G.box / 2, ring = won ? "#ffd60a" : active ? acc : "#ffffff";
+    const ringOp = won || active ? 1 : 0.14, name = p.name.length > 14 ? p.name.slice(0, 13) + "…" : p.name;
+    const pw = p.position.length * 8.6 + 18;
+    layer.seats += `<g opacity="${folded ? 0.5 : 1}" filter="url(#sh)">
+      <rect x="${x - half}" y="${y - 29}" width="${G.box}" height="58" rx="15" fill="#141416" fill-opacity=".92" stroke="${ring}" stroke-opacity="${ringOp}" stroke-width="${won || active ? 2.5 : 1}"/>
+      <text x="${x}" y="${y - 4}" text-anchor="middle" fill="#fff" font-size="17" font-weight="600">${esc(name)}</text>
+      <text x="${x}" y="${y + 19}" text-anchor="middle" fill="#ebebf5" fill-opacity=".72" font-size="16">${amt(st.stacks[p.name] ?? p.stack)}</text>
+      <rect x="${x - half + 10}" y="${y - 39}" width="${pw}" height="20" rx="10" fill="${p.hero ? acc : "#3a3a3c"}"/>
+      <text x="${x - half + 10 + pw / 2}" y="${y - 24.5}" text-anchor="middle" fill="${p.hero ? "#000" : "#fff"}" font-size="12" font-weight="700">${esc(p.position)}</text></g>`;
+    if (p.button) layer.seats += `<g filter="url(#sh)"><circle cx="${x + half - 8}" cy="${y - 29}" r="13" fill="#fbfbfd"/>
+      <text x="${x + half - 8}" y="${y - 24}" text-anchor="middle" fill="#1c1c1e" font-size="14" font-weight="800">D</text></g>`;
+    // bet between the spot and the centre
     const bet = st.bets[p.name];
-    const k = G === TALL ? 0.58 : 0.42;
-    if (bet) g += chip(x + (CX - x) * k, y + (CY - y) * k, amt(bet));
-    // action or winnings bubble
+    if (bet) layer.bets += chip(sx + (CX - sx) * 0.34, sy + (CY - sy) * 0.34, amt(bet));
+    // action or winnings bubble, on the table side of the panel
     let bubble = null, color = null;
-    if (active && st.label) { bubble = st.label; color = ACTION_COLORS[st.action] || "#4a5361"; }
-    if (won) { bubble = t("Wins {amount}", {amount: amt(winners[p.name])}); color = "#b8860b"; }
-    else if (st.kind === "win" && p.net && !folded) { bubble = money(p.net); color = p.net > 0 ? "#2e8b3e" : "#7a2e2e"; }
-    if (st.descriptions && st.descriptions[p.name] && !won) { bubble = st.descriptions[p.name]; color = "#4a5361"; }
-    if (bubble) { const bw = Math.max(90, bubble.length * 9.2);
-      g += `<rect x="${x - bw / 2}" y="${y + 36}" width="${bw}" height="28" rx="14" fill="${color}"/>
-        <text x="${x}" y="${y + 55}" text-anchor="middle" fill="#fff" font-size="15" font-weight="600">${esc(bubble)}</text>`; }
+    if (active && st.label) { bubble = st.label; color = ACTION_COLORS[st.action] || "#48484a"; }
+    if (won) { bubble = t("Wins {amount}", {amount: amt(winners[p.name])}); color = "#a87b00"; }
+    else if (st.kind === "win" && p.net && !folded) { bubble = money(p.net); color = p.net > 0 ? "#248a3d" : "#8e2b25"; }
+    if (st.descriptions && st.descriptions[p.name] && !won) { bubble = st.descriptions[p.name]; color = "#48484a"; }
+    if (bubble) { const bwid = Math.max(88, bubble.length * 8.8 + 24), by = y > CY + 40 ? y - 29 - 36 : y + 29 + 7;
+      layer.seats += `<g filter="url(#sh)"><rect x="${x - bwid / 2}" y="${by}" width="${bwid}" height="28" rx="14" fill="${color}"/>
+        <text x="${x}" y="${by + 19.5}" text-anchor="middle" fill="#fff" font-size="15" font-weight="600">${esc(bubble)}</text></g>`; }
   }
-  $("#r-table").innerHTML = `<svg id="r-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" font-family="Segoe UI, sans-serif">${g}</svg>`;
+  g += layer.cards + layer.bets + layer.seats;
+  $("#r-table").innerHTML = `<svg id="r-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" font-family="-apple-system, Segoe UI, sans-serif">${g}</svg>`;
   $("#r-now").innerHTML = `<span class="muted">${STEP + 1}/${CURRENT.steps.length} · ${streetName(st.street)}</span> — <b>${esc(st.text)}</b>`;
   $("#r-progress").value = STEP;
   document.querySelectorAll("#r-steps div[data-i]").forEach(d => d.classList.toggle("on", +d.dataset.i === STEP));
@@ -837,11 +926,14 @@ $("#x-txt").onclick = () => exportText(false);
 $("#x-anon").onclick = () => exportText(true);
 $("#x-png").onclick = () => {
   const svg = $("#r-svg"); if (!svg) return;
-  const img = new Image(), blob = new Blob([new XMLSerializer().serializeToString(svg)], {type:"image/svg+xml"});
-  img.onload = () => { const c = document.createElement("canvas"); c.width = 2000; c.height = 1320;
-    c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
-    c.toBlob(b => download(b, `hand_${CURRENT.hand_id}_step${STEP}.png`)); };
-  img.src = URL.createObjectURL(blob);
+  const tall = G === TALL, cw = tall ? 1134 : 2016, chh = tall ? 2016 : 1134;
+  const load = src => new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = src; });
+  const url = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(svg)], {type:"image/svg+xml"}));
+  Promise.all([load(tall ? "/static/table_tall.jpg" : "/static/table.jpg"), load(url)]).then(([bg, fg]) => {
+    const c = document.createElement("canvas"); c.width = cw; c.height = chh;
+    const ctx = c.getContext("2d"); ctx.drawImage(bg, 0, 0, cw, chh); ctx.drawImage(fg, 0, 0, cw, chh);
+    URL.revokeObjectURL(url);
+    c.toBlob(b => download(b, `hand_${CURRENT.hand_id}_step${STEP}.png`)); });
 };
 
 // ---------------- ranges ----------------

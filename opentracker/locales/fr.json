@@ -443,7 +443,6 @@
  "Open the hand history folder": "Ouvrir le dossier des historiques",
  "Open this file in your browser: {path}": "Ouvrez ce fichier dans votre navigateur : {path}",
  "Opened in your browser.": "Ouvert dans votre navigateur.",
- "openTracker": "openTracker",
  "openTracker is running": "openTracker est lancé",
  "openTracker is starting: reading new hands…": "openTracker démarre : lecture des nouvelles mains…",
  "openTracker shortcut created ({count} location(s)).": "Raccourci « openTracker » créé ({count} emplacement(s)).",

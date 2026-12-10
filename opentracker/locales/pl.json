@@ -631,7 +631,6 @@
  "open": "open",
  "open in the browser instead of a window": "otwórz w przeglądarce zamiast w oknie",
  "open raise (RFI)": "open raise (RFI)",
- "openTracker": "openTracker",
  "openTracker is running": "openTracker działa",
  "openTracker is starting: reading new hands…": "openTracker się uruchamia: odczyt nowych rozdań…",
  "openTracker shortcut created ({count} location(s)).": "Utworzono skrót openTracker (lokalizacje: {count}).",
