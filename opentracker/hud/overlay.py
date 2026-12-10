@@ -105,10 +105,29 @@ def render_profile(totals: dict[str, float], cfg: dict) -> str:
     return f"<span style='color:#111; background:{color}'>&nbsp;{html.escape(profile.label)}&nbsp;</span> "
 
 
+def auto_notes_for(totals: dict[str, float], cfg: dict) -> list[dict]:
+    if not cfg.get("show_auto_notes", True):
+        return []
+    from opentracker.autonotes import matches, rules
+    try:
+        return matches(totals, rules(cfg))
+    except Exception:  # a hand-edited rule must not break the panel
+        log.exception("automatic notes")
+        return []
+
+
+def render_auto_notes(found: list[dict], compact: bool = False) -> str:
+    """Automatic notes: a coloured diamond each on the panel, their text in the popup."""
+    if compact:
+        return "".join(f"<span style='color:{html.escape(n['color'])}'>◆</span>" for n in found[:4]) + (" " if found else "")
+    return " ".join(f"<span style='color:#111; background:{html.escape(n['color'])}'>&nbsp;{html.escape(n['label'])}&nbsp;</span>"
+                    for n in found)
+
+
 def render_lines(player: str, totals: dict[str, float], cfg: dict, note: PlayerNote | None = None) -> str:
     stats = compute_all(totals)
     hands = totals.get("hands", 0)
-    rows = [render_profile(totals, cfg) + render_badge(note)
+    rows = [render_profile(totals, cfg) + render_badge(note) + render_auto_notes(auto_notes_for(totals, cfg), True)
             + f"<span style='color:{theme_color(MUTED, cfg)}'>{html.escape(player[:16])}</span>"]
     for line in cfg["hud_lines"]:
         parts = []
@@ -193,6 +212,9 @@ def render_popup(player: str, totals: dict[str, float], cfg: dict, note: PlayerN
     if note and note.note.strip():
         text = html.escape(note.note).replace("\n", "<br>")
         rows.append(f"<tr><td colspan=3 style='color:{YELLOW}'>{text}</td></tr>")
+    found = auto_notes_for(totals, cfg)
+    if found:
+        rows.append(f"<tr><td colspan=3>{render_auto_notes(found)}</td></tr>")
     for key in cfg["popup_stats"]:
         sd = STAT_BY_KEY.get(key)
         if not sd:
@@ -366,7 +388,9 @@ class HudPanel(QWidget):
         self.totals = totals
         self.note = note
         self.label.setText(render_lines(player, totals, self.cfg, note))
-        self.setToolTip(html.escape(note.note) if note and note.note.strip() else "")
+        tips = [note.note.strip()] if note and note.note.strip() else []
+        tips += [n["label"] for n in auto_notes_for(totals, self.cfg)]
+        self.setToolTip(html.escape("\n".join(tips)))
         self.adjustSize()
         if self._popup and self._popup.isVisible():
             self._popup.set_html(self.popup_html())

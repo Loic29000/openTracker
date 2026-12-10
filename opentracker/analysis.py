@@ -38,10 +38,13 @@ _ALIASES = {"gain": "win", "perte": "loss", "gagnee": "won", "perdue": "lost", "
 def hand_list(db: Database, hero: str, position: str = "", result: str = "", min_pot_bb: float = 0,
               bb: float = 0, showdown: str = "", cards: str = "", sort: str = "date",
               limit: int = 200, offset: int = 0, mark: str = "", opponent: str = "",
-              gto: str = "", include_gto: bool = False) -> dict:
+              gto: str = "", include_gto: bool = False, start: str | None = None, end: str | None = None,
+              spot: str = "") -> dict:
     """The hero's hands, filtered. `result`: won/lost; `showdown`: yes/no;
     `cards`: starting hand class (AKs, 77...); `mark`: "*" for any marked hand,
-    or a specific tag."""
+    or a specific tag; `start`/`end`: UTC bounds; `spot`: a counter, keeps the
+    hands where it is set (e.g. opp_3bet: the hands where you could 3-bet)."""
+    from opentracker.stats import ALL_COUNTERS
     result, showdown, gto, sort = (_ALIASES.get(v, v) for v in (result, showdown, gto, sort))
     where, params = ["ph.player = ?"], [hero]
     if position:
@@ -71,6 +74,14 @@ def hand_list(db: Database, hero: str, position: str = "", result: str = "", min
         where.append("g.status = 'trend gap'")
     elif gto == "ok":
         where.append("g.status = 'ok'")
+    if start:
+        where.append("h.played_at >= ?")
+        params.append(start)
+    if end:
+        where.append("h.played_at < ?")
+        params.append(end)
+    if spot in ALL_COUNTERS:
+        where.append(f"ph.{spot} > 0")
     if mark == "*":
         where.append("m.hand_id IS NOT NULL")
     elif mark:
@@ -164,8 +175,12 @@ def ranges(db: Database, hero: str, position: str = "", bb: float = 0) -> dict:
 # Sessions
 # --------------------------------------------------------------------------
 
+# Time zone of the dates shown: None = the computer's (tests set a fixed one)
+LOCAL_TZ = None
+
+
 def _local(iso: str) -> datetime:
-    return datetime.fromisoformat(iso).replace(tzinfo=timezone.utc).astimezone()
+    return datetime.fromisoformat(iso).replace(tzinfo=timezone.utc).astimezone(LOCAL_TZ)
 
 
 def session_report(db: Database, hero: str, gap_minutes: int = 30) -> dict:
@@ -284,3 +299,65 @@ def hero_rfi_cells(db: Database, hero: str, position: str, max_seats: int | None
             c["opp"] += 1
             c["rfi"] += rfi
     return cells
+
+
+# --------------------------------------------------------------------------
+# Results calendar
+# --------------------------------------------------------------------------
+
+def _play_day(iso: str, day_start_hour: int) -> str:
+    """The playing day of a hand: local date, moved back by the day start, so a
+    session that runs past midnight stays on the day it began."""
+    from datetime import timedelta
+    return (_local(iso) - timedelta(hours=day_start_hour)).date().isoformat()
+
+
+def day_bounds(day_from: str, day_to: str, day_start_hour: int) -> tuple[str | None, str | None]:
+    """UTC bounds (ISO, end excluded) of playing days `day_from`..`day_to` (included)."""
+    from datetime import date, timedelta
+
+    def utc(day: str, extra_days: int) -> str:
+        local = datetime.combine(date.fromisoformat(day) + timedelta(days=extra_days), datetime.min.time())
+        local = local + timedelta(hours=day_start_hour)
+        local = local.replace(tzinfo=LOCAL_TZ) if LOCAL_TZ else local.astimezone()  # the computer's time zone
+        return local.astimezone(timezone.utc).replace(tzinfo=None).isoformat()
+    return (utc(day_from, 0) if day_from else None, utc(day_to, 1) if day_to else None)
+
+
+def calendar(db: Database, hero: str, day_start_hour: int = 0) -> dict:
+    """Results per playing day (the page groups them by week and month)."""
+    rows = db.conn.execute(
+        "SELECT h.played_at, ph.net, ph.net_bb, ph.wtsd FROM player_hands ph JOIN hands h ON h.hand_id = ph.hand_id "
+        "WHERE ph.player = ? AND h.played_at IS NOT NULL ORDER BY h.played_at", (hero,)).fetchall()
+    days: dict[str, dict] = {}
+    for played_at, net, net_bb, wtsd in rows:
+        d = days.setdefault(_play_day(played_at, day_start_hour),
+                            {"hands": 0, "net": 0.0, "net_bb": 0.0, "sd": 0.0, "nsd": 0.0})
+        d["hands"] += 1
+        d["net"] += net or 0.0
+        d["net_bb"] += net_bb or 0.0
+        d["sd" if wtsd else "nsd"] += net_bb or 0.0
+    return {"day_start_hour": day_start_hour, "days": [
+        {"day": k, "hands": v["hands"], "net": round(v["net"], 2), "net_bb": round(v["net_bb"], 2),
+         "sd_bb": round(v["sd"], 2), "nsd_bb": round(v["nsd"], 2)} for k, v in sorted(days.items())]}
+
+
+def period_curve(db: Database, hero: str, start: str | None, end: str | None, unit: str = "bb") -> dict:
+    """Cumulative results hand by hand between two UTC bounds (total, with and without showdown)."""
+    where, params = ["ph.player = ?", "h.played_at IS NOT NULL"], [hero]
+    if start:
+        where.append("h.played_at >= ?")
+        params.append(start)
+    if end:
+        where.append("h.played_at < ?")
+        params.append(end)
+    col = "ph.net_bb" if unit == "bb" else "ph.net"
+    total, sd, nsd = [0.0], [0.0], [0.0]
+    for value, wtsd in db.conn.execute(
+            f"SELECT {col}, ph.wtsd FROM player_hands ph JOIN hands h ON h.hand_id = ph.hand_id "
+            f"WHERE {' AND '.join(where)} ORDER BY h.played_at, h.hand_id", params):
+        value = value or 0.0
+        total.append(total[-1] + value)
+        sd.append(sd[-1] + (value if wtsd else 0.0))
+        nsd.append(nsd[-1] + (0.0 if wtsd else value))
+    return {"total": total, "sd": sd, "nsd": nsd, "unit": unit}

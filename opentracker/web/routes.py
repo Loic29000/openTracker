@@ -101,7 +101,8 @@ def _dashboard(app: AnalysisApp, hero: str) -> dict:
 
 
 SETTINGS_KEYS = ("hud_lines", "popup_stats", "colors", "font_size", "opacity", "hud_theme", "ui_theme",
-                 "language", "show_hero", "show_profile", "min_hands_for_colors", "profile_min_hands", "shown_hands_count")
+                 "language", "show_hero", "show_profile", "min_hands_for_colors", "profile_min_hands", "shown_hands_count",
+                 "session_guard", "day_start_hour", "check_updates", "show_auto_notes", "auto_notes")
 
 
 def validate_settings(body: dict) -> dict:
@@ -146,12 +147,35 @@ def validate_settings(body: dict) -> dict:
             from opentracker.i18n import available_languages
             if value != "auto" and value not in available_languages():
                 raise ValueError(_("unknown language: {code}", code=value))
-        elif key in ("show_hero", "show_profile"):
+        elif key in ("show_hero", "show_profile", "show_auto_notes"):
             value = bool(value)
+        elif key == "check_updates":
+            value = None if value is None else bool(value)
+        elif key == "session_guard":
+            from opentracker.session_guard import clean_limits
+            value = clean_limits(value)
+        elif key == "auto_notes":
+            from opentracker.autonotes import clean_rules
+            value = None if value is None else clean_rules(value)
+        elif key == "day_start_hour":
+            value = max(0, min(12, int(value)))
         else:  # whole numbers
             value = max(0, min(10000, int(value)))
         out[key] = value
     return out
+
+
+def _day_range(app: AnalysisApp, query: dict) -> dict:
+    """UTC bounds of the playing days `day_from`..`day_to` (calendar)."""
+    import re
+    day_from, day_to = query.get("day_from", ""), query.get("day_to", "")
+    for d in (day_from, day_to):
+        if d and not re.fullmatch(r"\d{4}-\d{2}-\d{2}", d):
+            raise ApiError(HTTPStatus.BAD_REQUEST, _("invalid date"))
+    if not day_from and not day_to:
+        return {}
+    start, end = analysis.day_bounds(day_from, day_to, int(app.cfg.get("day_start_hour", 5)))
+    return {"start": start, "end": end}
 
 
 def _study_allowed(app: AnalysisApp) -> None:
@@ -206,14 +230,16 @@ def install(app: AnalysisApp) -> None:
             min_pot_bb=_float(query, "min_pot_bb"), bb=_float(query, "bb"), showdown=query.get("showdown", ""),
             cards=query.get("cards", ""), sort=query.get("sort", "date"),
             limit=int(query.get("limit") or 200), offset=int(query.get("offset") or 0),
-            mark=query.get("mark", ""), opponent=query.get("opponent", ""), gto=gto, include_gto=include_gto)
+            mark=query.get("mark", ""), opponent=query.get("opponent", ""), gto=gto, include_gto=include_gto,
+            spot=query.get("spot", ""), **_day_range(app, query))
 
     @app.route("GET /api/hand/*")
     def hand(app, hand_id, query, _body):
         raw = app.db().raw_hand(hand_id)
         if not raw:
             raise ApiError(HTTPStatus.NOT_FOUND, _("hand not found"))
-        return "json", replay(parse_hand(raw))
+        # decision figures (pot odds, MDF, SPR) only away from the tables
+        return "json", replay(parse_hand(raw), metrics=not app.table_open())
 
     @app.route("GET /api/mark/*")
     def get_mark(app, hand_id, query, _body):
@@ -391,6 +417,105 @@ def install(app: AnalysisApp) -> None:
     @app.route("GET /api/sessions")
     def sessions(app, _id, query, _body):
         return "json", analysis.session_report(app.db(), _hero(app, query))
+
+    @app.route("GET /api/session")
+    def session(app, _id, query, _body):
+        from opentracker.session_guard import LIMITS, current_session, reached
+        db = app.db()
+        hero = analysis.main_hero(db)
+        state = current_session(db, hero) if hero else None
+        limits = app.cfg.get("session_guard") or {}
+        return "json", {"session": state.as_dict() if state else None, "limits": limits,
+                        "reached": reached(state, limits),
+                        "fields": [{"key": k, "label": _(label), "unit": unit} for k, (label, unit) in LIMITS.items()]}
+
+    @app.route("GET /api/field")
+    def field(app, _id, query, _body):
+        from opentracker.field import compare
+        return "json", compare(app.db(), _hero(app, query), bb=_float(query, "bb"),
+                               min_sample=int(query.get("min_sample") or 20))
+
+    @app.route("GET /api/calendar")
+    def calendar(app, _id, query, _body):
+        return "json", analysis.calendar(app.db(), _hero(app, query), int(app.cfg.get("day_start_hour", 5)))
+
+    @app.route("GET /api/calendar/curve")
+    def calendar_curve(app, _id, query, _body):
+        bounds = _day_range(app, query)
+        curve = analysis.period_curve(app.db(), _hero(app, query), bounds.get("start"), bounds.get("end"),
+                                      "eur" if query.get("unit") == "eur" else "bb")
+        return "json", {k: (_downsample(v) if isinstance(v, list) else v) for k, v in curve.items()}
+
+    @app.route("GET /api/auto_notes")
+    def auto_notes(app, _id, query, _body):
+        from opentracker.autonotes import DEFAULT_RULES, describe, rules
+        from opentracker.stats import STAT_DEFS
+        current = rules(app.cfg)
+        return "json", {"rules": [{**r, "label": _(r["label"]), "text": describe(r)} for r in current],
+                        "custom": app.cfg.get("auto_notes") is not None, "default_count": len(DEFAULT_RULES),
+                        "stats": [_stat_info(s) for s in STAT_DEFS if s.kind in ("pct", "ratio")]}
+
+    @app.route("POST /api/auto_notes/preview")
+    def auto_notes_preview(app, _id, query, body):
+        """How many of your regular opponents each rule would label."""
+        from opentracker.autonotes import clean_rules, matches
+        try:
+            rule_list = clean_rules((body or {}).get("rules") or [])
+        except ValueError as exc:
+            raise ApiError(HTTPStatus.BAD_REQUEST, str(exc))
+        db = app.db()
+        names = [p for p, n in db.top_players(300) if n >= 50 and p != analysis.main_hero(db)]
+        totals = db.totals(names)
+        counts = {r["id"]: [] for r in rule_list}
+        for name in names:
+            for m in matches(totals.get(name, {}), [{**r, "enabled": True} for r in rule_list]):
+                counts[m["id"]].append(name)
+        return "json", {"players": len(names),
+                        "rules": {k: {"count": len(v), "examples": v[:5]} for k, v in counts.items()}}
+
+    @app.route("GET /api/updates")
+    def updates(app, _id, query, _body):
+        from opentracker.updates import check
+        return "json", check(app.cfg)
+
+    @app.route("POST /api/updates/check")
+    def updates_check(app, _id, query, _body):
+        from opentracker.updates import check
+        return "json", check(app.cfg, force=True)
+
+    @app.route("POST /api/updates/open")
+    def updates_open(app, _id, query, _body):
+        """Opens the releases page in the default browser (a fixed address)."""
+        import webbrowser
+        from opentracker.updates import RELEASES_PAGE
+        return "json", {"opened": bool(webbrowser.open(RELEASES_PAGE))}
+
+    @app.route("GET /api/hud_share/presets")
+    def hud_presets(app, _id, query, _body):
+        from opentracker.hud_share import PRESETS
+        return "json", {"presets": [{"id": k, "name": _(v["name"]), "description": _(v["description"])}
+                                    for k, v in PRESETS.items()]}
+
+    @app.route("GET /api/hud_share/export")
+    def hud_export(app, _id, query, _body):
+        from opentracker.hud_share import export
+        return "json", export(app.cfg, query.get("name", ""))
+
+    @app.route("POST /api/hud_share/import")
+    def hud_import(app, _id, query, body):
+        from opentracker.hud_share import PRESETS, FORMAT, VERSION, apply, validate
+        body = body or {}
+        package = body.get("package")
+        if body.get("preset"):
+            preset = PRESETS.get(body["preset"])
+            if not preset:
+                raise ApiError(HTTPStatus.NOT_FOUND, _("unknown preset"))
+            package = {"format": FORMAT, "version": VERSION, "settings": preset["settings"]}
+        try:
+            changes = validate(package)
+        except ValueError as exc:
+            raise ApiError(HTTPStatus.BAD_REQUEST, str(exc))
+        return "json", {"saved": apply(app.cfg, changes)}
 
     @app.route("GET /api/hand_text/*")
     def hand_text(app, hand_id, query, _body):

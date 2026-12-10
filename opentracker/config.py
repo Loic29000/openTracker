@@ -150,6 +150,19 @@ DEFAULT_CONFIG: dict = {
     "auto_backup": True,
     "backup_interval_hours": 24,
     "backup_keep": 10,
+    # Session limits: an alert (never an action on the client) when the session
+    # being played reaches one of them. Empty = not watched.
+    "session_guard": {"enabled": False, "loss_eur": None, "loss_bb": None, "win_eur": None, "win_bb": None,
+                      "drawdown_bb": None, "minutes": None, "hands": None},
+    # Results calendar: hour at which a playing day starts (a session after
+    # midnight stays on the previous day before this hour)
+    "day_start_hour": 5,
+    # Automatic notes: rules over the stats (null = the built-in rules)
+    "auto_notes": None,
+    "show_auto_notes": True,
+    # Check once a day whether a new release exists: null = not asked yet,
+    # true / false = your answer. Never downloads anything.
+    "check_updates": None,
     # Minimum number of hands before stats are coloured
     "min_hands_for_colors": 10,
     "font_size": 9,

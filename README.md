@@ -35,9 +35,12 @@ GPL. Everyone runs their own copy at home.
 - **It reads files, nothing else.** openTracker only reads the hand histories the Winamax client
   writes to your disk. No screen reading, no clicks, no hooking into the Winamax software.
 - **No help during a hand.** There is no real-time advice. The study tools (reference ranges,
-  equity calculator) lock themselves as long as a Winamax table is open.
+  equity calculator, replayer decision figures) lock themselves as long as a Winamax table is
+  open. [What openTracker does while you play](docs/fair-play.md) lists it feature by feature, and
+  tests keep it that way.
 - **Your data stays home.** No server, no account, no telemetry. Everything lives in a local
-  SQLite database you can back up or delete.
+  SQLite database you can back up or delete. The only request to the internet is an optional
+  daily check for a new version, off until you say yes.
 - **Checked hand by hand.** Every hand is verified (winnings and pot recalculated against what
   Winamax wrote) and anything that doesn't add up is flagged.
 
@@ -51,15 +54,26 @@ GPL. Everyone runs their own copy at home.
   fold versus bet size, and the last hands shown at showdown.
 - Notes, tags and colours per player, plus an automatic profile badge (fish, nit, TAG, LAG,
   maniac) once there are enough hands.
+- Automatic notes: rules you can read and edit ("folds to 3-bets", "calling station"…) label a
+  player once their sample is large enough.
+- Session limits: set a loss, win, duration, hand count or drop from your best point, and get a
+  Windows notification when the session reaches it. openTracker never closes a table for you.
 - Drag a panel to move it; positions are remembered per table format (6-max, 9-max…).
 - Filter stats by table format and by stakes, from the tray menu.
+- Three ready-made HUD layouts (basic, standard, detailed), and export or import a HUD setup to
+  share it: the file holds stats, colours and rules, never hands or names.
 
 **After the session**
 
 - A dashboard of your own game: winnings in € and in big blinds (with and without showdown),
   all-in EV, results by position, stakes, format and session.
 - Hand review with filters (position, won/lost, showdown, pot size, starting hand…), a
-  street-by-street replayer, and export as text (raw or anonymised) or as an image.
+  street-by-street replayer with pot odds, bet sizes, minimum defence and SPR at each step, and
+  export as text (raw or anonymised) or as an image.
+- A results calendar: every day of the month with its result, week totals, month by month, and
+  the curves and hands of any day, week or month.
+- **Me vs the field**: your frequencies next to those of the players you actually meet, in the
+  same hands, ranked by how unlikely each gap is to be chance, with the hands behind each one.
 - 13×13 range grids of what you actually played, by position and stakes.
 - Leak detection against indicative 6-max cash-game ranges, goals and progress tracking, and a
   list of your regular opponents.
@@ -156,6 +170,10 @@ when the file changes.
 | `stats_filter` | Table format and stakes filter | all |
 | `player_tags` | The tags offered on right-click | fish, reg, nit, LAG, maniac |
 | `custom_stats` | Your formula stats | *(none)* |
+| `auto_notes`, `show_auto_notes` | Automatic note rules (`null` = the built-in ones) and whether the HUD shows them | built-in, `true` |
+| `session_guard` | Session limits: `enabled`, `loss_eur`, `loss_bb`, `win_eur`, `win_bb`, `drawdown_bb`, `minutes`, `hands` | off |
+| `day_start_hour` | Hour a playing day starts, for the calendar | `5` |
+| `check_updates` | Daily check for a new version: `null` (not asked), `true` or `false` | `null` |
 | `include_tournaments` | Also import tournament hands | `false` |
 | `auto_backup`, `backup_interval_hours`, `backup_keep` | Automatic backup | on, 24, 10 |
 | `font_size`, `opacity`, `history_dirs`, `database` | Appearance and paths | |
@@ -192,6 +210,8 @@ Winamax client ──writes──▶ hand history files
 |---|---|
 | `%APPDATA%\openTracker\opentracker.db` | The hand database, notes and tags |
 | `%APPDATA%\openTracker\config.json` | Your settings |
+| `%APPDATA%\openTracker\config.before-import.json` | Your settings before the last HUD import |
+| `%APPDATA%\openTracker\update_check.json` | When the optional update check last ran |
 | `%APPDATA%\openTracker\layouts.json` | Panel positions |
 | `%APPDATA%\openTracker\opentracker.log` | The log |
 | `%APPDATA%\openTracker\diagnostic\` | Hands that couldn't be read or don't add up |
@@ -227,6 +247,7 @@ Stats by street (`bet_f`, `fvb_t`…), fold versus bet size (`fv_small`, `fv_med
 |---|---|
 | Install and get going | [Quick start](#quick-start) |
 | Tune the HUD | The configuration reference under [Quick start](#quick-start), or the **Settings** tab |
+| Check what runs while I play | [What openTracker does while you play](docs/fair-play.md) |
 | Report a bug or suggest an idea | [Issues](https://github.com/loic29000/openTracker/issues/new/choose) |
 | Contribute code or a translation | [Contributing](CONTRIBUTING.md) |
 | Run it from source | [Contributing → Run from source](CONTRIBUTING.md#run-from-source) |
@@ -270,13 +291,20 @@ Code sessions.
   the HUD is tried on real Winamax tables.
 - **Tests hold the logic in place.** The parser, the stats and the analysis are covered by tests
   that run on Windows and Linux on every push and pull request.
-- **The app doesn't need an AI.** Nothing in openTracker calls an AI service, or the internet at
-  all.
+- **The app doesn't need an AI.** Nothing in openTracker calls an AI service. The only internet
+  request is the optional update check.
 
 ## Support
 
 openTracker is free and stays free: GPL, no paid tier, nothing held back. A star, a bug report, a
 translation or a pull request is the best way to help.
+
+## Acknowledgements
+
+Several ideas in openTracker come from [fpdb-3](https://github.com/jejellyroll-fr/fpdb-3), the free
+poker database: session limits, the results calendar, comparing yourself with the field, the
+replayer's decision figures, automatic notes, and a page that says what runs during play. They
+were written again for openTracker; no fpdb code is included.
 
 ## License
 
