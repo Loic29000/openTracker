@@ -175,8 +175,12 @@ def ranges(db: Database, hero: str, position: str = "", bb: float = 0) -> dict:
 # Sessions
 # --------------------------------------------------------------------------
 
+# Time zone of the dates shown: None = the computer's (tests set a fixed one)
+LOCAL_TZ = None
+
+
 def _local(iso: str) -> datetime:
-    return datetime.fromisoformat(iso).replace(tzinfo=timezone.utc).astimezone()
+    return datetime.fromisoformat(iso).replace(tzinfo=timezone.utc).astimezone(LOCAL_TZ)
 
 
 def session_report(db: Database, hero: str, gap_minutes: int = 30) -> dict:
@@ -314,7 +318,8 @@ def day_bounds(day_from: str, day_to: str, day_start_hour: int) -> tuple[str | N
 
     def utc(day: str, extra_days: int) -> str:
         local = datetime.combine(date.fromisoformat(day) + timedelta(days=extra_days), datetime.min.time())
-        local = (local + timedelta(hours=day_start_hour)).astimezone()  # the computer's time zone
+        local = local + timedelta(hours=day_start_hour)
+        local = local.replace(tzinfo=LOCAL_TZ) if LOCAL_TZ else local.astimezone()  # the computer's time zone
         return local.astimezone(timezone.utc).replace(tzinfo=None).isoformat()
     return (utc(day_from, 0) if day_from else None, utc(day_to, 1) if day_to else None)
 

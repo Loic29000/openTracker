@@ -1,3 +1,5 @@
+from datetime import timezone
+
 from conftest import FIXTURES
 
 from opentracker import analysis
@@ -16,9 +18,7 @@ def make_app(tmp_path):
 
 
 def test_calendar_days_and_hands_filter(tmp_path, monkeypatch):
-    monkeypatch.setenv("TZ", "UTC")
-    import time
-    time.tzset()
+    monkeypatch.setattr(analysis, "LOCAL_TZ", timezone.utc)
     app = make_app(tmp_path)
     _, cal = app.handle("GET", "/api/calendar", {}, None)
     days = cal["days"]
@@ -33,9 +33,7 @@ def test_calendar_days_and_hands_filter(tmp_path, monkeypatch):
 
 
 def test_day_start_keeps_late_hands_on_the_previous_day(monkeypatch):
-    monkeypatch.setenv("TZ", "UTC")
-    import time
-    time.tzset()
+    monkeypatch.setattr(analysis, "LOCAL_TZ", timezone.utc)
     assert analysis._play_day("2026-11-21T03:10:00", 5) == "2026-11-20"
     assert analysis._play_day("2026-11-21T06:10:00", 5) == "2026-11-21"
     start, end = analysis.day_bounds("2026-11-20", "2026-11-20", 5)
