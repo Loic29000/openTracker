@@ -166,7 +166,9 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("config", help="affiche l'emplacement de la configuration")
     ins = sub.add_parser("installer", help="crée les raccourcis (bureau, menu Démarrer)")
     ins.add_argument("--demarrage", choices=["oui", "non"], help="lancer le HUD au démarrage de Windows")
-    sub.add_parser("diagnostic", help="crée un rapport de diagnostic (zip) sur le bureau")
+    dg = sub.add_parser("diagnostic", help="crée un rapport de diagnostic (zip) sur le bureau, anonymisé")
+    dg.add_argument("--brut", action="store_true",
+                    help="ne pas anonymiser (pseudos visibles) : à n'envoyer qu'en privé")
     args = parser.parse_args(argv)
 
     cfg = load_config()
@@ -232,7 +234,7 @@ def main(argv: list[str] | None = None) -> int:
             out = diagnostics.make_report(diagnostics.default_report_dir(), {
                 "historiques": [str(d) for d in dirs],
                 "mains_en_base": db.hand_count(),
-            })
+            }, anonymize=not getattr(args, "brut", False))
             print(f"Rapport créé : {out}")
             return 0
         if command == "import":

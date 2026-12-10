@@ -1,23 +1,87 @@
-# Fleur — HUD de poker pour Winamax
+# Fleur — HUD de poker gratuit pour Winamax
+
+[![Tests](https://github.com/loic29000/fleur/actions/workflows/tests.yml/badge.svg)](https://github.com/loic29000/fleur/actions/workflows/tests.yml)
+[![Licence : GPL v3](https://img.shields.io/badge/licence-GPL--3.0-blue.svg)](LICENSE)
 
 Fleur affiche les statistiques de tes adversaires directement sur les tables
-Winamax, comme PokerTracker 4. Il lit les **historiques de mains** que le client
-Winamax écrit sur ton disque : aucune lecture d'écran, aucune interaction avec le
-logiciel Winamax.
+Winamax, comme un tracker payant façon PokerTracker 4 ou Hand2Note, et t'aide à
+analyser ton jeu après coup. Il est **gratuit, open source, sans compte et sans
+abonnement** : chacun l'installe chez soi et garde ses données sur son PC.
+
+Fleur lit uniquement les **historiques de mains** que le client Winamax écrit sur
+ton disque : aucune lecture d'écran, aucune interaction avec le logiciel Winamax,
+aucun conseil pendant une main.
 
 ![aperçu](docs/hud_preview.png)
 
+## Fonctionnalités
+
+- **HUD sur les tables** : un panneau par adversaire (VPIP, PFR, 3-bet, AF, vol,
+  c-bet, WTSD, BB/100…), coloré selon le profil, déplaçable, avec un popup détaillé
+  (stats par position et par street, dernières mains montrées), des notes, des
+  étiquettes et un badge de profil automatique (fish, nit, TAG, LAG, maniaque).
+- **Plus de 30 stats** façon PokerTracker, filtrables par format de table et par
+  limite, et des **stats personnalisées** par formules.
+- **Analyse après coup** : tableau de bord (courbes de gains, all-in EV, résultats
+  par position, limite, session), revue de mains avec rejoueur, ranges 13×13,
+  détection de fuites et suivi d'objectifs, adversaires réguliers.
+- **Étude hors partie** : ranges de référence et calculateur d'équité, **bloqués
+  automatiquement tant qu'une table Winamax est ouverte**.
+- **Fiable** : chaque main est vérifiée (gains et pot recalculés) et les anomalies
+  sont signalées ; base sauvegardée automatiquement chaque jour.
+
 ## Installation (Windows)
 
-1. Installer [Python 3.11+](https://www.python.org/downloads/) (cocher *Add python.exe to PATH*).
-2. Dans le dossier du projet :
-   ```bat
-   pip install -r requirements.txt
-   ```
-3. Dans les options du client Winamax, vérifier que l'enregistrement de
-   l'historique des mains sur le disque est activé.
+1. Télécharger `Fleur-vX.Y.Z-windows.zip` dans la page
+   [**Releases**](https://github.com/loic29000/fleur/releases/latest).
+2. Le décompresser où tu veux (par ex. `Documents\Fleur`) et lancer
+   `Fleur\Fleur.exe`. Python n'est pas nécessaire.
+3. Au premier lancement, Windows SmartScreen peut afficher « Windows a protégé
+   votre ordinateur » (le programme n'est pas signé) : *Informations
+   complémentaires* → *Exécuter quand même*. Le code source est entièrement
+   lisible ici et la version est construite automatiquement par GitHub
+   ([workflow](.github/workflows/release.yml)).
+4. Dans les options du client Winamax, vérifier que l'enregistrement de
+   l'historique des mains est activé. Fleur trouve tout seul le dossier et
+   importe tes mains passées.
+5. Ouvre une table : le HUD apparaît après la première main. Tout se pilote par
+   l'icône en forme de fleur près de l'horloge (clic droit). Le menu
+   « Installation » crée les raccourcis et peut lancer Fleur au démarrage de Windows.
 
-## Utilisation
+Pour mettre à jour : télécharger la nouvelle version et remplacer le dossier.
+Tes données (base, réglages, notes) sont ailleurs et sont conservées.
+
+## Confidentialité : tout reste chez toi
+
+- Aucune connexion à internet, aucun compte, aucune télémétrie.
+- Base de mains, réglages et journaux : `%APPDATA%\Fleur\` ; sauvegardes :
+  `Documents\Fleur\sauvegardes\`. Supprimer ces dossiers efface tout.
+- L'application d'analyse s'affiche via un mini serveur accessible uniquement
+  depuis ton PC (`127.0.0.1`, protégé par un jeton aléatoire).
+
+## Règles Winamax et jeu responsable
+
+- Un HUD alimenté par ses propres historiques est en principe autorisé chez
+  Winamax ; les outils d'aide à la décision en temps réel (solveurs, conseils) ne
+  le sont pas. Fleur ne donne **aucun conseil pendant une main** et verrouille ses
+  outils d'étude tant qu'une table est ouverte. Vérifie quand même les conditions
+  générales en vigueur avant de jouer en argent réel : tu restes responsable de
+  ton utilisation.
+- Fleur est un projet indépendant, **sans lien avec Winamax**.
+- Le jeu est réservé aux majeurs. Jouer comporte des risques : endettement,
+  isolement, dépendance. Pour être aidé : Joueurs Info Service, 09 74 75 13 13
+  (appel non surtaxé).
+
+## Signaler un problème ou proposer une idée
+
+Ouvre un [ticket](https://github.com/loic29000/fleur/issues/new/choose). Pour un
+bug, joins le rapport de diagnostic (icône → « Créer un rapport de diagnostic »,
+ou `Fleur.exe diagnostic`) : il est anonymisé, mais jette un œil à son contenu
+avant de le publier. Pour contribuer au code, lis [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Guide d'utilisation
+
+### En ligne de commande (installation depuis les sources)
 
 ```bat
 python -m fleur              :: importe l'historique existant puis lance le HUD
@@ -30,8 +94,10 @@ python -m fleur windows      :: titres des fenêtres ouvertes (diagnostic)
 python -m fleur diagnostic   :: crée un rapport zip sur le bureau
 ```
 
-Ou double-cliquer sur `lancer_hud.bat` (avec console) ou
-`lancer_hud_silencieux.bat` (sans console, tout passe par l'icône).
+Avec la version téléchargée, remplacer `python -m fleur` par `Fleur.exe`
+(ex. `Fleur.exe diagnostic`). Depuis les sources, on peut aussi double-cliquer
+sur `lancer_hud.bat` (avec console) ou `lancer_hud_silencieux.bat` (sans console,
+tout passe par l'icône).
 
 ### Icône dans la barre des tâches
 
@@ -55,8 +121,10 @@ que les titres de fenêtres vus quand une table est introuvable. Une
 notification prévient en cas de problème.
 
 Le rapport (`fleur_diagnostic_<date>.zip`, sur le bureau) contient le journal,
-ces fichiers, la configuration et la liste des fenêtres ouvertes. Les mains
-mal lues qu'il contient incluent les pseudos de la table.
+ces fichiers, la configuration et la liste des fenêtres ouvertes. Il est
+**anonymisé** : les pseudos deviennent `Hero`, `Joueur1`, `Joueur2`… et le nom
+d'utilisateur Windows est masqué, pour pouvoir le joindre à un ticket public.
+`python -m fleur diagnostic --brut` garde les pseudos (à n'envoyer qu'en privé).
 
 Le dossier d'historiques est détecté automatiquement
 (`%APPDATA%\winamax\documents\accounts\<pseudo>\history` pour le client actuel,
@@ -95,7 +163,7 @@ couleurs ; le HUD se met à jour seul quand la configuration change.
 
 ### Analyse après coup
 
-**FleurAnalyse.exe** (`dist\FleurAnalyse\FleurAnalyse.exe`, construit par `build_exe.bat`) :
+**Fenêtre d'analyse** (menu de l'icône, raccourci « Fleur Analyse » ou `Fleur.exe analyse`) :
 fenêtre Windows qui regroupe le tableau de bord du héros (toutes les stats, courbes,
 fuites, résultats par position, limite et format) et toute l'analyse ci-dessous. Elle
 importe les nouvelles mains et se met à jour toute seule ; depuis le HUD, l'entrée
@@ -180,22 +248,25 @@ WTSD / W$SD / WWSF / BB/100
 
 Les positions des panneaux sont dans `%APPDATA%\Fleur\layouts.json`.
 
-## Exécutable
+## Installation depuis les sources
 
 ```bat
-pip install -r requirements-dev.txt
-build_exe.bat
+git clone https://github.com/loic29000/fleur.git
+cd fleur
+python -m venv .venv
+.venv\Scripts\activate
+pip install -r requirements.txt
+python -m fleur
 ```
 
-## Tests
+Construire l'exécutable : `pip install -r requirements-dev.txt` puis
+`build_exe.bat` (résultat : `dist\Fleur\Fleur.exe`).
 
-```bash
-pip install -r requirements-dev.txt
-python -m pytest
-```
+Tests : `pip install -r requirements-dev.txt` puis `python -m pytest`.
 
-## Règlement Winamax
+## Licence
 
-Un HUD alimenté par ses propres historiques est en principe autorisé chez Winamax,
-contrairement aux outils d'aide à la décision en temps réel (solveurs, conseils).
-Vérifie les conditions générales en vigueur avant de jouer en argent réel.
+Fleur est un logiciel libre distribué sous licence
+[GNU GPL v3](LICENSE) : tu peux l'utiliser, l'étudier, le modifier et le
+redistribuer gratuitement, à condition que toute version redistribuée reste
+libre, sous la même licence et avec son code source.

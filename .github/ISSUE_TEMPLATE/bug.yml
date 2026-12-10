@@ -1,0 +1,40 @@
+name: Bug
+description: Quelque chose ne fonctionne pas comme prévu
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Merci ! **Ne colle pas d'historiques bruts** : ils contiennent des pseudos.
+        Le rapport de diagnostic (icône → « Créer un rapport de diagnostic ») est
+        anonymisé ; relis-le avant de le joindre.
+  - type: textarea
+    id: probleme
+    attributes:
+      label: Que s'est-il passé ?
+      description: Ce que tu as fait, ce que tu attendais, ce que tu as obtenu.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version de Fleur
+      placeholder: "ex. v1.0.0 (menu de l'icône)"
+    validations:
+      required: true
+  - type: dropdown
+    id: format
+    attributes:
+      label: Type de table
+      multiple: true
+      options: [Cash game 6-max, Cash game 5-max, Tête-à-tête, ESCAPE, Autre]
+  - type: input
+    id: windows
+    attributes:
+      label: Windows et mise à l'échelle de l'écran
+      placeholder: "ex. Windows 11, 125 %"
+  - type: textarea
+    id: rapport
+    attributes:
+      label: Rapport de diagnostic et captures d'écran
+      description: Glisse ici le zip anonymisé et, si l'affichage est en cause, une capture de la table.

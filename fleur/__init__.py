@@ -1,3 +1,3 @@
 """Fleur - HUD de poker pour les tables Winamax."""
 
-__version__ = "0.1.0"
+__version__ = "1.0.0"

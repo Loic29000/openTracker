@@ -52,3 +52,31 @@ def test_parse_errors_and_report(diag, tmp_path):
     out = make_report(tmp_path, {"test": True})
     names = zipfile.ZipFile(out).namelist()
     assert "infos.json" in names and "diagnostic/mains_illisibles.txt" in names
+
+
+def test_report_is_anonymized_by_default(tmp_path, monkeypatch):
+    monkeypatch.setenv("APPDATA", str(tmp_path / "appdata"))
+    monkeypatch.setenv("USERNAME", "lolo_win")
+    from fleur.config import app_dir
+    from fleur.diagnostics import Diagnostics, make_report
+    d = Diagnostics(app_dir() / "diagnostic")
+    text = fixture_text().replace("Hero", "MonPseudo").replace("Bob", "Le Gros Bob")
+    broken = "Winamax Poker - CashGame - HandId: #1-2-3 - format bizarre\n"
+    d.parse_error(broken + text.split("\n\n\n")[0], ValueError("test"))
+    (app_dir() / "fleur.log").write_text(
+        "historiques : C:\\Users\\lolo_win\\Documents\\Winamax Poker\\accounts\\MonPseudo\\history\n"
+        "session de lolo_win ; Le Gros Bob relance\n", encoding="utf-8")
+
+    def contents(out):
+        zf = zipfile.ZipFile(out)
+        return "\n".join(zf.read(n).decode("utf-8") for n in zf.namelist())
+
+    anon = contents(make_report(tmp_path))
+    for secret in ("MonPseudo", "Le Gros Bob", "lolo_win", "Alice", "Charlie"):
+        assert secret not in anon, secret
+    assert "Dealt to Hero [" in anon and "Joueur" in anon
+    assert "<utilisateur>" in anon
+
+    (tmp_path / "brut").mkdir()
+    raw = contents(make_report(tmp_path / "brut", anonymize=False))
+    assert "MonPseudo" in raw and "Le Gros Bob" in raw

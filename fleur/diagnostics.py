@@ -16,6 +16,7 @@ dans un zip à envoyer pour analyse.
 from __future__ import annotations
 
 import json
+import os
 import logging
 import platform
 import re
@@ -170,8 +171,57 @@ def consistency_problems(hand: Hand) -> list[str]:
     return problems
 
 
-def make_report(destination: Path, extra: dict | None = None) -> Path:
-    """Crée un zip avec journal, fichiers de diagnostic, config et infos système."""
+_NAME_PATTERNS = [
+    re.compile(r"^Seat \d+: (.+?) \((?:[\d.,]|button|small|big)", re.MULTILINE),
+    re.compile(r"^Dealt to (.+?) \[", re.MULTILINE),
+]
+_HERO_PATTERN = re.compile(r"^Dealt to (.+?) \[", re.MULTILINE)
+_ACCOUNT_PATTERN = re.compile(r"accounts[\\/]+([^\\/\"']+)[\\/]")
+
+
+class Anonymizer:
+    """Remplace pseudos et nom d'utilisateur Windows par des alias stables,
+    pour qu'un rapport puisse être joint à un ticket public sans exposer
+    personne."""
+
+    def __init__(self, texts: list[str]):
+        heroes: set[str] = set()
+        others: set[str] = set()
+        for text in texts:
+            heroes.update(m.strip() for m in _HERO_PATTERN.findall(text))
+            heroes.update(m.strip() for m in _ACCOUNT_PATTERN.findall(text))
+            for pattern in _NAME_PATTERNS:
+                others.update(m.strip() for m in pattern.findall(text))
+        others -= heroes
+        self.aliases: dict[str, str] = {}
+        for name in sorted(heroes):
+            if name and name != "Hero":
+                self.aliases[name] = "Hero"
+        for i, name in enumerate(sorted(n for n in others if n and not n.startswith("Joueur")), 1):
+            self.aliases[name] = f"Joueur{i}"
+        self.home_parts = {p for p in (str(Path.home()), os.environ.get("USERPROFILE", ""),
+                                       os.environ.get("USERNAME", ""), os.environ.get("USER", ""))
+                           if p and len(p) > 2}
+        names = sorted(self.aliases, key=len, reverse=True)
+        self._regex = (re.compile("|".join(rf"(?<![\w]){re.escape(n)}(?![\w])" for n in names))
+                       if names else None)
+
+    def __call__(self, text: str) -> str:
+        for part in sorted(self.home_parts, key=len, reverse=True):
+            if "\\" in part or "/" in part:
+                text = text.replace(part, "%USERPROFILE%")
+            else:
+                text = re.sub(rf"(?<![\w]){re.escape(part)}(?![\w])", "<utilisateur>", text)
+        if self._regex:
+            text = self._regex.sub(lambda m: self.aliases[m.group(0)], text)
+        return text
+
+
+def make_report(destination: Path, extra: dict | None = None, anonymize: bool = True) -> Path:
+    """Crée un zip avec journal, fichiers de diagnostic, config et infos système.
+
+    Par défaut le contenu est anonymisé (pseudos des joueurs, pseudo du héros,
+    nom d'utilisateur Windows) pour pouvoir être joint à un ticket public."""
     root = app_dir()
     stamp = time.strftime("%Y%m%d_%H%M%S")
     out = destination / f"fleur_diagnostic_{stamp}.zip"
@@ -179,6 +229,7 @@ def make_report(destination: Path, extra: dict | None = None) -> Path:
         "version": __version__,
         "python": sys.version,
         "systeme": platform.platform(),
+        "anonymise": anonymize,
         **(extra or {}),
     }
     try:
@@ -192,18 +243,25 @@ def make_report(destination: Path, extra: dict | None = None) -> Path:
     except Exception as exc:
         info["fenetres_visibles"] = f"erreur : {exc}"
 
+    files: dict[str, str] = {"infos.json": json.dumps(info, indent=2, ensure_ascii=False, default=str)}
+    for name in ("fleur.log", "fleur.log.1", "config.json", "layouts.json"):
+        p = root / name
+        if p.exists():
+            files[name] = p.read_text(encoding="utf-8", errors="replace")
+    diag = root / "diagnostic"
+    if diag.is_dir():
+        for p in sorted(diag.iterdir()):
+            if p.is_file():
+                files[f"diagnostic/{p.name}"] = p.read_text(encoding="utf-8", errors="replace")
+
+    if anonymize:
+        anon = Anonymizer(list(files.values()))
+        files = {name: anon(text) for name, text in files.items()}
+
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as zf:
-        zf.writestr("infos.json", json.dumps(info, indent=2, ensure_ascii=False, default=str))
-        for name in ("fleur.log", "fleur.log.1", "config.json", "layouts.json"):
-            p = root / name
-            if p.exists():
-                zf.write(p, name)
-        diag = root / "diagnostic"
-        if diag.is_dir():
-            for p in diag.iterdir():
-                if p.is_file():
-                    zf.write(p, f"diagnostic/{p.name}")
-    log.info("rapport de diagnostic créé : %s", out)
+        for name, text in files.items():
+            zf.writestr(name, text)
+    log.info("rapport de diagnostic créé : %s (anonymisé : %s)", out, anonymize)
     return out
 
 

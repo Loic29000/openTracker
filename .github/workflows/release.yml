@@ -1,0 +1,52 @@
+name: Version Windows
+
+# Construit Fleur pour Windows et publie une version téléchargeable :
+#   git tag v1.0.0 && git push origin v1.0.0
+# Lancement manuel possible (onglet Actions) : l'archive est alors seulement
+# disponible comme artefact du workflow, sans publier de version.
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    env:
+      QT_QPA_PLATFORM: offscreen
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements-dev.txt
+      - run: python -m pytest -q
+      - name: Construction de Fleur.exe
+        shell: cmd
+        run: |
+          pyinstaller --noconfirm --onedir --windowed --name Fleur --icon fleur\assets\fleur.ico ^
+            --add-data "fleur\web\static;fleur\web\static" --add-data "fleur\assets;fleur\assets" ^
+            fleur\__main__.py
+      - name: Archive
+        shell: pwsh
+        run: |
+          $name = if ($env:GITHUB_REF_TYPE -eq 'tag') { "Fleur-$env:GITHUB_REF_NAME-windows" } else { "Fleur-dev-windows" }
+          Copy-Item LICENSE dist\Fleur\LICENSE.txt
+          Compress-Archive -Path dist\Fleur -DestinationPath "$name.zip"
+          "ARCHIVE=$name.zip" | Out-File -FilePath $env:GITHUB_ENV -Append
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fleur-windows
+          path: ${{ env.ARCHIVE }}
+      - name: Publication de la version
+        if: github.ref_type == 'tag'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$env:GITHUB_REF_NAME" "$env:ARCHIVE" --title "Fleur $env:GITHUB_REF_NAME" --generate-notes
