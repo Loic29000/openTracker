@@ -1,7 +1,9 @@
 name: Windows release
 
-# Builds openTracker for Windows and publishes a downloadable release:
+# Builds openTracker for Windows and publishes a downloadable release, either with
 #   git tag v1.0.0 && git push origin v1.0.0
+# or from the GitHub page (Releases > Draft a new release > new tag v1.0.0 on main):
+# the archive is then attached to that release a few minutes later.
 # Can also be run by hand (Actions tab): the archive is then only available
 # as a workflow artifact, and no release is published.
 
@@ -50,4 +52,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$env:GITHUB_REF_NAME" "$env:ARCHIVE" --title "openTracker $env:GITHUB_REF_NAME" --generate-notes
+          # The release may already exist when it was created from the GitHub page
+          # (Releases > Draft a new release): then only attach the archive to it.
+          gh release view "$env:GITHUB_REF_NAME" *> $null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload "$env:GITHUB_REF_NAME" "$env:ARCHIVE" --clobber
+          } else {
+            gh release create "$env:GITHUB_REF_NAME" "$env:ARCHIVE" --title "openTracker $env:GITHUB_REF_NAME" --generate-notes
+          }
+          exit $LASTEXITCODE
