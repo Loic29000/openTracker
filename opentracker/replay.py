@@ -23,7 +23,37 @@ _LABELS = {
 _STREET_NAMES = {"preflop": N_("Preflop"), "flop": N_("Flop"), "turn": N_("Turn"), "river": N_("River")}
 
 
-def replay(hand: Hand) -> dict:
+def _spr(stacks: dict[str, float], active: list[str], hero: str | None, pot: float) -> float | None:
+    """Stack-to-pot ratio: the effective stack (what can still be bet against
+    the hero, or between the two biggest stacks) divided by the pot."""
+    if pot <= 0 or len(active) < 2:
+        return None
+    left = {p: stacks.get(p, 0.0) for p in active}
+    if hero in left:
+        others = [v for p, v in left.items() if p != hero]
+        effective = min(left[hero], max(others))
+    else:
+        effective = sorted(left.values())[-2]
+    return round(effective / pot, 1)
+
+
+def decision_metrics(kind: str, pot_total: float, to_call: float, put: float, raise_by: float) -> dict:
+    """Figures of one finished action: pot odds of a call or fold, size of a bet
+    or raise as a share of the pot, and the minimum defence it asks of the others."""
+    out: dict = {}
+    if kind in ("call", "fold") and to_call > 0:
+        out["pot_odds"] = round(100 * to_call / (pot_total + to_call))
+    if kind == "bet" and pot_total > 0 and put > 0:
+        out["size_pct"] = round(100 * put / pot_total)
+        out["mdf"] = round(100 * pot_total / (pot_total + put))
+    if kind == "raise" and raise_by > 0:
+        base = pot_total + to_call
+        out["size_pct"] = round(100 * raise_by / base) if base > 0 else None
+        out["mdf"] = round(100 * base / (base + raise_by))
+    return out
+
+
+def replay(hand: Hand, metrics: bool = True) -> dict:
     """Replay steps. At each step:
     - `pot`: the central pot (bets from previous streets, gathered);
     - `bets`: what each player has bet on the current street (in front of them);
@@ -73,7 +103,13 @@ def replay(hand: Hand) -> dict:
             bets = {}
             board_n = _BOARD_AT[street]
             new_cards = hand.board[_BOARD_AT[street] - (3 if street == "flop" else 1):board_n]
-            add("street", street, f"{_(_STREET_NAMES[street])}: {' '.join(new_cards)}", board=board_n)
+            extra = {}
+            if metrics:
+                active = [p["name"] for p in players if not p["sitting_out"] and p["name"] not in folded]
+                spr = _spr(stacks, active, hand.hero, pot)
+                if spr is not None:
+                    extra["metrics"] = {"spr": spr}
+            add("street", street, f"{_(_STREET_NAMES[street])}: {' '.join(new_cards)}", board=board_n, **extra)
         for a in acts:
             before = bets.get(a.player, 0.0)
             if a.kind == "raise":
@@ -82,6 +118,12 @@ def replay(hand: Hand) -> dict:
                 put = a.amount
             else:
                 put = 0.0
+            pot_total = pot + sum(bets.values())
+            top = max(bets.values(), default=0.0)
+            to_call = max(top - before, 0.0)
+            figures = decision_metrics(a.kind, pot_total, to_call, put,
+                                       max(a.to - top, 0.0) if a.kind == "raise" else 0.0) \
+                if metrics and not a.is_post else {}
             if a.kind in ("post_ante", "post_dead"):
                 pot += put  # dead money: straight into the pot
             else:
@@ -98,7 +140,7 @@ def replay(hand: Hand) -> dict:
             if a.allin:
                 label += " " + _("(all-in)")
             add("post" if a.is_post else "action", street, f"{a.player}: {label}", a.player, label,
-                put, board_n, action=a.kind, allin=a.allin)
+                put, board_n, action=a.kind, allin=a.allin, **({"metrics": figures} if figures else {}))
 
     pot += sum(bets.values())
     bets = {}

@@ -108,6 +108,30 @@ button.chip { cursor:pointer; font:inherit; font-size:13px; color:var(--text); p
 #st-lines .chip { font-size:13px; padding:4px 10px; }
 #st-popup label { display:flex; width:100%; break-inside:avoid; margin-bottom:4px; }
 
+/* ---------- calendar ---------- */
+.cal-head { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:12px; }
+.cal-head h2 { margin:0; min-width:170px; text-align:center; cursor:pointer; text-transform:capitalize; }
+.cal-head .grow-gap { flex:1; }
+.cal { display:grid; grid-template-columns:repeat(7, minmax(0, 1fr)) minmax(0, 1.15fr); gap:6px; }
+.cal > div { background:var(--surface-2); border-radius:12px; padding:8px 9px; min-height:68px; font-size:12px;
+  cursor:pointer; transition:transform var(--fast) var(--ease); font-variant-numeric:tabular-nums; overflow:hidden; }
+.cal > div:active { transform:scale(.97); }
+.cal > div.hd { background:none; min-height:0; padding:0 0 2px; color:var(--muted); text-align:center; cursor:default; text-transform:capitalize; }
+.cal > div.none { background:color-mix(in srgb, var(--surface-2) 45%, transparent); cursor:default; }
+.cal > div.out { visibility:hidden; }
+.cal > div.wk { background:var(--surface-3); }
+.cal > div.wk.none { background:none; }
+.cal > div.on { box-shadow:inset 0 0 0 2px var(--acc); }
+.cal .d { color:var(--muted); font-size:11px; }
+.cal b { display:block; font-size:14px; margin-top:4px; white-space:nowrap; }
+.cal small { color:var(--muted); }
+.rp-metrics { display:flex; flex-wrap:wrap; gap:6px; margin:6px 0 2px; min-height:22px; }
+.rp-metrics span { font-size:12px; padding:3px 10px; border-radius:20px; background:var(--surface-2); color:var(--muted); }
+.rp-metrics b { color:var(--text); font-weight:600; }
+.rule { display:flex; flex-direction:column; gap:8px; }
+.rule .ctrl { margin:0; }
+.gapbar { display:inline-block; height:8px; border-radius:4px; vertical-align:middle; margin-right:6px; }
+
 /* ---------- tables ---------- */
 table { width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums; font-size:14px; }
 th, td { padding:9px 10px; text-align:left; white-space:nowrap; border-bottom:.5px solid var(--sep-soft); }
@@ -208,6 +232,10 @@ tbody tr.sel td:first-child { box-shadow:inset 3px 0 0 var(--acc); }
   .rp-ctrl #r-speed { display:none; }
   .rp-streets button small { display:none; }
   .legend { font-size:12px; gap:10px; }
+  .cal { gap:3px; }
+  .cal > div { min-height:46px; padding:5px; font-size:10px; border-radius:8px; }
+  .cal b { font-size:11px; }
+  .cal small { display:none; }
   .chart text { font-size:26px; }
 }
 </style>
@@ -230,6 +258,7 @@ tbody tr.sel td:first-child { box-shadow:inset 3px 0 0 var(--acc); }
 
 <!-- ======================= Dashboard ======================= -->
 <div class="tab on" id="tab-dashboard">
+  <div id="d-update"></div>
   <div class="kpis" id="d-kpis"></div>
   <section><h2>Winnings graph (€)</h2><div id="d-money"></div></section>
   <section><h2>Winnings graph (big blinds)</h2><div id="d-bb"></div></section>
@@ -277,6 +306,7 @@ tbody tr.sel td:first-child { box-shadow:inset 3px 0 0 var(--acc); }
       </div>
       <div id="r-table" class="rp-table"></div>
       <div class="rp-now" id="r-now"></div>
+      <div class="rp-metrics" id="r-metrics"></div>
       <div class="rp-ctrl">
         <button class="b icon" data-go="first" title="Start (Home)">⏮</button>
         <button class="b icon" data-go="prev" title="Previous action (←)">◀</button>
@@ -334,6 +364,15 @@ tbody tr.sel td:first-child { box-shadow:inset 3px 0 0 var(--acc); }
 
 <!-- ======================= Sessions ======================= -->
 <div class="tab" id="tab-sessions">
+  <section>
+    <h2>Session limits</h2>
+    <p class="note">A Windows notification when the session you are playing reaches a limit you set. openTracker
+      never closes a table and never acts in the Winamax client. A session ends after 30 minutes without a hand.</p>
+    <div id="sg-now" class="card"></div>
+    <div class="filters" id="sg-form"></div>
+    <div class="ctrl"><label style="flex-direction:row;gap:8px;align-items:center"><input type="checkbox" id="sg-on"> Watch these limits</label>
+      <button class="b p" id="sg-save">Save the limits</button><span id="sg-msg" class="note"></span></div>
+  </section>
   <div class="kpis" id="s-kpis"></div>
   <div class="row">
     <section class="grow"><h2>Results by time of day (BB/100)</h2><div class="bars" id="s-hours"></div></section>
@@ -343,6 +382,48 @@ tbody tr.sel td:first-child { box-shadow:inset 3px 0 0 var(--acc); }
     <section class="grow"><h2>Sessions</h2><div class="scroll"><table><thead><tr><th>Start</th><th class="n">Duration</th><th class="n">Hands</th><th class="n">Hands/h</th><th class="n">Tables</th><th class="n">Winnings</th><th class="n">BB/100</th></tr></thead><tbody id="s-rows"></tbody></table></div></section>
     <section class="grow"><h2>By table</h2><div class="scroll"><table><thead><tr><th>Table</th><th class="n">Hands</th><th class="n">Winnings</th><th class="n">BB/100</th></tr></thead><tbody id="s-tables"></tbody></table></div></section>
   </div>
+</div>
+
+<!-- ======================= Calendar ======================= -->
+<div class="tab" id="tab-calendar">
+  <section>
+    <div class="cal-head">
+      <button class="b icon" id="cal-prev" title="Previous month">◀</button>
+      <h2 id="cal-month" title="Select the whole month"></h2>
+      <button class="b icon" id="cal-next" title="Next month">▶</button>
+      <span class="grow-gap"></span>
+      <div class="seg" id="cal-unit"><button data-u="eur" class="on">€</button><button data-u="bb">bb</button></div>
+      <label class="note" style="flex-direction:row;gap:6px;align-items:center">Day starts at <select id="cal-start"></select></label>
+    </div>
+    <div class="cal" id="cal-grid"></div>
+    <p class="note" style="margin-top:10px">Click a day, a week total (last column) or the month's name to see its curve and its hands.</p>
+  </section>
+  <section id="cal-sel" style="display:none">
+    <h2 id="cal-sel-title"></h2>
+    <div class="kpis" id="cal-kpis"></div>
+    <div id="cal-curve"></div>
+    <div class="ctrl"><button class="b p" id="cal-hands">Review these hands</button></div>
+  </section>
+  <section><h2>By month</h2><div class="scroll"><table><thead><tr><th>Month</th><th class="n">Days played</th><th class="n">Hands</th>
+    <th class="n">Winnings</th><th class="n">Big blinds</th><th class="n">BB/100</th><th class="n">At showdown (bb)</th><th class="n">Without showdown (bb)</th></tr></thead>
+    <tbody id="cal-months"></tbody></table></div></section>
+</div>
+
+<!-- ======================= Me vs the field ======================= -->
+<div class="tab" id="tab-field">
+  <section>
+    <h2>Me vs the field</h2>
+    <p class="note" data-i18n>Each stat is computed twice over the same hands: once for you, once for all the opponents you met.
+      The list starts with the gaps least likely to be chance. A gap is not a mistake in itself (the field is no model to
+      copy): it tells you where to look. <b>Strong</b>, <b>moderate</b> and <b>weak</b> say how sure the gap is, given the samples.</p>
+    <div class="filters"><label>Stakes <select id="fd-bb"><option value="">All</option></select></label>
+      <label>Min. opportunities <input id="fd-min" type="number" value="20" min="1" style="width:80px"></label>
+      <label>Show <select id="fd-scope"><option value="">Everything</option><option value="overall">Overall only</option><option value="pos">By position only</option></select></label>
+      <button class="b p" id="fd-go">Compare</button></div>
+    <p class="note" id="fd-info"></p>
+    <div class="scroll"><table><thead><tr><th>Stat</th><th>Position</th><th class="n">You</th><th class="n">Field</th><th>Gap</th><th>Confidence</th><th></th></tr></thead>
+      <tbody id="fd-rows"></tbody></table></div>
+  </section>
 </div>
 
 <!-- ======================= Progress ======================= -->
@@ -528,6 +609,21 @@ tbody tr.sel td:first-child { box-shadow:inset 3px 0 0 var(--acc); }
   <div class="ctrl"><button class="b p" id="st-save">Save the settings</button><span id="st-msg" class="note"></span></div>
 </div>
 
+<!-- ======================= Automatic notes ======================= -->
+<div class="tab" id="tab-autonotes">
+  <section>
+    <h2>Automatic notes</h2>
+    <p class="note">A rule gives a player a short label when their stats meet all its conditions, once each condition has
+      enough opportunities. Labels show as a coloured ◆ on the HUD panel, and in full in the popup and the player sheet.
+      Like every HUD stat, they only describe hands already played.</p>
+    <label style="flex-direction:row;gap:8px;align-items:center;margin-bottom:10px"><input type="checkbox" id="an-show"> Show automatic notes on the HUD</label>
+    <div id="an-rules"></div>
+    <div class="ctrl"><button class="b" id="an-add">+ Rule</button><button class="b" id="an-preview">Try on my opponents</button>
+      <button class="b" id="an-reset">Back to the built-in rules</button><button class="b p" id="an-save">Save the rules</button>
+      <span id="an-msg" class="note"></span></div>
+  </section>
+</div>
+
 <!-- ======================= Tools ======================= -->
 <div class="tab" id="tab-tools">
   <section><h2>Database backup</h2>
@@ -539,6 +635,21 @@ tbody tr.sel td:first-child { box-shadow:inset 3px 0 0 var(--acc); }
   <section><h2>A problem?</h2>
     <p class="note">Creates an anonymised report (log, misread hands, configuration) on your desktop. Attach it to a bug report on GitHub.</p>
     <button class="b" id="rp-go">Create a bug report</button> <span id="rp-out" class="note"></span></section>
+  <section><h2>Share your HUD setup</h2>
+    <p class="note">A HUD file holds your panel lines, popup stats, colours, custom stats and automatic note rules: never
+      hands or player names. Importing one replaces those settings; the previous ones are kept in config.before-import.json.</p>
+    <div id="hs-presets"></div>
+    <div class="ctrl"><button class="b p" id="hs-export">Export my HUD</button>
+      <button class="b" id="hs-import">Import a HUD file</button><input type="file" id="hs-file" accept=".json,application/json" style="display:none">
+      <span id="hs-msg" class="note"></span></div>
+  </section>
+  <section><h2>New versions</h2>
+    <p class="note">If you agree, openTracker asks GitHub once a day for the number of the latest release. Nothing about you
+      or your hands is sent, and nothing is downloaded: you choose when to update.</p>
+    <label style="flex-direction:row;gap:8px;align-items:center"><input type="checkbox" id="up-on"> Check for new versions once a day</label>
+    <div class="ctrl"><button class="b" id="up-check">Check now</button><button class="b" id="up-open">Open the releases page</button>
+      <span id="up-out" class="note"></span></div>
+  </section>
   <section><h2>Hand export</h2><p class="note">In the hand review, open a hand then use "Export as text"
     (Winamax format, can be imported again), "Anonymised text" (nicknames replaced) or "Export as image" (PNG of the replayer).</p></section>
 </div>
@@ -593,11 +704,11 @@ const loaded = {};
 // 6 sections, each with its own views (sub-tabs)
 const GROUPS = {
   home: [["dashboard", N_("Dashboard")]],
-  hands: [["hands", N_("Hand review")], ["ev", N_("All-in EV")], ["sessions", N_("Sessions")]],
-  progress: [["progress", N_("Goals and periods")], ["ranges", N_("My starting hands")]],
+  hands: [["hands", N_("Hand review")], ["calendar", N_("Calendar")], ["sessions", N_("Sessions")], ["ev", N_("All-in EV")]],
+  progress: [["progress", N_("Goals and periods")], ["field", N_("Me vs the field")], ["ranges", N_("My starting hands")]],
   opponents: [["opponents", N_("Opponents")]],
   study: [["gtoreview", N_("My decisions")], ["gto", N_("Preflop ranges")], ["postflop", N_("Postflop strategy")], ["equity", N_("Equity")]],
-  settings: [["settings", N_("HUD")], ["stats", N_("Custom stats")], ["tools", N_("Tools")]],
+  settings: [["settings", N_("HUD")], ["autonotes", N_("Automatic notes")], ["stats", N_("Custom stats")], ["tools", N_("Tools")]],
 };
 // Former (French) view names, still accepted in links
 const VIEW_ALIASES = {bord: "dashboard", mains: "hands", progres: "progress", adversaires: "opponents",
@@ -636,7 +747,7 @@ function lineChart(series, unit) {
   const x = i => L + (W - L - R) * i / n, y = v => Tp + (H - Tp - B) * (hi - v) / (hi - lo);
   let g = "";
   for (let k = 0; k <= 4; k++) { const v = lo + (hi - lo) * k / 4;
-    g += `<line class="grid" x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end">${v.toFixed(1)}</text>`; }
+    g += `<line class="grid" x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end">${v.toFixed(hi - lo < 2 ? 2 : 1)}</text>`; }
   g += `<line class="zero" x1="${L}" x2="${W-R}" y1="${y(0)}" y2="${y(0)}"/><text x="${W-R}" y="${H-6}" text-anchor="end">${t("{count} hands", {count: n})}</text>`;
   for (const s of series) {
     const step = Math.max(1, Math.floor(s.values.length / 1500));
@@ -649,27 +760,38 @@ function lineChart(series, unit) {
 
 // ---------------- hand review ----------------
 let H_OFFSET = 0, CURRENT = null, STEP = 0, OPPONENT = "";
+// filters set from other views (calendar, field): key -> {value, label}
+let HEXTRA = {};
 function handFilters() {
   return {position: $("#f-pos").value, result: $("#f-res").value, showdown: $("#f-sd").value,
     min_pot_bb: $("#f-pot").value || 0, bb: $("#f-bb").value, cards: $("#f-cards").value.trim(), sort: $("#f-sort").value,
-    mark: $("#f-mark").value, opponent: OPPONENT, gto: $("#f-gto").value};
+    mark: $("#f-mark").value, opponent: OPPONENT, gto: $("#f-gto").value,
+    ...Object.fromEntries(Object.entries(HEXTRA).map(([k, v]) => [k, v.value]))};
 }
 const GTO_COLORS = {"ok": "var(--pos)", "too loose": "var(--neg)", "too tight": "var(--blue)",
   "different action": "var(--yel)", "trend gap": "var(--yel)"};
 const gtoDot = st => st ? `<span title="${esc(t(st))}" style="color:${GTO_COLORS[st]}">●</span>` : "";
 async function loadHands(append = false) {
-  if (!append) H_OFFSET = 0;
+  // the offset is read before the request: two loads at once (view opened + filter) stay consistent
+  const offset = append ? H_OFFSET : 0;
   let data;
-  try { data = await api("hands", {...handFilters(), offset: H_OFFSET, limit: 200}); }
+  try { data = await api("hands", {...handFilters(), offset, limit: 200}); }
   catch (e) { if (e.status === 423) { $("#f-gto").value = ""; $("#h-count").textContent = e.message; return; } throw e; }
   const rows = data.items.map(h => `<tr class="click" data-id="${esc(h.hand_id)}"><td>${fmtDate(h.played_at)}</td><td>${esc(h.position)}</td>
     <td>${cards(h.cards)}</td><td class="n">${h.pot_bb.toFixed(1)} bb</td><td class="n ${cls(h.net)}">${money(h.net)}</td><td>${h.showdown ? t("yes") : ""}</td><td>${gtoDot(h.gto)}</td>
     <td title="${esc(h.comment)}">${h.tags.map(tag => `<span class="chip">${esc(t(tag))}</span>`).join("")}${h.comment && !h.tags.length ? "✎" : ""}</td></tr>`).join("");
   $("#h-rows").innerHTML = append ? $("#h-rows").innerHTML + rows : rows;
-  H_OFFSET += data.items.length;
+  H_OFFSET = offset + data.items.length;
   $("#h-count").innerHTML = esc(t("{total} hand(s) — {shown} shown", {total: data.total, shown: H_OFFSET})) + (OPPONENT ?
     ` · ${t("pots contested against {player}", {player: `<b>${esc(OPPONENT)}</b>`})} <button class="b" id="op-clear">${t("remove this filter")}</button>` : "");
   if (OPPONENT) $("#op-clear").onclick = () => { OPPONENT = ""; loadHands(); };
+  const groups = {};
+  for (const [k, v] of Object.entries(HEXTRA)) (groups[v.label] = groups[v.label] || []).push(k);
+  for (const [label, keys] of Object.entries(groups)) {
+    const b = document.createElement("button"); b.className = "b"; b.textContent = t("remove this filter");
+    b.onclick = () => { keys.forEach(k => delete HEXTRA[k]); loadHands(); };
+    $("#h-count").insertAdjacentHTML("beforeend", ` · <b>${esc(label)}</b> `); $("#h-count").appendChild(b);
+  }
   $("#h-more").style.display = H_OFFSET < data.total ? "" : "none";
   document.querySelectorAll("#h-rows tr").forEach(tr => tr.onclick = () => {
     document.querySelectorAll("#h-rows tr.sel").forEach(x => x.classList.remove("sel")); tr.classList.add("sel"); openHand(tr.dataset.id); });
@@ -842,6 +964,12 @@ function drawHand() {
   g += layer.cards + layer.bets + layer.seats;
   $("#r-table").innerHTML = `<svg id="r-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" font-family="-apple-system, Segoe UI, sans-serif">${g}</svg>`;
   $("#r-now").innerHTML = `<span class="muted">${STEP + 1}/${CURRENT.steps.length} · ${streetName(st.street)}</span> — <b>${esc(st.text)}</b>`;
+  const m = st.metrics || {}, chips = [];
+  if (m.spr != null) chips.push(t("SPR {value}", {value: `<b>${m.spr}</b>`}));
+  if (m.size_pct != null) chips.push(t("Size: {percent} % of the pot", {percent: `<b>${m.size_pct}</b>`}));
+  if (m.mdf != null) chips.push(t("Minimum defence: {percent} %", {percent: `<b>${m.mdf}</b>`}));
+  if (m.pot_odds != null) chips.push(t("Pot odds: {percent} % equity needed", {percent: `<b>${m.pot_odds}</b>`}));
+  $("#r-metrics").innerHTML = chips.map(c => `<span>${c}</span>`).join("");
   $("#r-progress").value = STEP;
   document.querySelectorAll("#r-steps div[data-i]").forEach(d => d.classList.toggle("on", +d.dataset.i === STEP));
   document.querySelectorAll("#r-streets button").forEach(b => {
@@ -862,6 +990,7 @@ function go(what) {
 }
 document.addEventListener("keydown", e => {
   if (!$("#tab-hands").classList.contains("on") || ["INPUT", "TEXTAREA", "SELECT"].includes(e.target.tagName)) return;
+  if (["ArrowRight", "ArrowLeft", "Home", "End"].includes(e.key)) e.preventDefault();  // no page scrolling
   if (e.key === "ArrowRight") { stopPlay(); go("next"); }
   if (e.key === "ArrowLeft") { stopPlay(); go("prev"); }
   if (e.key === "Home") { stopPlay(); go("first"); }
@@ -991,6 +1120,252 @@ async function loadSessions() {
     return `<div title="${h} h: ${r ? `${t("{count} hands", {count: r.hands})}, ${v.toFixed(1)} bb/100` : t("no hand")}"><i style="height:${hgt}%;background:${v >= 0 ? "var(--pos)" : "var(--neg)"};opacity:${r ? 1 : 0}"></i>${h}</div>`; }).join("");
 }
 
+// ---------------- session limits ----------------
+let GUARD = null;
+async function loadGuard() {
+  GUARD = await api("session");
+  const s = GUARD.session, lim = GUARD.limits || {};
+  $("#sg-now").innerHTML = s ? `${t("Session in progress since {time}", {time: new Date(s.start).toLocaleTimeString(LANG, {hour:"2-digit", minute:"2-digit"})})}:
+      <b class="${cls(s.net)}">${money(s.net)}</b> (<b class="${cls(s.net_bb)}">${s.net_bb > 0 ? "+" : ""}${s.net_bb.toFixed(1)} bb</b>) ·
+      ${t("{count} hands", {count: s.hands})} · ${s.minutes} min · ${t("best point {value} bb", {value: s.peak_bb.toFixed(1)})}`
+      + GUARD.reached.map(r => `<div class="err" style="margin-top:6px">● ${esc(r.text)}</div>`).join("")
+    : `<span class="muted">${t("No session in progress.")}</span>`;
+  $("#sg-form").innerHTML = GUARD.fields.map(f => `<label>${esc(f.label)}${f.unit ? ` (${esc(f.unit)})` : ""}
+    <input type="number" min="0" step="any" data-lim="${f.key}" value="${lim[f.key] ?? ""}" style="width:100px"></label>`).join("");
+  $("#sg-on").checked = !!lim.enabled;
+}
+$("#sg-save").onclick = async () => {
+  const body = {enabled: $("#sg-on").checked};
+  document.querySelectorAll("[data-lim]").forEach(i => body[i.dataset.lim] = i.value);
+  try { await api("settings", {}, {session_guard: body}); $("#sg-msg").textContent = t("Saved."); loadGuard(); }
+  catch (e) { $("#sg-msg").innerHTML = `<span class="err">${esc(e.message)}</span>`; }
+};
+
+// ---------------- calendar ----------------
+let CAL = null, CAL_MONTH = null, CAL_UNIT = "eur", CAL_SEL = null;
+const monthKey = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+const calVal = d => CAL_UNIT === "bb" ? d.net_bb : d.net;
+const calFmt = v => CAL_UNIT === "bb" ? `${v > 0 ? "+" : ""}${v.toFixed(1)} bb` : money(v);
+function calSum(days) {
+  const o = {hands: 0, net: 0, net_bb: 0, sd_bb: 0, nsd_bb: 0, days: days.length};
+  for (const d of days) for (const k of ["hands", "net", "net_bb", "sd_bb", "nsd_bb"]) o[k] += d[k];
+  o.bb100 = o.hands ? 100 * o.net_bb / o.hands : 0; return o;
+}
+async function loadCalendar() {
+  CAL = await api("calendar");
+  CAL.byDay = Object.fromEntries(CAL.days.map(d => [d.day, d]));
+  const sel = $("#cal-start");
+  if (!sel.options.length) sel.innerHTML = Array.from({length: 13}, (_, h) => `<option value="${h}">${String(h).padStart(2, "0")}:00</option>`).join("");
+  sel.value = CAL.day_start_hour;
+  if (!CAL_MONTH) { const last = CAL.days.at(-1); CAL_MONTH = last ? new Date(last.day + "T12:00") : new Date(); CAL_MONTH.setDate(1); }
+  drawCalendar(); drawCalMonths();
+}
+function tint(v, scale) {
+  if (!v) return "";
+  const k = Math.round(12 + 38 * Math.min(1, Math.abs(v) / (scale || 1)));
+  return `background:color-mix(in srgb, var(${v > 0 ? "--pos" : "--neg"}) ${k}%, var(--surface-2))`;
+}
+function drawCalendar() {
+  const y = CAL_MONTH.getFullYear(), mo = CAL_MONTH.getMonth();
+  $("#cal-month").textContent = CAL_MONTH.toLocaleDateString(LANG, {month: "long", year: "numeric"});
+  const first = new Date(y, mo, 1), lead = (first.getDay() + 6) % 7, count = new Date(y, mo + 1, 0).getDate();
+  const monthDays = CAL.days.filter(d => d.day.startsWith(monthKey(CAL_MONTH)));
+  const scale = Math.max(...monthDays.map(d => Math.abs(calVal(d))), 0);
+  let html = "";
+  for (let i = 0; i < 7; i++) html += `<div class="hd">${new Date(2024, 0, 1 + i).toLocaleDateString(LANG, {weekday: "short"})}</div>`;
+  html += `<div class="hd">${t("Week")}</div>`;
+  const cells = Math.ceil((lead + count) / 7) * 7;
+  for (let i = 0; i < cells; i++) {
+    const dn = i - lead + 1, date = new Date(y, mo, dn), key = isoDay(date);
+    if (dn < 1 || dn > count) html += `<div class="out"></div>`;
+    else { const d = CAL.byDay[key];
+      html += d ? `<div data-from="${key}" data-to="${key}" style="${tint(calVal(d), scale)}" title="${esc(t("{count} hands", {count: d.hands}))}">
+          <span class="d">${dn}</span><b class="${cls(calVal(d))}">${calFmt(calVal(d))}</b><small>${t("{count} hands", {count: d.hands})}</small></div>`
+        : `<div class="none"><span class="d">${dn}</span></div>`; }
+    if (i % 7 === 6) {
+      const mon = new Date(y, mo, i - 6 - lead + 1), sun = addDays(mon, 6), from = isoDay(mon), to = isoDay(sun);
+      const w = calSum(CAL.days.filter(d => d.day >= from && d.day <= to));
+      html += w.hands ? `<div class="wk" data-from="${from}" data-to="${to}"><span class="d">${t("Week")}</span><b class="${cls(calVal(w))}">${calFmt(calVal(w))}</b>
+        <small>${t("{count} hands", {count: w.hands})}</small></div>` : `<div class="wk none"></div>`;
+    }
+  }
+  $("#cal-grid").innerHTML = html;
+  document.querySelectorAll("#cal-grid [data-from]").forEach(c => c.onclick = () =>
+    selectPeriod(c.dataset.from, c.dataset.to, c.classList.contains("wk") ? "week" : "day"));
+  markCalSel();
+}
+function markCalSel() {
+  document.querySelectorAll("#cal-grid [data-from]").forEach(c => c.classList.toggle("on",
+    !!CAL_SEL && c.dataset.from === CAL_SEL.from && c.dataset.to === CAL_SEL.to));
+}
+function drawCalMonths() {
+  const months = {};
+  for (const d of CAL.days) (months[d.day.slice(0, 7)] = months[d.day.slice(0, 7)] || []).push(d);
+  $("#cal-months").innerHTML = Object.keys(months).sort().reverse().map(m => { const s = calSum(months[m]);
+    const name = new Date(m + "-15T12:00").toLocaleDateString(LANG, {month: "long", year: "numeric"});
+    return `<tr class="click" data-m="${m}"><td style="text-transform:capitalize">${esc(name)}</td><td class="n">${s.days}</td><td class="n">${s.hands}</td>
+      <td class="n ${cls(s.net)}">${money(s.net)}</td><td class="n ${cls(s.net_bb)}">${s.net_bb.toFixed(1)}</td><td class="n ${cls(s.bb100)}">${s.bb100.toFixed(1)}</td>
+      <td class="n ${cls(s.sd_bb)}">${s.sd_bb.toFixed(1)}</td><td class="n ${cls(s.nsd_bb)}">${s.nsd_bb.toFixed(1)}</td></tr>`; }).join("")
+    || `<tr><td class="muted">${t("No hand yet.")}</td></tr>`;
+  document.querySelectorAll("#cal-months tr[data-m]").forEach(tr => tr.onclick = () => {
+    CAL_MONTH = new Date(tr.dataset.m + "-01T12:00"); drawCalendar(); selectMonth(); });
+}
+function selectMonth() {
+  const y = CAL_MONTH.getFullYear(), mo = CAL_MONTH.getMonth();
+  selectPeriod(isoDay(new Date(y, mo, 1)), isoDay(new Date(y, mo + 1, 0)), "month");
+}
+async function selectPeriod(from, to, kind) {
+  CAL_SEL = {from, to, kind}; markCalSel();
+  const s = calSum(CAL.days.filter(d => d.day >= from && d.day <= to));
+  const fmt = d => new Date(d + "T12:00").toLocaleDateString(LANG, {dateStyle: "medium"});
+  $("#cal-sel").style.display = "";
+  $("#cal-sel-title").textContent = kind === "month" ? CAL_MONTH.toLocaleDateString(LANG, {month: "long", year: "numeric"})
+    : from === to ? fmt(from) : t("{start} to {end}", {start: fmt(from), end: fmt(to)});
+  $("#cal-kpis").innerHTML = `<div><span>${t("Hands")}</span><b>${s.hands}</b></div>
+    <div><span>${t("Winnings")}</span><b class="${cls(s.net)}">${money(s.net)}</b></div>
+    <div><span>BB/100</span><b class="${cls(s.bb100)}">${s.bb100.toFixed(1)}</b></div>
+    <div><span>${t("At showdown")}</span><b class="${cls(s.sd_bb)}">${s.sd_bb.toFixed(1)} bb</b></div>
+    <div><span>${t("Without showdown")}</span><b class="${cls(s.nsd_bb)}">${s.nsd_bb.toFixed(1)} bb</b></div>`;
+  const unit = CAL_UNIT === "bb" ? "bb" : "eur";
+  const c = await api("calendar/curve", {day_from: from, day_to: to, unit});
+  $("#cal-curve").innerHTML = lineChart([{name: t("Without showdown"), color: "#ff453a", values: c.nsd},
+    {name: t("At showdown"), color: "#0a84ff", values: c.sd}, {name: t("Winnings"), color: "#30d158", values: c.total, width: 2.2}],
+    unit === "bb" ? "bb" : "€");
+}
+$("#cal-prev").onclick = () => { CAL_MONTH = new Date(CAL_MONTH.getFullYear(), CAL_MONTH.getMonth() - 1, 1); drawCalendar(); };
+$("#cal-next").onclick = () => { CAL_MONTH = new Date(CAL_MONTH.getFullYear(), CAL_MONTH.getMonth() + 1, 1); drawCalendar(); };
+$("#cal-month").onclick = selectMonth;
+document.querySelectorAll("#cal-unit button").forEach(b => b.onclick = () => {
+  CAL_UNIT = b.dataset.u; document.querySelectorAll("#cal-unit button").forEach(x => x.classList.toggle("on", x === b));
+  drawCalendar(); if (CAL_SEL) selectPeriod(CAL_SEL.from, CAL_SEL.to, CAL_SEL.kind); });
+$("#cal-start").onchange = async () => { await api("settings", {}, {day_start_hour: +$("#cal-start").value});
+  CAL_SEL = null; $("#cal-sel").style.display = "none"; loadCalendar(); };
+$("#cal-hands").onclick = () => { if (!CAL_SEL) return;
+  const label = $("#cal-sel-title").textContent;
+  HEXTRA.day_from = {value: CAL_SEL.from, label}; HEXTRA.day_to = {value: CAL_SEL.to, label};
+  show("hands"); loadHands(); };
+
+// ---------------- me vs the field ----------------
+const CONF = {strong: [N_("strong"), "var(--neg)"], moderate: [N_("moderate"), "var(--yel)"], weak: [N_("weak"), "var(--muted)"]};
+async function loadField() {
+  const d = await api("field", {bb: $("#fd-bb").value, min_sample: $("#fd-min").value || 20});
+  const scope = $("#fd-scope").value;
+  const rows = d.rows.filter(r => !scope || (scope === "pos") === !!r.position);
+  $("#fd-info").textContent = t("{hands} of your hands, {field} opponent hands. A stat is compared from {min} opportunities on each side.",
+    {hands: d.hands, field: d.field_hands, min: d.min_sample});
+  const maxGap = Math.max(1, ...rows.map(r => Math.abs(r.gap)));
+  $("#fd-rows").innerHTML = rows.slice(0, 150).map((r, i) => `<tr><td><b>${esc(r.label)}</b><br><span class="muted" style="font-size:12px;white-space:normal">${esc(r.description)}</span></td>
+    <td>${esc(r.position || t("all"))}</td>
+    <td class="n"><b>${r.hero.toFixed(1)}</b> <span class="muted">${r.hero_num}/${r.hero_den}</span></td>
+    <td class="n">${r.field.toFixed(1)} <span class="muted">${r.field_num}/${r.field_den}</span></td>
+    <td><span class="gapbar" style="width:${Math.round(60 * Math.abs(r.gap) / maxGap)}px;background:${r.gap > 0 ? "var(--yel)" : "var(--blue)"}"></span>${r.gap > 0 ? "+" : ""}${r.gap.toFixed(1)}</td>
+    <td style="color:${CONF[r.confidence][1]}">● ${esc(t(CONF[r.confidence][0]))}</td>
+    <td>${r.opportunity ? `<button class="b" data-fd="${i}">${t("My hands")}</button>` : ""}</td></tr>`).join("")
+    || `<tr><td class="muted" colspan="7">${t("Not enough hands to compare yet: lower the minimum or play more.")}</td></tr>`;
+  document.querySelectorAll("[data-fd]").forEach(b => b.onclick = () => { const r = rows[+b.dataset.fd];
+    const label = t("spots: {stat}", {stat: r.label});
+    HEXTRA = {spot: {value: r.opportunity, label}};
+    $("#f-pos").value = r.position || ""; $("#f-bb").value = $("#fd-bb").value;
+    show("hands"); loadHands(); });
+}
+$("#fd-go").onclick = loadField; $("#fd-scope").onchange = loadField;
+
+// ---------------- automatic notes ----------------
+let AN = null;
+async function loadAutoNotes() {
+  AN = await api("auto_notes");
+  const s = await api("settings"); $("#an-show").checked = s.settings.show_auto_notes !== false;
+  drawRules();
+}
+function drawRules(preview) {
+  const opts = sel => AN.stats.map(s => `<option value="${s.key}" ${s.key === sel ? "selected" : ""}>${esc(s.label)} — ${esc(s.description)}</option>`).join("");
+  $("#an-rules").innerHTML = AN.rules.map((r, i) => `<div class="card rule">
+    <div class="ctrl"><input type="checkbox" data-an="${i}.enabled" ${r.enabled ? "checked" : ""} title="${esc(t("Active"))}">
+      <input data-an="${i}.label" value="${esc(r.label)}" maxlength="28" style="width:200px">
+      <input type="color" data-an="${i}.color" value="${esc(r.color)}">
+      <label style="flex-direction:row;gap:6px;align-items:center" class="note">${t("from")} <input type="number" min="1" data-an="${i}.min_sample" value="${r.min_sample}" style="width:70px"> ${t("opportunities")}</label>
+      <button class="b" data-andel="${i}">${t("Delete")}</button>
+      ${preview && preview.rules[r.id] ? `<span class="note">${t("{count} of {total} regular opponents", {count: preview.rules[r.id].count, total: preview.players})}${preview.rules[r.id].examples.length ? ": " + esc(preview.rules[r.id].examples.join(", ")) : ""}</span>` : ""}</div>
+    ${r.conditions.map((c, j) => `<div class="ctrl"><span class="muted" style="width:40px">${j ? t("and") : t("if")}</span>
+      <select data-anc="${i}.${j}.stat" style="max-width:320px">${opts(c.stat)}</select>
+      <select data-anc="${i}.${j}.op"><option ${c.op === ">" ? "selected" : ""}>&gt;</option><option ${c.op === "<" ? "selected" : ""}>&lt;</option></select>
+      <input type="number" step="any" data-anc="${i}.${j}.value" value="${c.value}" style="width:80px">
+      ${r.conditions.length > 1 ? `<button class="b" data-ancdel="${i}.${j}">×</button>` : ""}</div>`).join("")}
+    <div class="ctrl"><button class="b" data-ancadd="${i}">${t("+ condition")}</button></div></div>`).join("")
+    || `<p class="muted">${t("No rule.")}</p>`;
+  document.querySelectorAll("[data-an]").forEach(el => el.oninput = el.onchange = () => { const [i, k] = el.dataset.an.split(".");
+    AN.rules[+i][k] = el.type === "checkbox" ? el.checked : k === "min_sample" ? +el.value : el.value; });
+  document.querySelectorAll("[data-anc]").forEach(el => el.oninput = el.onchange = () => { const [i, j, k] = el.dataset.anc.split(".");
+    AN.rules[+i].conditions[+j][k] = k === "value" ? +el.value : el.value; });
+  document.querySelectorAll("[data-andel]").forEach(b => b.onclick = () => { AN.rules.splice(+b.dataset.andel, 1); drawRules(); });
+  document.querySelectorAll("[data-ancdel]").forEach(b => b.onclick = () => { const [i, j] = b.dataset.ancdel.split(".").map(Number);
+    AN.rules[i].conditions.splice(j, 1); drawRules(); });
+  document.querySelectorAll("[data-ancadd]").forEach(b => b.onclick = () => {
+    AN.rules[+b.dataset.ancadd].conditions.push({stat: "vpip", op: ">", value: 40}); drawRules(); });
+}
+$("#an-add").onclick = () => { AN.rules.push({id: "", label: t("New note"), color: "#ffd60a", enabled: true, min_sample: 20,
+  conditions: [{stat: "vpip", op: ">", value: 40}]}); drawRules(); };
+$("#an-preview").onclick = async () => {
+  try { drawRules(await api("auto_notes/preview", {}, {rules: AN.rules})); $("#an-msg").textContent = ""; }
+  catch (e) { $("#an-msg").innerHTML = `<span class="err">${esc(e.message)}</span>`; } };
+$("#an-reset").onclick = async () => { await api("settings", {}, {auto_notes: null}); $("#an-msg").textContent = t("Built-in rules restored."); loadAutoNotes(); };
+$("#an-save").onclick = async () => {
+  try { await api("settings", {}, {auto_notes: AN.rules, show_auto_notes: $("#an-show").checked});
+    $("#an-msg").textContent = t("Saved: the HUD updates within 2 seconds."); loadAutoNotes(); }
+  catch (e) { $("#an-msg").innerHTML = `<span class="err">${esc(e.message)}</span>`; } };
+
+// ---------------- sharing the HUD ----------------
+async function loadShare() {
+  const d = await api("hud_share/presets");
+  $("#hs-presets").innerHTML = d.presets.map(p => `<div class="card" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+    <div style="flex:1;min-width:220px"><b>${esc(p.name)}</b><br><span class="muted">${esc(p.description)}</span></div>
+    <button class="b" data-preset="${p.id}">${t("Use this preset")}</button></div>`).join("");
+  document.querySelectorAll("[data-preset]").forEach(b => b.onclick = () => importHud({preset: b.dataset.preset}));
+}
+async function importHud(body) {
+  try { const r = await api("hud_share/import", {}, body);
+    $("#hs-msg").textContent = t("Applied ({count} settings): the HUD updates within 2 seconds.", {count: r.saved.length});
+    delete loaded.settings; delete loaded.autonotes; delete loaded.stats; }
+  catch (e) { $("#hs-msg").innerHTML = `<span class="err">${esc(e.message)}</span>`; }
+}
+$("#hs-export").onclick = async () => {
+  const pkg = await api("hud_share/export");
+  download(new Blob([JSON.stringify(pkg, null, 1)], {type: "application/json"}), "opentracker-hud.json"); };
+$("#hs-import").onclick = () => $("#hs-file").click();
+$("#hs-file").onchange = async () => { const f = $("#hs-file").files[0]; if (!f) return;
+  let pkg; try { pkg = JSON.parse(await f.text()); } catch (e) { $("#hs-msg").innerHTML = `<span class="err">${esc(t("this is not an openTracker HUD file"))}</span>`; return; }
+  $("#hs-file").value = ""; importHud({package: pkg}); };
+
+// ---------------- updates ----------------
+function updateText(u) {
+  if (u.newer) return t("openTracker {version} is available (you have {current}).", {version: esc(u.latest.replace(/^v/, "")), current: esc(u.current)});
+  if (u.error) return t("Could not reach GitHub. Try again later.");
+  if (u.checked_at) return t("You have the latest version ({current}).", {current: esc(u.current)});
+  return "";
+}
+async function loadUpdates() {
+  const u = await api("updates"); $("#up-on").checked = u.enabled; $("#up-out").textContent = updateText(u);
+}
+$("#up-on").onchange = async () => { await api("settings", {}, {check_updates: $("#up-on").checked}); if ($("#up-on").checked) loadUpdates(); };
+$("#up-check").onclick = async () => { $("#up-out").textContent = t("Checking…");
+  const u = await api("updates/check", {}, {}); $("#up-out").textContent = updateText(u); };
+$("#up-open").onclick = () => api("updates/open", {}, {});
+async function loadUpdateCard() {
+  let u; try { u = await api("updates"); } catch (e) { return; }
+  const box = $("#d-update");
+  if (!u.asked) {
+    box.innerHTML = `<div class="card" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><div style="flex:1;min-width:240px">
+      <b>${t("Be told when a new version is out?")}</b><br><span class="muted">${t("openTracker would ask GitHub once a day for the latest version number. Nothing about you or your hands is sent, nothing is downloaded.")}</span></div>
+      <button class="b p" id="up-yes">${t("Yes, once a day")}</button><button class="b" id="up-no">${t("No thanks")}</button></div>`;
+    const answer = async v => { await api("settings", {}, {check_updates: v}); box.innerHTML = ""; if (v) loadUpdateCard(); };
+    $("#up-yes").onclick = () => answer(true); $("#up-no").onclick = () => answer(false);
+  } else if (u.newer) {
+    box.innerHTML = `<div class="card" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><b style="flex:1">${updateText(u)}</b>
+      <button class="b p" id="up-get">${t("Open the releases page")}</button></div>`;
+    $("#up-get").onclick = () => api("updates/open", {}, {});
+  } else box.innerHTML = "";
+}
+
 // ---------------- custom stats ----------------
 async function loadCustom() {
   const d = await api("custom_stats");
@@ -1051,6 +1426,7 @@ $("#bk-go").onclick = async () => { $("#bk-out").textContent = t("Backing up…"
   catch (e) { $("#bk-out").innerHTML = `<span class="err">${esc(e.message)}</span>`; } };
 
 async function loadDashboard() {
+  loadUpdateCard();
   if (!$("#d-kpis").innerHTML) $("#d-kpis").innerHTML = `<div><span>${t("Loading")}</span><b>…</b></div>`;
   const d = await api("dashboard"), k = d.kpis, ls = k.last_session;
   $("#d-kpis").innerHTML = `<div><span>${t("Hands")}</span><b>${k.hands}</b></div>
@@ -1350,8 +1726,9 @@ async function loadGtoReview() {
     $("#f-cards").value = a.dataset.h; $("#f-gto").value = "deviation"; show("hands"); loadHands(); });
 }
 
-const LOADERS = {dashboard: loadDashboard, gtoreview: loadGtoReview, gto: loadGtoSpots, postflop: loadPostflop, settings: loadSettings, opponents: loadOpponents, progress: async () => { await loadGoals(); loadCompare(); }, hands: async () => { await loadMarkTags(); loadHands(); }, ranges: loadRanges, ev: loadEv, sessions: loadSessions, stats: loadCustom,
-  equity: () => {}, tools: loadBackups};
+const LOADERS = {dashboard: loadDashboard, gtoreview: loadGtoReview, gto: loadGtoSpots, postflop: loadPostflop, settings: loadSettings, opponents: loadOpponents, progress: async () => { await loadGoals(); loadCompare(); }, hands: async () => { await loadMarkTags(); loadHands(); }, ranges: loadRanges, ev: loadEv, sessions: async () => { await loadGuard(); loadSessions(); }, stats: loadCustom,
+  equity: () => {}, tools: async () => { await loadBackups(); loadShare(); loadUpdates(); },
+  calendar: loadCalendar, field: loadField, autonotes: loadAutoNotes};
 
 // ---------------- automatic refresh ----------------
 async function checkUpdates() {
@@ -1383,7 +1760,7 @@ async function checkUpdates() {
     applyTheme(META.ui_theme);
     $("#who").textContent = `${META.hero || "?"} · ${t("{count} hands in the database", {count: META.hands})}`;
     for (const sel of ["#f-pos", "#g-pos"]) META.positions.forEach(p => $(sel).insertAdjacentHTML("beforeend", `<option>${p}</option>`));
-    for (const sel of ["#f-bb", "#g-bb"]) META.stakes.forEach(b => $(sel).insertAdjacentHTML("beforeend", `<option value="${b}">bb ${b} €</option>`));
+    for (const sel of ["#f-bb", "#g-bb", "#fd-bb"]) META.stakes.forEach(b => $(sel).insertAdjacentHTML("beforeend", `<option value="${b}">bb ${b} €</option>`));
     show(location.hash.slice(1) || "dashboard");
     setInterval(checkUpdates, 8000);
   } catch (e) { document.querySelector("main").innerHTML = `<section><p class="err">${esc(t("Cannot reach openTracker: {error}.", {error: e.message}))}

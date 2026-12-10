@@ -60,6 +60,10 @@ class Tray:
         self.status = QAction("", self.menu)
         self.status.setEnabled(False)
         self.menu.addAction(self.status)
+        self.session_status = QAction("", self.menu)
+        self.session_status.setEnabled(False)
+        self.session_status.setVisible(False)
+        self.menu.addAction(self.session_status)
         self.menu.addSeparator()
 
         self.toggle = QAction(_("Hide the HUD"), self.menu)
@@ -77,6 +81,7 @@ class Tray:
         font.setBold(True)
         open_action.setFont(font)
         self._add(_("Hero dashboard"), self.open_dashboard)
+        self._add(_("Session limits…"), lambda: self.open_analysis(tab="sessions"))
         self._add(_("Back up the database"), self.backup)
         self.menu.addSeparator()
         install = self.menu.addMenu(_("Installation"))
@@ -117,6 +122,21 @@ class Tray:
         self.backup_timer.timeout.connect(self.auto_backup)
         self.backup_timer.start(3600 * 1000)
         QTimer.singleShot(60 * 1000, self.auto_backup)  # let the HUD start first
+
+        # Session limits: checked after new hands (informational alerts only)
+        from opentracker.session_guard import Guard
+        self.guard = Guard()
+        self.session_timer = QTimer()
+        self.session_timer.timeout.connect(self.check_session)
+        self.session_timer.start(15 * 1000)
+
+        # Optional update check (off until the user says yes in the app)
+        self._update_result: dict | None = None
+        self._update_notified = ""
+        self.update_timer = QTimer()
+        self.update_timer.timeout.connect(self.check_updates)
+        self.update_timer.start(6 * 3600 * 1000)
+        QTimer.singleShot(2 * 60 * 1000, self.check_updates)
 
     def _build_appearance_menu(self) -> None:
         sub = self.menu.addMenu(_("Appearance"))
@@ -297,6 +317,50 @@ class Tray:
                             _("Cannot find the window of table \"{table}\". The HUD stays floating; "
                               "a diagnostic report will help fix it.", table=table),
                             warning=True)
+
+    # -- session limits ----------------------------------------------------------
+    def check_session(self) -> None:
+        from opentracker.dashboard import main_hero
+        from opentracker.session_guard import current_session
+        try:
+            hero = main_hero(self.manager.db)
+            state = current_session(self.manager.db, hero) if hero else None
+        except Exception:
+            log.exception("session limits")
+            return
+        if state is None:
+            self.session_status.setVisible(False)
+        else:
+            self.session_status.setText(_("Session: {net} € ({bb} bb) · {minutes} min · {hands} hands",
+                                          net=f"{state.net:+.2f}", bb=f"{state.net_bb:+.1f}",
+                                          minutes=round(state.minutes), hands=state.hands))
+            self.session_status.setVisible(True)
+        for hit in self.guard.check(state, self.manager.cfg.get("session_guard") or {}):
+            log.info("session limit reached: %s", hit["key"])
+            self.notify(_("Session limit reached"), hit["text"], warning=True)
+
+    # -- updates -------------------------------------------------------------------
+    def check_updates(self) -> None:
+        """Runs the (optional) check in the background, never blocking the HUD."""
+        import threading
+        from opentracker.updates import check
+        if self.manager.cfg.get("check_updates") is not True:
+            return
+
+        def work():
+            try:
+                self._update_result = check(self.manager.cfg)
+            except Exception:
+                log.exception("update check")
+        threading.Thread(target=work, daemon=True).start()
+        QTimer.singleShot(15 * 1000, self._announce_update)
+
+    def _announce_update(self) -> None:
+        r = self._update_result
+        if r and r.get("newer") and r.get("latest") != self._update_notified:
+            self._update_notified = r["latest"]
+            self.notify(_("openTracker {version} is available", version=r["latest"].lstrip("v")),
+                        _("Download it from the GitHub releases page (link in Settings › Tools)."))
 
     # -- actions ----------------------------------------------------------------
     def toggle_hidden(self) -> None:
