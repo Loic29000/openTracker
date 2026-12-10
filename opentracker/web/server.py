@@ -1,6 +1,6 @@
-"""Serveur local de l'application d'analyse (http://127.0.0.1, jamais exposé
-sur le réseau). Chaque appel d'API exige le jeton aléatoire de la session,
-pour qu'aucun autre site ouvert dans le navigateur ne puisse l'interroger."""
+"""Local server of the analysis app (http://127.0.0.1, never exposed on the
+network). Every API call requires the session's random token, so that no
+other site open in the browser can query it."""
 
 from __future__ import annotations
 
@@ -27,12 +27,12 @@ class ApiError(Exception):
 
 
 class AnalysisApp:
-    """Logique des routes, indépendante du transport HTTP (testable)."""
+    """Route logic, independent of the HTTP transport (testable)."""
 
     def __init__(self, db_path: str | Path, cfg: dict, table_open=None):
         self.db_path = str(db_path)
         self.cfg = cfg
-        # fonction qui dit si une table Winamax est ouverte (calculateur bloqué)
+        # function telling whether a Winamax table is open (calculator blocked)
         self.table_open = table_open or (lambda: False)
         self._local = threading.local()
         self.routes = {}
@@ -44,8 +44,8 @@ class AnalysisApp:
         return db
 
     def release(self) -> None:
-        """Ferme la connexion du fil en cours (fin d'une requête HTTP) : une
-        connexion laissée ouverte empêche SQLite de vider son journal (WAL)."""
+        """Closes the current thread's connection (end of an HTTP request): a
+        connection left open stops SQLite from emptying its journal (WAL)."""
         db = getattr(self._local, "db", None)
         if db is not None:
             try:
@@ -60,17 +60,17 @@ class AnalysisApp:
         return deco
 
     def handle(self, method: str, path: str, query: dict[str, str], body: dict | None) -> tuple[str, object]:
-        """Renvoie (type, contenu) : type 'json' ou 'text'."""
-        from opentracker.web import routes  # enregistre les routes à la première requête
+        """Returns (type, content): type 'json' or 'text'."""
+        from opentracker.web import routes  # registers the routes on the first request
         routes.install(self)
         key = f"{method} {path}"
         fn = self.routes.get(key)
         if fn is None:
-            # routes avec identifiant : /api/hand/<id>
+            # routes with an id: /api/hand/<id>
             for pattern, candidate in self.routes.items():
                 if pattern.endswith("/*") and key.startswith(pattern[:-1]):
                     return candidate(self, key[len(pattern) - 1:], query, body)
-            raise ApiError(HTTPStatus.NOT_FOUND, "route inconnue")
+            raise ApiError(HTTPStatus.NOT_FOUND, "unknown route")
         return fn(self, None, query, body)
 
 
@@ -78,7 +78,7 @@ def make_handler(app: AnalysisApp, token: str):
     class Handler(BaseHTTPRequestHandler):
         server_version = "openTracker"
 
-        def log_message(self, fmt, *args):  # pas de bruit dans la console
+        def log_message(self, fmt, *args):  # no noise in the console
             log.debug("web : " + fmt, *args)
 
         def _send(self, status: int, ctype: str, data: bytes, extra: dict | None = None) -> None:
@@ -100,14 +100,14 @@ def make_handler(app: AnalysisApp, token: str):
             if not url.path.startswith("/api/"):
                 return self._send(404, "text/plain; charset=utf-8", b"introuvable")
             if not secrets.compare_digest(query.pop("t", ""), token):
-                return self._send(403, "text/plain; charset=utf-8", b"jeton invalide")
+                return self._send(403, "text/plain; charset=utf-8", b"invalid token")
             body = None
             if method == "POST":
                 length = int(self.headers.get("Content-Length") or 0)
                 try:
                     body = json.loads(self.rfile.read(length) or b"{}")
                 except json.JSONDecodeError:
-                    return self._send(400, "text/plain; charset=utf-8", b"JSON invalide")
+                    return self._send(400, "text/plain; charset=utf-8", b"invalid JSON")
             try:
                 try:
                     kind, content = app.handle(method, url.path, query, body)
@@ -116,8 +116,8 @@ def make_handler(app: AnalysisApp, token: str):
             except ApiError as exc:
                 data = json.dumps({"error": str(exc)}, ensure_ascii=False).encode()
                 return self._send(exc.status, "application/json; charset=utf-8", data)
-            except Exception as exc:  # ne jamais faire tomber le serveur
-                log.exception("erreur de l'application d'analyse")
+            except Exception as exc:  # never bring the server down
+                log.exception("analysis app error")
                 data = json.dumps({"error": f"erreur interne : {exc}"}, ensure_ascii=False).encode()
                 return self._send(500, "application/json; charset=utf-8", data)
             if kind == "text":
@@ -152,7 +152,7 @@ class AnalysisServer:
     def start(self) -> "AnalysisServer":
         self.thread = threading.Thread(target=self.httpd.serve_forever, name="opentracker-web", daemon=True)
         self.thread.start()
-        log.info("application d'analyse : %s", self.url.split("?")[0])
+        log.info("analysis app: %s", self.url.split("?")[0])
         return self
 
     def open(self, tab: str = "") -> None:

@@ -6,7 +6,7 @@ from opentracker import install
 
 
 class FakeRunner:
-    """Remplace PowerShell : crée un fichier .lnk factice et note la commande."""
+    """Stands in for PowerShell: creates a dummy .lnk file and records the command."""
 
     def __init__(self):
         self.calls = []
@@ -41,7 +41,7 @@ def test_autostart_toggle(fake_env):
     runner = FakeRunner()
     assert not install.autostart_enabled()
     assert install.set_autostart(True, runner=runner) is True and install.autostart_enabled()
-    assert "$s.Arguments = 'hud --sans-fenetre'" in runner.calls[-1][-1]
+    assert "$s.Arguments = 'hud --no-window'" in runner.calls[-1][-1]
     assert install.set_autostart(False) is False and not install.autostart_enabled()
 
 
@@ -59,7 +59,7 @@ def test_old_shortcuts_are_migrated(fake_env):
     assert sorted(p.name for p in desktop.iterdir()) == ["openTracker.lnk"]
     assert (install.startup_dir() / "openTracker.lnk").is_file() and not (install.startup_dir() / "Fleur.lnk").exists()
     assert not legacy_menu.exists() and (install.start_menu_dir() / "openTracker.lnk").is_file()
-    assert install.migrate_shortcuts(runner=runner) is False  # plus rien à migrer
+    assert install.migrate_shortcuts(runner=runner) is False  # nothing left to migrate
 
 
 def test_quotes_are_escaped():

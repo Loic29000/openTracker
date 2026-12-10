@@ -1,14 +1,14 @@
-"""All-in EV : gains « à la régulière » du héros.
+"""All-in EV: the hero's "luck-adjusted" winnings.
 
-Pour chaque main où le héros est allé à tapis (ou a suivi un tapis) avant la
-river et où toutes les cartes restantes ont été montrées, on remplace le gain
-réel par l'espérance au moment où l'action s'est terminée :
+For every hand where the hero went all-in (or called an all-in) before the
+river and all remaining cards were shown, the real result is replaced by the
+expected value at the moment the action ended:
 
-    EV = équité × pot que le héros peut gagner (rake déduit au prorata)
-         + mise non suivie rendue − mise du héros
+    EV = equity × pot the hero can win (rake deducted pro rata)
+         + uncalled bet returned − hero's investment
 
-Approximation pour les pots multiples à plusieurs joueurs : l'équité contre
-tous les joueurs restants s'applique au pot que le héros peut gagner.
+Approximation for multi-way side pots: the equity against all remaining
+players is applied to the pot the hero can win.
 """
 
 from __future__ import annotations
@@ -26,7 +26,7 @@ CACHE_VERSION = 1
 
 
 def allin_situation(hand: Hand, hero: str) -> dict | None:
-    """Données de l'all-in du héros, ou None si la main ne s'y prête pas."""
+    """The hero's all-in data, or None if the hand doesn't qualify."""
     if not any(a.allin for a in hand.actions):
         return None
     folded = {a.player for a in hand.actions if a.kind == "fold"}
@@ -37,7 +37,7 @@ def allin_situation(hand: Hand, hero: str) -> dict | None:
     for p in remaining:
         known = hand.shown.get(p) or (hand.hero_cards if p == hand.hero else None)
         if not known or len(known.split()) != 2:
-            return None  # cartes inconnues (ou Omaha) : pas d'équité possible
+            return None  # unknown cards (or Omaha): no equity possible
         cards[p] = known.split()
     voluntary = [a for a in hand.actions if not a.is_post]
     if not voluntary:
@@ -45,7 +45,7 @@ def allin_situation(hand: Hand, hero: str) -> dict | None:
     last_street = voluntary[-1].street
     board_at = hand.board[:_BOARD_AT[last_street]]
     if len(board_at) >= 5 or len(hand.board) < 5:
-        return None  # tapis à la river (rien à lisser) ou board incomplet
+        return None  # all-in on the river (nothing to smooth) or incomplete board
     inv = invested(hand)
     hero_inv = inv.get(hero, 0.0)
     others = max(inv.get(p, 0.0) for p in remaining if p != hero)
@@ -63,7 +63,7 @@ def allin_ev(hand: Hand, hero: str, trials: int = 3000) -> dict | None:
     sit = allin_situation(hand, hero)
     if not sit:
         return None
-    seed = zlib.crc32(hand.hand_id.encode())  # même résultat d'un calcul à l'autre
+    seed = zlib.crc32(hand.hand_id.encode())  # same result from one run to the next
     eq = equity(sit["cards"], sit["board"], trials=trials, seed=seed)["players"][0]["equity"]
     ev = eq * sit["pot"] + sit["refund"] - sit["hero_inv"]
     net = hand_counters(hand)[hero]["net"]
@@ -79,7 +79,7 @@ def _cache(db: Database) -> None:
 
 
 def hero_allin_report(db: Database, hero: str) -> dict:
-    """Courbes réelle et EV du héros, et liste des all-in analysés (avec cache)."""
+    """The hero's real and EV curves, and the list of analysed all-ins (cached)."""
     _cache(db)
     cached = {r[0]: (json.loads(r[1]) if r[1] else None) for r in db.conn.execute(
         "SELECT hand_id, data FROM allin_cache WHERE player = ? AND version = ?", (hero, CACHE_VERSION))}

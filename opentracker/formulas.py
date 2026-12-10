@@ -1,7 +1,7 @@
-"""Formules des stats personnalisées : compteurs, nombres, + - * / et parenthèses.
+"""Custom stat formulas: counters, numbers, + - * / and parentheses.
 
-L'analyse passe par l'arbre syntaxique Python avec une liste blanche stricte :
-aucun appel de fonction, attribut ou autre construction n'est accepté.
+Parsing goes through the Python syntax tree with a strict allow-list:
+no function call, attribute or other construct is accepted.
 """
 
 from __future__ import annotations
@@ -9,6 +9,8 @@ from __future__ import annotations
 import ast
 import operator
 from functools import lru_cache
+
+from opentracker.i18n import _
 
 _OPS = {ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul, ast.Div: operator.truediv}
 
@@ -21,13 +23,13 @@ class FormulaError(ValueError):
 def compile_formula(expr: str, known: frozenset[str]) -> ast.Expression:
     expr = (expr or "").strip()
     if not expr:
-        raise FormulaError("formule vide")
+        raise FormulaError(_("empty formula"))
     if len(expr) > 300:
-        raise FormulaError("formule trop longue")
+        raise FormulaError(_("formula too long"))
     try:
         tree = ast.parse(expr, mode="eval")
     except SyntaxError:
-        raise FormulaError(f"formule illisible : {expr}")
+        raise FormulaError(_("unreadable formula: {formula}", formula=expr))
     unknown = []
     for node in ast.walk(tree):
         if isinstance(node, (ast.Expression, ast.BinOp, ast.UnaryOp, ast.USub, ast.UAdd, ast.Load)):
@@ -40,9 +42,9 @@ def compile_formula(expr: str, known: frozenset[str]) -> ast.Expression:
             if node.id not in known:
                 unknown.append(node.id)
             continue
-        raise FormulaError(f"élément non autorisé dans la formule : {type(node).__name__}")
+        raise FormulaError(_("element not allowed in the formula: {element}", element=type(node).__name__))
     if unknown:
-        raise FormulaError("compteur(s) inconnu(s) : " + ", ".join(sorted(set(unknown))))
+        raise FormulaError(_("unknown counter(s): {counters}", counters=", ".join(sorted(set(unknown)))))
     return tree
 
 
@@ -61,7 +63,7 @@ def _eval(node: ast.AST, values: dict[str, float]) -> float:
         if isinstance(node.op, ast.Div) and right == 0:
             return 0.0
         return _OPS[type(node.op)](left, right)
-    raise FormulaError("formule invalide")
+    raise FormulaError(_("invalid formula"))
 
 
 def evaluate(expr: str, values: dict[str, float], known: frozenset[str]) -> float:

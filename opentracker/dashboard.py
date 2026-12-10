@@ -1,8 +1,8 @@
-"""Tableau de bord du héros : page HTML locale, autonome (aucune ressource en ligne).
+"""Hero dashboard: a local, self-contained HTML page (no online resources).
 
-Contenu : courbes de gains (€ et big blinds, avec et sans abattage), BB/100
-par position, par limite et par format, résultats par session et alertes de
-fuites. Analyse après coup de l'historique uniquement.
+Contents: winnings curves (€ and big blinds, with and without showdown), BB/100
+by position, stakes and format, results by session and leak alerts. Only
+analyses the history after the fact.
 """
 
 from __future__ import annotations
@@ -13,6 +13,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from opentracker.db import Database
+from opentracker.i18n import _, current_language
 from opentracker.leaks import find_leaks
 
 SESSION_GAP = timedelta(minutes=30)
@@ -113,7 +114,7 @@ def _downsample(values: list[float], n: int = MAX_POINTS) -> list[tuple[int, flo
 
 def svg_chart(series: dict[str, list[float]], unit: str, width: int = 900, height: int = 280) -> str:
     colors = {"total": "#7ddc6f", "sd": "#4fa3ff", "nsd": "#ff6b6b"}
-    labels = {"total": "Gains", "sd": "Avec abattage", "nsd": "Sans abattage"}
+    labels = {"total": _("Winnings"), "sd": _("At showdown"), "nsd": _("Without showdown")}
     all_values = [v for s in series.values() for v in s] or [0.0]
     lo, hi = min(all_values + [0.0]), max(all_values + [0.0])
     if hi - lo < 1e-9:
@@ -129,12 +130,12 @@ def svg_chart(series: dict[str, list[float]], unit: str, width: int = 900, heigh
     parts = [f"<svg viewBox='0 0 {width} {height}' class='chart' role='img'>"]
     for k in range(5):  # graduations
         v = lo + (hi - lo) * k / 4
-        _, y = xy(0, v)
+        _x, y = xy(0, v)
         parts.append(f"<line x1='{pad_l}' x2='{width - pad_r}' y1='{y:.1f}' y2='{y:.1f}' class='grid'/>")
         parts.append(f"<text x='{pad_l - 6}' y='{y + 4:.1f}' text-anchor='end' class='tick'>{v:,.1f}</text>")
-    _, y0 = xy(0, 0)
+    _x, y0 = xy(0, 0)
     parts.append(f"<line x1='{pad_l}' x2='{width - pad_r}' y1='{y0:.1f}' y2='{y0:.1f}' class='zero'/>")
-    parts.append(f"<text x='{width - pad_r}' y='{height - 8}' text-anchor='end' class='tick'>{n} mains</text>")
+    parts.append(f"<text x='{width - pad_r}' y='{height - 8}' text-anchor='end' class='tick'>{_('{count} hands', count=n)}</text>")
     for key in ("nsd", "sd", "total"):
         pts = " ".join(f"{x:.1f},{y:.1f}" for x, y in (xy(i, v) for i, v in _downsample(series[key])))
         parts.append(f"<polyline points='{pts}' fill='none' stroke='{colors[key]}' "
@@ -152,18 +153,18 @@ def _group_table(title: str, groups: dict[str, Group], order: list[str] | None =
         f"<tr><td>{html.escape(str(k))}</td><td class='n'>{g.hands}</td>"
         f"<td class='n {'pos' if g.net >= 0 else 'neg'}'>{g.net:+.2f} €</td>"
         f"<td class='n {'pos' if g.bb100 >= 0 else 'neg'}'>{g.bb100:+.1f}</td></tr>" for k in keys for g in [groups[k]])
-    return (f"<section><h2>{title}</h2><table><thead><tr><th></th><th class='n'>Mains</th><th class='n'>Gains</th>"
-            f"<th class='n'>BB/100</th></tr></thead><tbody>{rows}</tbody></table></section>")
+    return (f"<section><h2>{title}</h2><table><thead><tr><th></th><th class='n'>{_('Hands')}</th>"
+            f"<th class='n'>{_('Winnings')}</th><th class='n'>BB/100</th></tr></thead><tbody>{rows}</tbody></table></section>")
 
 
 def _fmt_stake(sb: float, bb: float) -> str:
-    return f"{sb:g} / {bb:g} €".replace(".", ",") if bb else "?"
+    return f"{sb:g} / {bb:g} €" if bb else "?"
 
 
 def build_html(db: Database, hero: str | None = None, now: datetime | None = None) -> str:
     hero = hero or main_hero(db)
     if not hero:
-        return _page("openTracker — tableau de bord", "<p>Aucune main du héros en base pour l'instant.</p>")
+        return _page(_("openTracker — dashboard"), "<p>" + _("No hand of the hero in the database yet.") + "</p>")
     hands = hero_hands(db, hero)
     by_pos: dict[str, Group] = {}
     by_stake: dict[str, Group] = {}
@@ -178,7 +179,7 @@ def build_html(db: Database, hero: str | None = None, now: datetime | None = Non
     money, bbs = cumulative(hands, "net"), cumulative(hands, "net_bb")
     sess = sessions(db, hero)
     sess_rows = "".join(
-        f"<tr><td>{s.start.astimezone():%d/%m/%Y %H:%M}</td>"
+        f"<tr><td>{s.start.astimezone():%Y-%m-%d %H:%M}</td>"
         f"<td class='n'>{int((s.end - s.start).total_seconds() // 60)} min</td>"
         f"<td class='n'>{len(s.tables)}</td><td class='n'>{s.group.hands}</td>"
         f"<td class='n {'pos' if s.group.net >= 0 else 'neg'}'>{s.group.net:+.2f} €</td>"
@@ -187,41 +188,40 @@ def build_html(db: Database, hero: str | None = None, now: datetime | None = Non
 
     leaks = find_leaks(db.totals([hero])[hero], db.position_totals(hero))
     leak_items = "".join(
-        f"<li class='sev-{l.severity}'><span class='badge'>{l.severity}</span>{html.escape(l.message)}</li>"
-        for l in leaks) or "<li>Aucune stat hors des fourchettes de référence.</li>"
+        f"<li class='sev-{l.severity}'><span class='badge'>{_(l.severity)}</span>{html.escape(l.message)}</li>"
+        for l in leaks) or "<li>" + _("No stat outside the reference ranges.") + "</li>"
 
     sd = money["sd"][-1]
     body = f"""
-<header><h1>Tableau de bord</h1>
-<p class='sub'>{html.escape(hero)} · {total.hands} mains · généré le {(now or datetime.now()):%d/%m/%Y à %H:%M}</p></header>
+<header><h1>{_('Dashboard')}</h1>
+<p class='sub'>{html.escape(hero)} · {_('{count} hands', count=total.hands)} · {_('generated on {date}', date=f'{(now or datetime.now()):%Y-%m-%d %H:%M}')}</p></header>
 <div class='kpis'>
-  <div><span>Gains</span><b class='{'pos' if total.net >= 0 else 'neg'}'>{total.net:+.2f} €</b></div>
+  <div><span>{_('Winnings')}</span><b class='{'pos' if total.net >= 0 else 'neg'}'>{total.net:+.2f} €</b></div>
   <div><span>BB/100</span><b class='{'pos' if total.bb100 >= 0 else 'neg'}'>{total.bb100:+.1f}</b></div>
-  <div><span>Avec abattage</span><b class='{'pos' if sd >= 0 else 'neg'}'>{sd:+.2f} €</b></div>
-  <div><span>Sans abattage</span><b class='{'pos' if money['nsd'][-1] >= 0 else 'neg'}'>{money['nsd'][-1]:+.2f} €</b></div>
-  <div><span>Sessions</span><b>{len(sess)}</b></div>
+  <div><span>{_('At showdown')}</span><b class='{'pos' if sd >= 0 else 'neg'}'>{sd:+.2f} €</b></div>
+  <div><span>{_('Without showdown')}</span><b class='{'pos' if money['nsd'][-1] >= 0 else 'neg'}'>{money['nsd'][-1]:+.2f} €</b></div>
+  <div><span>{_('Sessions')}</span><b>{len(sess)}</b></div>
 </div>
-<section><h2>Courbe de gains (€)</h2>{svg_chart(money, '€')}</section>
-<section><h2>Courbe de gains (big blinds)</h2>{svg_chart(bbs, 'bb')}</section>
-<section><h2>Fuites possibles</h2>
-<p class='note'>Comparaison de tes stats à des fourchettes indicatives de cash game 6-max, de la plus
-importante à la moins importante. À lire comme des pistes de révision, pas comme des règles.</p>
+<section><h2>{_('Winnings graph (€)')}</h2>{svg_chart(money, '€')}</section>
+<section><h2>{_('Winnings graph (big blinds)')}</h2>{svg_chart(bbs, 'bb')}</section>
+<section><h2>{_('Possible leaks')}</h2>
+<p class='note'>{_('Your stats compared with indicative 6-max cash game ranges, most important first. Read them as study leads, not as rules.')}</p>
 <ul class='leaks'>{leak_items}</ul></section>
 <div class='grid3'>
-{_group_table('Par position', by_pos, POSITION_ORDER)}
-{_group_table('Par limite', by_stake)}
-{_group_table('Par format', by_format)}
+{_group_table(_('By position'), by_pos, POSITION_ORDER)}
+{_group_table(_('By stakes'), by_stake)}
+{_group_table(_('By format'), by_format)}
 </div>
-<section><h2>Sessions récentes</h2><p class='note'>Une session s'arrête après 30 minutes sans main.</p>
-<table><thead><tr><th>Début</th><th class='n'>Durée</th><th class='n'>Tables</th><th class='n'>Mains</th><th class='n'>Gains</th><th class='n'>BB/100</th></tr></thead>
+<section><h2>{_('Recent sessions')}</h2><p class='note'>{_('A session ends after 30 minutes without a hand.')}</p>
+<table><thead><tr><th>{_('Start')}</th><th class='n'>{_('Duration')}</th><th class='n'>{_('Tables')}</th><th class='n'>{_('Hands')}</th><th class='n'>{_('Winnings')}</th><th class='n'>BB/100</th></tr></thead>
 <tbody>{sess_rows}</tbody></table></section>
 """
-    return _page("openTracker — tableau de bord", body)
+    return _page(_("openTracker — dashboard"), body)
 
 
 def _page(title: str, body: str) -> str:
     return f"""<!doctype html>
-<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<html lang="{current_language()}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{html.escape(title)}</title>
 <style>
 :root {{ --bg:#121417; --panel:#1b1e23; --line:#2b3038; --text:#e8e8e8; --muted:#9aa5b1;
@@ -249,8 +249,8 @@ th {{ color:var(--muted); font-weight:600; font-size:12px; }} .n {{ text-align:r
 .leaks li {{ padding:7px 0; border-bottom:1px solid var(--line); }}
 .badge {{ display:inline-block; min-width:70px; font-size:11px; text-transform:uppercase; letter-spacing:.04em;
           padding:2px 8px; border-radius:20px; margin-right:10px; text-align:center; color:#111; }}
-.sev-forte .badge {{ background:var(--neg); }} .sev-moyenne .badge {{ background:#ffd84a; }}
-.sev-faible .badge {{ background:#9aa5b1; }}
+.sev-high .badge {{ background:var(--neg); }} .sev-medium .badge {{ background:#ffd84a; }}
+.sev-low .badge {{ background:#9aa5b1; }}
 </style></head><body><main>{body}</main></body></html>"""
 
 

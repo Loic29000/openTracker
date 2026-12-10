@@ -1,9 +1,9 @@
-"""Revue « GTO » des mains jouées : compare les décisions du héros aux repères
-d'étude de opentracker.gto (ranges préflop simplifiées, c-bet selon la texture).
+""""GTO" review of played hands: compares the hero's decisions with the study
+guidelines of opentracker.gto (simplified preflop ranges, c-bet by texture).
 
-Analyse après coup uniquement (bloquée quand une table Winamax est ouverte).
-Les verdicts préflop sont nets quand la référence est claire ; en postflop,
-l'optimal mélange souvent les actions : on parle d'« écart de tendance ».
+Only after the fact (blocked while a Winamax table is open). Preflop verdicts
+are clear-cut when the reference is clear; postflop, the optimal play often
+mixes actions, so we speak of a "trend gap".
 """
 
 from __future__ import annotations
@@ -12,31 +12,39 @@ import json
 
 from opentracker.analysis import hand_class
 from opentracker.db import Database
-from opentracker.gto import CBET_GUIDE, board_texture, spot_grid
+from opentracker.gto import CBET_GUIDE, TEXTURE_LABELS, board_texture, spot_grid
+from opentracker.i18n import N_, _, current_language
 from opentracker.parser import Hand, parse_hand
 from opentracker.stats import invested, positions
 
-REVIEW_VERSION = 1
-_GRIDS: dict[str, dict] = {}
+REVIEW_VERSION = 2
+_GRIDS: dict[tuple[str, str], dict] = {}
 
+# Verdicts (stable keys, also stored in the database; translated on display)
 CONFORME, TROP_LARGE, TROP_SERRE, AUTRE, TENDANCE = (
-    "conforme", "trop large", "trop serré", "action différente", "écart de tendance")
+    N_("ok"), N_("too loose"), N_("too tight"), N_("different action"), N_("trend gap"))
+
+
+def _stored_version() -> str:
+    """Reviews store translated titles and notes: recompute them when the language changes."""
+    return f"{REVIEW_VERSION}-{current_language()}"
 
 
 def _grid(spot_id: str) -> dict:
-    if spot_id not in _GRIDS:
-        _GRIDS[spot_id] = spot_grid(spot_id)
-    return _GRIDS[spot_id]
+    key = (spot_id, current_language())
+    if key not in _GRIDS:
+        _GRIDS[key] = spot_grid(spot_id)
+    return _GRIDS[key]
 
 
 def _six_max(pos: str, max_seats: int) -> str:
-    """Positions 5-max -> équivalent 6-max (la première position joue comme HJ)."""
+    """5-max positions -> 6-max equivalent (the first position plays like HJ)."""
     if max_seats == 5 and pos == "UTG":
         return "HJ"
     return pos
 
 
-# Situation « face à une ouverture » : (position du héros, position de l'ouvreur) -> spot
+# "Facing an open" spot: (hero position, opener position) -> spot
 def _vs_open_spot(hero: str, opener: str) -> str | None:
     if hero == "BB":
         return {"UTG": "bb_vs_utg", "HJ": "bb_vs_utg", "CO": "bb_vs_co", "BTN": "bb_vs_btn", "SB": "bb_vs_btn"}.get(opener)
@@ -54,7 +62,7 @@ def _vs_3bet_spot(hero: str) -> str | None:
 
 
 def _verdict(spot_id: str, cls: str, action: str) -> dict:
-    """Compare l'action du héros (raise/3bet/4bet/call/fold) à la référence."""
+    """Compares the hero's action (raise/3bet/4bet/call/fold) with the reference."""
     freqs = _grid(spot_id)["cells"].get(cls, {})
     played = sum(freqs.values())
     ref_fold = max(0.0, 1 - played)
@@ -87,13 +95,14 @@ def review_preflop(hand: Hand, hero: str) -> list[dict]:
             continue
         if a.player == hero:
             act = {"raise": "raise", "call": "call", "fold": "fold"}.get(a.kind)
-            if act is None:  # check en BB : rien à juger
+            if act is None:  # check in the BB: nothing to judge
                 break
             if not raisers and not limpers:
                 if hero_pos in ("UTG", "HJ", "CO", "BTN", "SB"):
                     if act == "call":
-                        out.append({"spot": None, "title": f"Ouverture {hero_pos}", "action": "limp",
-                                    "verdict": AUTRE, "reference": {}, "note": "la référence ouvre en relance ou passe"})
+                        out.append({"spot": None, "title": _("{position} open", position=hero_pos), "action": "limp",
+                                    "verdict": AUTRE, "reference": {},
+                                    "note": _("the reference opens with a raise or folds")})
                     else:
                         out.append(_verdict(f"rfi_{hero_pos.lower()}", cls, act))
             elif len(raisers) == 1 and raisers[0] != hero and not limpers:
@@ -120,7 +129,7 @@ def _sizing_bounds(text: str) -> tuple[float, float]:
 
 
 def review_cbet(hand: Hand, hero: str) -> dict | None:
-    """C-bet au flop du relanceur préflop, en tête-à-tête."""
+    """Flop c-bet by the preflop raiser, heads-up."""
     if len(hand.board) < 3:
         return None
     pre = [a for a in hand.actions if a.street == "preflop" and a.kind == "raise"]
@@ -129,12 +138,12 @@ def review_cbet(hand: Hand, hero: str) -> dict | None:
     folded_pre = {a.player for a in hand.actions if a.street == "preflop" and a.kind == "fold"}
     in_flop = [p for p in hand.players if p not in folded_pre]
     if len(in_flop) != 2 or hero not in in_flop:
-        return None  # pots à plusieurs : non couvert
+        return None  # multi-way pots: not covered
     flop = [a for a in hand.actions if a.street == "flop"]
     first_bet_index = next((i for i, a in enumerate(flop) if a.kind in ("bet", "raise")), len(flop))
     hero_first = next((i for i, a in enumerate(flop) if a.player == hero), None)
     if hero_first is None or hero_first > first_bet_index:
-        return None  # l'adversaire a misé avant : pas d'occasion de c-bet
+        return None  # the opponent bet first: no chance to c-bet
     in_position = flop[0].player != hero
     pot = sum(invested(hand, "preflop").values()) + hand.added_money
     tex = board_texture(hand.board[:3])
@@ -142,24 +151,26 @@ def review_cbet(hand: Hand, hero: str) -> dict | None:
     freq, sizing = guide["ip" if in_position else "oop"]
     low, high = _sizing_bounds(sizing)
     action = flop[hero_first]
-    out = {"spot": "cbet", "title": f"C-bet flop {'en position' if in_position else 'hors de position'} "
-                                    f"(board {tex['kind']})",
-           "texture": tex["kind"], "reference": {"frequence": freq, "taille": sizing}}
+    texture = _(TEXTURE_LABELS[tex["kind"]])
+    title = (_("Flop c-bet in position ({texture} board)", texture=texture) if in_position
+             else _("Flop c-bet out of position ({texture} board)", texture=texture))
+    out = {"spot": "cbet", "title": title,
+           "texture": tex["kind"], "reference": {"frequency": freq, "sizing": sizing}}
     if action.kind == "bet":
         size = round(100 * action.amount / pot) if pot else 0
-        out["action"] = f"mise {size} %"
+        out["action"] = _("bet {percent} %", percent=size)
         if low - 10 <= size <= high + 20:
             out["verdict"] = CONFORME
         else:
             out["verdict"] = TENDANCE
-            out["note"] = f"taille de {size} % du pot, la référence mise {sizing}"
+            out["note"] = _("size of {percent} % of the pot, the reference bets {sizing}", percent=size, sizing=sizing)
         if freq < 35:
-            out["note"] = (out.get("note", "") + " ; ici la référence checke le plus souvent").lstrip(" ;")
+            out["note"] = (out.get("note", "") + "; " + _("here the reference checks most of the time")).lstrip("; ")
     else:
         out["action"] = "check"
         if freq >= 65:
             out["verdict"] = TENDANCE
-            out["note"] = f"la référence mise environ {freq} % du temps ici, petit ({sizing})"
+            out["note"] = _("the reference bets about {percent} % of the time here, small ({sizing})", percent=freq, sizing=sizing)
         else:
             out["verdict"] = CONFORME
     return out
@@ -178,7 +189,7 @@ def review_hand(hand: Hand, hero: str) -> dict:
 
 
 # --------------------------------------------------------------------------
-# Cache en base et bilan
+# Database cache and summary
 # --------------------------------------------------------------------------
 
 def _ensure_table(db: Database) -> None:
@@ -187,18 +198,18 @@ def _ensure_table(db: Database) -> None:
 
 
 def build_reviews(db: Database, hero: str, on_progress=None) -> int:
-    """Calcule (une fois) la revue de toutes les mains du héros. Renvoie le nombre de nouvelles."""
+    """Computes (once) the review of all the hero's hands. Returns the number of new ones."""
     _ensure_table(db)
     rows = db.conn.execute(
         "SELECT h.hand_id, h.raw FROM hands h LEFT JOIN gto_review g ON g.hand_id = h.hand_id "
-        "AND g.version = ? WHERE h.hero = ? AND g.hand_id IS NULL", (REVIEW_VERSION, hero)).fetchall()
+        "AND g.version = ? WHERE h.hero = ? AND g.hand_id IS NULL", (_stored_version(), hero)).fetchall()
     batch = []
     for i, (hand_id, raw) in enumerate(rows, 1):
         try:
             r = review_hand(parse_hand(raw), hero)
         except Exception:
             r = {"hand_id": hand_id, "decisions": [], "status": None}
-        batch.append((hand_id, REVIEW_VERSION, r["status"], json.dumps(r, ensure_ascii=False)))
+        batch.append((hand_id, _stored_version(), r["status"], json.dumps(r, ensure_ascii=False)))
         if len(batch) >= 2000:
             with db.conn:
                 db.conn.executemany("INSERT OR REPLACE INTO gto_review VALUES (?,?,?,?)", batch)
@@ -234,7 +245,7 @@ def summary(db: Database, hero: str) -> dict:
                 deviations[key][cls] = deviations[key].get(cls, 0) + 1
     spots = sorted(by_spot.values(), key=lambda s: -s["decisions"])
     for s in spots:
-        s["conforme_pct"] = round(100 * s[CONFORME] / s["decisions"]) if s["decisions"] else None
+        s["ok_pct"] = round(100 * s[CONFORME] / s["decisions"]) if s["decisions"] else None
         top = []
         for verdict in (TROP_LARGE, TROP_SERRE):
             hands = deviations.get(f"{s['title']}|{verdict}", {})
@@ -242,5 +253,5 @@ def summary(db: Database, hero: str) -> dict:
                     for h, n in sorted(hands.items(), key=lambda kv: -kv[1])[:6]]
         s["top_deviations"] = top
     pre = totals["decisions"] - totals[TENDANCE]
-    return {"totals": totals, "conforme_pct": round(100 * totals[CONFORME] / totals["decisions"])
+    return {"totals": totals, "ok_pct": round(100 * totals[CONFORME] / totals["decisions"])
             if totals["decisions"] else None, "spots": spots, "preflop_decisions": pre}

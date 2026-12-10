@@ -12,7 +12,7 @@ from opentracker.web.server import AnalysisApp
 @pytest.fixture
 def app(tmp_path):
     db = Database(tmp_path / "opentracker.db")
-    for name in ("cash_6max.txt", "winamax_reelles.txt"):
+    for name in ("cash_6max.txt", "winamax_real.txt"):
         db.add_hands(iter_hands((FIXTURES / name).read_text(encoding="utf-8")))
     db.close()
     return AnalysisApp(tmp_path / "opentracker.db", dict(DEFAULT_CONFIG))
@@ -39,7 +39,7 @@ def test_importer_thread_adds_new_hands(tmp_path):
     hist = tmp_path / "history"
     hist.mkdir()
     (hist / "20260101_Table_real_holdem_no-limit.txt").write_text(
-        (FIXTURES / "winamax_reelles.txt").read_text(encoding="utf-8"), encoding="utf-8")
+        (FIXTURES / "winamax_real.txt").read_text(encoding="utf-8"), encoding="utf-8")
     db_path = tmp_path / "import.db"
     Database(db_path).close()
     imp = _Importer(str(db_path), [hist], dict(DEFAULT_CONFIG), interval=0.2)
@@ -60,6 +60,6 @@ def test_importer_thread_adds_new_hands(tmp_path):
 
 def test_analyse_entry_point_accepts_any_option_order():
     from opentracker.analyse_main import build_argv
-    assert build_argv([]) == ["analyse"]
-    assert build_argv(["--sans-import"]) == ["analyse", "--sans-import"]
-    assert build_argv(["--sans-import", "--db", "x.db"]) == ["--db", "x.db", "analyse", "--sans-import"]
+    assert build_argv([]) == ["analysis"]
+    assert build_argv(["--no-import"]) == ["analysis", "--no-import"]
+    assert build_argv(["--no-import", "--db", "x.db"]) == ["--db", "x.db", "analysis", "--no-import"]

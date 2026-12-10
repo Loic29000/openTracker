@@ -1,7 +1,8 @@
-## Ce que change cette pull request
+## What this pull request changes
 
-## Comment c'est testé
+## How it's tested
 
-- [ ] `python -m pytest` passe
-- [ ] Les mains d'exemple ajoutées sont anonymisées
-- [ ] Aucune aide à la décision pendant une main
+- [ ] `python -m pytest` passes
+- [ ] `python tools/i18n_check.py` reports no missing strings
+- [ ] Any sample hands added are anonymised
+- [ ] Nothing helps a player decide during a hand

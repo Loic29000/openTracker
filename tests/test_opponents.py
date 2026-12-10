@@ -22,7 +22,7 @@ def test_opponents_list(app):
     by_name = {o["player"]: o for o in d["items"]}
     assert set(by_name) == {"Alice", "Bob", "Charlie", "Dave", "Eve"}
     assert all(o["together"] == 3 for o in d["items"])
-    # le héros n'a jamais mis d'argent volontairement : aucun pot disputé
+    # the hero never put money in voluntarily: no pot played
     assert all(o["contested"] == 0 and o["bb100_vs"] is None for o in d["items"])
     assert by_name["Charlie"]["vpip"] == pytest.approx(100.0)
     _, none = app.handle("GET", "/api/opponents", {"min_hands": "4"}, None)
@@ -44,9 +44,9 @@ def test_player_sheet_and_note(app):
 
 def test_contested_hands_filter(tmp_path):
     db = Database(tmp_path / "f.db")
-    db.add_hands(iter_hands((FIXTURES / "winamax_reelles.txt").read_text(encoding="utf-8")))
+    db.add_hands(iter_hands((FIXTURES / "winamax_real.txt").read_text(encoding="utf-8")))
     db.close()
     app = AnalysisApp(tmp_path / "f.db", dict(DEFAULT_CONFIG))
     _, h = app.handle("GET", "/api/hands", {"opponent": "Joueur3"}, None)
-    # pots où le héros et Joueur3 ont tous deux mis de l'argent : 874, 858
+    # pots where the hero and Joueur3 both put money in: 874, 858
     assert sorted(x["hand_id"].split("-")[1] for x in h["items"]) == ["858", "874"]

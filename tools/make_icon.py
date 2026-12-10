@@ -1,6 +1,6 @@
-"""Génère opentracker/assets/opentracker.ico et opentracker.png (icône de l'application).
+"""Generates opentracker/assets/opentracker.ico and opentracker.png (the app icon).
 
-Usage : python tools/make_icon.py
+Usage: python tools/make_icon.py
 """
 
 import os
@@ -24,7 +24,7 @@ def main() -> None:
     QGuiApplication.instance() or QGuiApplication(sys.argv)
     OUT.mkdir(parents=True, exist_ok=True)
     draw(256).save(str(OUT / "opentracker.png"))
-    # .ico multi-tailles : Qt écrit l'image donnée ; on assemble les tailles à la main
+    # multi-size .ico: Qt writes the given image; the sizes are assembled by hand
     import struct
     from PySide6.QtCore import QBuffer, QByteArray, QIODevice
     sizes = [16, 24, 32, 48, 64, 128, 256]

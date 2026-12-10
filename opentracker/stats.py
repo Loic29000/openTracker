@@ -1,17 +1,18 @@
-"""Calcul des statistiques façon PokerTracker 4.
+"""PokerTracker 4 style statistics.
 
-Pour chaque main et chaque joueur, on produit des *compteurs* (opportunités
-et réalisations). Les stats affichées sont des ratios de sommes de compteurs
-sur toutes les mains stockées.
+For every hand and every player we produce *counters* (opportunities and
+occurrences). The displayed stats are ratios of counter sums over all the
+stored hands.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
 
+from opentracker.i18n import N_, _
 from opentracker.parser import Hand
 
-# Compteurs entiers stockés par (main, joueur)
+# Integer counters stored per (hand, player)
 INT_COUNTERS = [
     "hands",
     "vpip",
@@ -31,17 +32,17 @@ INT_COUNTERS = [
     "opp_xr_f", "did_xr_f",
     "post_br", "post_calls", "post_folds",
     "saw_flop", "wtsd", "wsd", "wwsf",
-    # Par street (f = flop, t = turn, r = river) : miser quand personne n'a misé,
-    # et réaction face à une mise
+    # By street (f = flop, t = turn, r = river): betting when nobody has bet,
+    # and reaction to a bet
     *(f"{k}_{s}" for s in "ftr" for k in ("opp_bet", "did_bet", "opp_vs_bet", "fold_vs_bet",
                                            "call_vs_bet", "raise_vs_bet")),
-    # Taille des mises (en part du pot) : réaction face à petite / moyenne / grosse mise
+    # Bet size (as a share of the pot): reaction to a small / medium / big bet
     "opp_vs_small", "fold_vs_small", "opp_vs_med", "fold_vs_med", "opp_vs_big", "fold_vs_big",
     "n_bets", "n_overbets",
 ]
 FLOAT_COUNTERS = ["net", "net_bb"]
-SMALL_BET = 0.5  # moins d'un demi-pot
-BIG_BET = 1.0  # plus que le pot : overbet
+SMALL_BET = 0.5  # less than half the pot
+BIG_BET = 1.0  # more than the pot: overbet
 ALL_COUNTERS = INT_COUNTERS + FLOAT_COUNTERS
 
 
@@ -55,50 +56,51 @@ class StatDef:
     description: str = ""
 
 
-# Mêmes stats que le HUD par défaut de PokerTracker 4 (+ les plus courantes du popup)
+# Same stats as the default PokerTracker 4 HUD (+ the most common popup stats).
+# Labels and descriptions are English source strings, translated on display with _().
 STAT_DEFS: list[StatDef] = [
-    StatDef("hands", "Mains", "hands", "", "count", "Nombre de mains"),
-    StatDef("vpip", "VPIP", "vpip", "hands", "pct", "Met volontairement de l'argent préflop"),
-    StatDef("pfr", "PFR", "pfr", "hands", "pct", "Relance préflop"),
-    StatDef("3bet", "3Bet", "did_3bet", "opp_3bet", "pct", "3-bet préflop"),
-    StatDef("f3bet", "F3B", "fold_3bet", "opp_f3bet", "pct", "Fold face à un 3-bet après avoir ouvert"),
-    StatDef("4bet", "4Bet", "did_4bet", "opp_4bet", "pct", "4-bet préflop"),
-    StatDef("rfi", "RFI", "did_rfi", "opp_unopened", "pct", "Ouverture en relance (raise first in)"),
-    StatDef("limp", "Limp", "did_limp", "opp_unopened", "pct", "Limp (open limp)"),
-    StatDef("cc", "CC", "did_cold_call", "opp_3bet", "pct", "Cold call d'une relance"),
-    StatDef("sqz", "Sqz", "did_squeeze", "opp_squeeze", "pct", "Squeeze"),
-    StatDef("steal", "ATS", "did_steal", "opp_steal", "pct", "Tentative de vol (CO/BTN/SB)"),
-    StatDef("fsteal", "FvS", "fold_steal", "opp_fsteal", "pct", "Fold aux blindes face à un vol"),
-    StatDef("3bsteal", "3BvS", "threebet_steal", "opp_fsteal", "pct", "3-bet aux blindes face à un vol"),
-    StatDef("cbet", "CB", "did_cbet_f", "opp_cbet_f", "pct", "Continuation bet flop"),
-    StatDef("fcbet", "FCB", "fold_cbet_f", "opp_fcbet_f", "pct", "Fold face au c-bet flop"),
-    StatDef("rcbet", "RCB", "raise_cbet_f", "opp_fcbet_f", "pct", "Relance du c-bet flop"),
-    StatDef("cbet_t", "CB T", "did_cbet_t", "opp_cbet_t", "pct", "Continuation bet turn"),
-    StatDef("fcbet_t", "FCB T", "fold_cbet_t", "opp_fcbet_t", "pct", "Fold face au c-bet turn"),
-    StatDef("donk", "Donk", "did_donk_f", "opp_donk_f", "pct", "Donk bet flop"),
-    StatDef("xr", "XR", "did_xr_f", "opp_xr_f", "pct", "Check-raise flop"),
-    StatDef("af", "AF", "post_br", "post_calls", "ratio", "Facteur d'agression postflop (mises+relances)/suivis"),
-    StatDef("afq", "AFq", "post_br", "post_br+post_calls+post_folds", "pct", "Fréquence d'agression postflop"),
-    StatDef("wtsd", "WTSD", "wtsd", "saw_flop", "pct", "Va à l'abattage après avoir vu le flop"),
-    StatDef("wsd", "W$SD", "wsd", "wtsd", "pct", "Gagne à l'abattage"),
-    StatDef("wwsf", "WWSF", "wwsf", "saw_flop", "pct", "Gagne la main après avoir vu le flop"),
-    *(StatDef(f"bet_{s}", f"Mise {S}", f"did_bet_{s}", f"opp_bet_{s}", "pct",
-              f"Mise au {name} quand personne n'a encore misé")
-      for s, S, name in (("f", "F", "flop"), ("t", "T", "turn"), ("r", "R", "river"))),
-    *(StatDef(f"fvb_{s}", f"FvM {S}", f"fold_vs_bet_{s}", f"opp_vs_bet_{s}", "pct",
-              f"Fold face à une mise au {name}")
-      for s, S, name in (("f", "F", "flop"), ("t", "T", "turn"), ("r", "R", "river"))),
-    *(StatDef(f"rvb_{s}", f"RvM {S}", f"raise_vs_bet_{s}", f"opp_vs_bet_{s}", "pct",
-              f"Relance face à une mise au {name}")
-      for s, S, name in (("f", "F", "flop"), ("t", "T", "turn"), ("r", "R", "river"))),
-    StatDef("fv_small", "Fv petite", "fold_vs_small", "opp_vs_small", "pct",
-            "Fold face à une petite mise (moins d'un demi-pot)"),
-    StatDef("fv_med", "Fv moyenne", "fold_vs_med", "opp_vs_med", "pct",
-            "Fold face à une mise d'un demi-pot à un pot"),
-    StatDef("fv_big", "Fv overbet", "fold_vs_big", "opp_vs_big", "pct", "Fold face à une mise de plus d'un pot"),
-    StatDef("overbet", "Overbet", "n_overbets", "n_bets", "pct", "Part des mises postflop supérieures au pot"),
-    StatDef("bb100", "BB/100", "net_bb", "hands", "bb100", "Gains en big blinds pour 100 mains"),
-    StatDef("net", "Gains", "net", "", "money", "Gains nets"),
+    StatDef("hands", N_("Hands"), "hands", "", "count", N_("Number of hands")),
+    StatDef("vpip", "VPIP", "vpip", "hands", "pct", N_("Voluntarily puts money in the pot preflop")),
+    StatDef("pfr", "PFR", "pfr", "hands", "pct", N_("Preflop raise")),
+    StatDef("3bet", "3Bet", "did_3bet", "opp_3bet", "pct", N_("Preflop 3-bet")),
+    StatDef("f3bet", "F3B", "fold_3bet", "opp_f3bet", "pct", N_("Folds to a 3-bet after opening")),
+    StatDef("4bet", "4Bet", "did_4bet", "opp_4bet", "pct", N_("Preflop 4-bet")),
+    StatDef("rfi", "RFI", "did_rfi", "opp_unopened", "pct", N_("Raise first in")),
+    StatDef("limp", "Limp", "did_limp", "opp_unopened", "pct", N_("Open limp")),
+    StatDef("cc", "CC", "did_cold_call", "opp_3bet", "pct", N_("Cold calls a raise")),
+    StatDef("sqz", "Sqz", "did_squeeze", "opp_squeeze", "pct", N_("Squeeze")),
+    StatDef("steal", "ATS", "did_steal", "opp_steal", "pct", N_("Steal attempt (CO/BTN/SB)")),
+    StatDef("fsteal", "FvS", "fold_steal", "opp_fsteal", "pct", N_("Folds in the blinds to a steal")),
+    StatDef("3bsteal", "3BvS", "threebet_steal", "opp_fsteal", "pct", N_("3-bets in the blinds against a steal")),
+    StatDef("cbet", "CB", "did_cbet_f", "opp_cbet_f", "pct", N_("Flop continuation bet")),
+    StatDef("fcbet", "FCB", "fold_cbet_f", "opp_fcbet_f", "pct", N_("Folds to a flop c-bet")),
+    StatDef("rcbet", "RCB", "raise_cbet_f", "opp_fcbet_f", "pct", N_("Raises a flop c-bet")),
+    StatDef("cbet_t", "CB T", "did_cbet_t", "opp_cbet_t", "pct", N_("Turn continuation bet")),
+    StatDef("fcbet_t", "FCB T", "fold_cbet_t", "opp_fcbet_t", "pct", N_("Folds to a turn c-bet")),
+    StatDef("donk", "Donk", "did_donk_f", "opp_donk_f", "pct", N_("Flop donk bet")),
+    StatDef("xr", "XR", "did_xr_f", "opp_xr_f", "pct", N_("Flop check-raise")),
+    StatDef("af", "AF", "post_br", "post_calls", "ratio", N_("Postflop aggression factor (bets+raises)/calls")),
+    StatDef("afq", "AFq", "post_br", "post_br+post_calls+post_folds", "pct", N_("Postflop aggression frequency")),
+    StatDef("wtsd", "WTSD", "wtsd", "saw_flop", "pct", N_("Goes to showdown after seeing the flop")),
+    StatDef("wsd", "W$SD", "wsd", "wtsd", "pct", N_("Wins at showdown")),
+    StatDef("wwsf", "WWSF", "wwsf", "saw_flop", "pct", N_("Wins the hand after seeing the flop")),
+    StatDef("bet_f", N_("Bet F"), "did_bet_f", "opp_bet_f", "pct", N_("Bets the flop when nobody has bet yet")),
+    StatDef("bet_t", N_("Bet T"), "did_bet_t", "opp_bet_t", "pct", N_("Bets the turn when nobody has bet yet")),
+    StatDef("bet_r", N_("Bet R"), "did_bet_r", "opp_bet_r", "pct", N_("Bets the river when nobody has bet yet")),
+    StatDef("fvb_f", N_("FvB F"), "fold_vs_bet_f", "opp_vs_bet_f", "pct", N_("Folds to a flop bet")),
+    StatDef("fvb_t", N_("FvB T"), "fold_vs_bet_t", "opp_vs_bet_t", "pct", N_("Folds to a turn bet")),
+    StatDef("fvb_r", N_("FvB R"), "fold_vs_bet_r", "opp_vs_bet_r", "pct", N_("Folds to a river bet")),
+    StatDef("rvb_f", N_("RvB F"), "raise_vs_bet_f", "opp_vs_bet_f", "pct", N_("Raises a flop bet")),
+    StatDef("rvb_t", N_("RvB T"), "raise_vs_bet_t", "opp_vs_bet_t", "pct", N_("Raises a turn bet")),
+    StatDef("rvb_r", N_("RvB R"), "raise_vs_bet_r", "opp_vs_bet_r", "pct", N_("Raises a river bet")),
+    StatDef("fv_small", N_("Fv small"), "fold_vs_small", "opp_vs_small", "pct",
+            N_("Folds to a small bet (less than half pot)")),
+    StatDef("fv_med", N_("Fv medium"), "fold_vs_med", "opp_vs_med", "pct",
+            N_("Folds to a bet of half pot to pot")),
+    StatDef("fv_big", N_("Fv overbet"), "fold_vs_big", "opp_vs_big", "pct", N_("Folds to a bet bigger than the pot")),
+    StatDef("overbet", "Overbet", "n_overbets", "n_bets", "pct", N_("Share of postflop bets bigger than the pot")),
+    StatDef("bb100", "BB/100", "net_bb", "hands", "bb100", N_("Winnings in big blinds per 100 hands")),
+    StatDef("net", N_("Won"), "net", "", "money", N_("Net winnings")),
 ]
 STAT_BY_KEY = {s.key: s for s in STAT_DEFS}
 
@@ -127,36 +129,36 @@ CUSTOM_KEYS: set[str] = set()
 
 
 def _value(expr: str, totals: dict[str, float]) -> float:
-    if expr in totals or expr in _KNOWN_COUNTERS:  # cas courant : un seul compteur
+    if expr in totals or expr in _KNOWN_COUNTERS:  # common case: a single counter
         return totals.get(expr, 0.0)
     from opentracker.formulas import evaluate
     return evaluate(expr, totals, _KNOWN_COUNTERS)
 
 
 def make_custom_stat(spec: dict) -> StatDef:
-    """Valide et crée une stat perso : {key, label, num, den, kind, description}."""
+    """Validates and creates a custom stat: {key, label, num, den, kind, description}."""
     import re
     from opentracker.formulas import FormulaError, compile_formula
     key = str(spec.get("key", "")).strip()
     if not re.fullmatch(r"[a-z][a-z0-9_]{0,23}", key):
-        raise FormulaError("clé invalide : lettres minuscules, chiffres et _ (24 caractères au plus)")
+        raise FormulaError(_("invalid key: lowercase letters, digits and _ (24 characters at most)"))
     if key in BUILTIN_KEYS:
-        raise FormulaError(f"la clé « {key} » est déjà une stat intégrée")
+        raise FormulaError(_("the key \"{key}\" is already a built-in stat", key=key))
     kind = spec.get("kind", "pct")
     if kind not in ("pct", "ratio", "count"):
-        raise FormulaError("type invalide (pct, ratio ou count)")
+        raise FormulaError(_("invalid type (pct, ratio or count)"))
     num, den = str(spec.get("num", "")).strip(), str(spec.get("den", "") or "").strip()
     compile_formula(num, _KNOWN_COUNTERS)
     if den:
         compile_formula(den, _KNOWN_COUNTERS)
     elif kind != "count":
-        raise FormulaError("un pourcentage ou un ratio a besoin d'un dénominateur")
+        raise FormulaError(_("a percentage or a ratio needs a denominator"))
     label = str(spec.get("label") or key)[:12]
     return StatDef(key, label, num, den, kind, str(spec.get("description", ""))[:200])
 
 
 def set_custom_stats(specs: list[dict]) -> list[str]:
-    """Remplace les stats perso actives. Renvoie les erreurs (stats ignorées)."""
+    """Replaces the active custom stats. Returns the errors (skipped stats)."""
     errors = []
     for key in list(CUSTOM_KEYS):
         STAT_BY_KEY.pop(key, None)
@@ -198,7 +200,7 @@ def compute_all(totals: dict[str, float]) -> dict[str, StatValue]:
 # --------------------------------------------------------------------------
 
 def positions(hand: Hand) -> dict[str, str]:
-    """Attribue BTN/SB/BB/CO/HJ/... aux joueurs de la main."""
+    """Assigns BTN/SB/BB/CO/HJ/... to the players of the hand."""
     players = hand.players
     result: dict[str, str] = {}
     if not players:
@@ -207,10 +209,10 @@ def positions(hand: Hand) -> dict[str, str]:
     bb = next((a.player for a in hand.actions if a.kind == "post_bb"), None)
 
     seat_order = sorted((hand.seat_of(p) or 0, p) for p in players)
-    ordered = [p for _, p in seat_order]
+    ordered = [p for _seat, p in seat_order]
     btn = None
     if hand.button_seat is not None:
-        # le bouton, ou le premier joueur actif avant lui (bouton mort)
+        # the button, or the first active player before it (dead button)
         before = [p for s, p in seat_order if s <= hand.button_seat]
         btn = before[-1] if before else ordered[-1]
 
@@ -232,7 +234,7 @@ def positions(hand: Hand) -> dict[str, str]:
         result[btn] = "BTN"
     if btn:
         i = ordered.index(btn)
-        rotated = ordered[i + 1:] + ordered[: i + 1]  # commence après le bouton
+        rotated = ordered[i + 1:] + ordered[: i + 1]  # starts after the button
     else:
         rotated = ordered
     middle = [p for p in rotated if p not in result]
@@ -248,7 +250,7 @@ STEAL_POSITIONS = {"CO", "BTN", "SB"}
 
 
 # --------------------------------------------------------------------------
-# Compteurs par main
+# Counters per hand
 # --------------------------------------------------------------------------
 
 def hand_counters(hand: Hand) -> dict[str, dict[str, float]]:
@@ -288,11 +290,11 @@ def hand_counters(hand: Hand) -> dict[str, dict[str, float]]:
 
 
 def _street_bets(hand: Hand, c) -> None:
-    """Compteurs par street et selon la taille des mises (en part du pot)."""
+    """Counters by street and by bet size (as a share of the pot)."""
     pot = hand.added_money
     for street in ("preflop", "flop", "turn", "river"):
         put: dict[str, float] = {}
-        bet_size: float | None = None  # taille (part du pot) de la mise à laquelle on fait face
+        bet_size: float | None = None  # size (share of the pot) of the bet being faced
         bet_made = False
         seen_bet_opp: set[str] = set()
         faced: set[str] = set()
@@ -327,7 +329,7 @@ def _street_bets(hand: Hand, c) -> None:
                             c[p][f"fold_vs_{bucket}"] += 1
                 if a.kind in ("bet", "raise"):
                     pot_before = pot + sum(put.values())
-                    # taille = ce qu'il ajoute au-delà de la mise à suivre, rapportée au pot après suivi
+                    # size = what is added beyond the amount to call, relative to the pot after calling
                     to_call = max(put.values(), default=0.0) - before
                     size_amount = amount - max(to_call, 0.0)
                     base = pot_before + max(to_call, 0.0)
@@ -350,7 +352,7 @@ def _preflop(hand: Hand, c, pos) -> str | None:
     callers_since_raise: list[str] = []
     limpers: list[str] = []
     acted: set[str] = set()
-    steal_attempt = False  # dernière relance = vol depuis CO/BTN/SB sans suiveur
+    steal_attempt = False  # last raise = a steal from CO/BTN/SB with no caller
     flags: dict[str, set[str]] = {p: set() for p in c}
 
     def once(p: str, key: str):
@@ -501,7 +503,7 @@ def _postflop(hand: Hand, c, pfa: str | None, flop_players: list[str]) -> str | 
 
 
 def invested(hand: Hand, until_street: str | None = None) -> dict[str, float]:
-    """Argent mis au pot par chaque joueur (jusqu'à la fin de `until_street` incluse)."""
+    """Money put in the pot by each player (up to the end of `until_street` included)."""
     out: dict[str, float] = {p: 0.0 for p in hand.players}
     for street in ("preflop", "flop", "turn", "river"):
         street_put: dict[str, float] = {}
@@ -522,7 +524,7 @@ def invested(hand: Hand, until_street: str | None = None) -> dict[str, float]:
 
 
 def _net_results(hand: Hand) -> dict[str, float]:
-    """Gain net de chaque joueur : encaissé + mises rendues - investi."""
+    """Net result of each player: collected + returned bets - invested."""
     invested_: dict[str, float] = {p: 0.0 for p in hand.players}
     for street in ("preflop", "flop", "turn", "river"):
         street_put: dict[str, float] = {}
@@ -538,9 +540,9 @@ def _net_results(hand: Hand) -> dict[str, float]:
         for p, v in street_put.items():
             invested_[p] += v
 
-    # Winamax n'écrit pas de ligne "Uncalled bet" : la mise non suivie est
-    # incluse dans "collected" (vérifié sur de vraies mains, avec et sans rake).
-    # On ne rembourse donc que ce qu'une ligne "Uncalled bet" annonce.
+    # Winamax writes no "Uncalled bet" line: the uncalled bet is included in
+    # "collected" (checked on real hands, with and without rake). So only
+    # what an "Uncalled bet" line announces is refunded.
     refund = hand.uncalled
     return {
         p: hand.collected.get(p, 0.0) + refund.get(p, 0.0) - invested_[p]

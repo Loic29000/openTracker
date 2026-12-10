@@ -24,8 +24,8 @@ def test_auto_backup_runs_once_per_interval(tmp_path):
     start_auto_backup(db_path, cfg, lambda out, err: done.append((out, err)), dest).join(10)
     assert done and done[0][1] is None and Database(done[0][0]).hand_count() == 3
     assert not auto_backup_due(cfg, dest)
-    assert start_auto_backup(db_path, cfg, dest=dest) is None  # déjà faite aujourd'hui
-    # une sauvegarde vieille de deux jours : à refaire
+    assert start_auto_backup(db_path, cfg, dest=dest) is None  # already done today
+    # a two-day-old backup: redo it
     old = list_backups(dest)[0]["path"]
     past = time.time() - 48 * 3600
     os.utime(old, (past, past))
@@ -38,5 +38,5 @@ def test_backup_keeps_only_the_latest(tmp_path):
     db_path, dest = make_db(tmp_path), tmp_path / "s"
     for _ in range(4):
         backup_file(db_path, dest, keep=2)
-        time.sleep(1.1)  # noms horodatés à la seconde
+        time.sleep(1.1)  # names timestamped to the second
     assert len(list_backups(dest)) == 2

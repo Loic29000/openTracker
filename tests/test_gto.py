@@ -28,10 +28,10 @@ def test_range_notation():
 def test_spots_are_valid_and_sensible():
     widths = {}
     for spot_id in SPOTS:
-        g = spot_grid(spot_id)  # lève une erreur si une range est mal écrite
+        g = spot_grid(spot_id)  # raises an error if a range is badly written
         assert g["cells"] and all(0 < sum(f.values()) <= 1.0001 for f in g["cells"].values())
         widths[spot_id] = sum(g["percent"].values())
-    # les ouvertures s'élargissent vers le bouton
+    # opens widen towards the button
     assert widths["rfi_utg"] < widths["rfi_hj"] < widths["rfi_co"] < widths["rfi_btn"]
     assert 12 < widths["rfi_utg"] < 20 and 40 < widths["rfi_btn"] < 52
     assert widths["bb_vs_btn"] > widths["bb_vs_utg"]
@@ -39,8 +39,8 @@ def test_spots_are_valid_and_sensible():
 
 
 @pytest.mark.parametrize("board, kind", [
-    ("Ah 7d 2c", "haut sec"), ("8h 7d 6c", "bas connecté"), ("Ks Kd 4c", "pairé"),
-    ("Js Ts 9d", "haut connecté"), ("Qh 8h 3h", "monotone"), ("As 2d 3h", "haut sec"), ("Qc 8d 3s", "moyen sec"),
+    ("Ah 7d 2c", "high dry"), ("8h 7d 6c", "low connected"), ("Ks Kd 4c", "paired"),
+    ("Js Ts 9d", "high connected"), ("Qh 8h 3h", "monotone"), ("As 2d 3h", "high dry"), ("Qc 8d 3s", "medium dry"),
 ])
 def test_board_texture(board, kind):
     assert board_texture(board.split())["kind"] == kind
@@ -50,7 +50,7 @@ def test_postflop_advice_and_mdf():
     a = postflop_advice("Ah 7d 2c".split())
     assert a["cbet"][0]["frequency"] > a["cbet"][1]["frequency"]  # plus souvent en position
     assert a["cbet"][0]["sizing"] == "25-33 %"
-    assert mdf(0.5) == pytest.approx(2 / 3) and {"bet": "33 % du pot", "mdf": 75} in a["defense"]
+    assert mdf(0.5) == pytest.approx(2 / 3) and {"bet": "33 % of the pot", "mdf": 75} in a["defense"]
     with pytest.raises(ValueError):
         postflop_advice(["Ah", "Kd"])
 
@@ -59,27 +59,27 @@ def test_compare_rfi():
     hero = {"72o": {"opp": 10, "rfi": 8}, "AA": {"opp": 5, "rfi": 5}, "A5s": {"opp": 6, "rfi": 0},
             "K2o": {"opp": 1, "rfi": 1}}
     r = compare_rfi("rfi_utg", hero)
-    assert [i["hand"] for i in r["too_loose"]] == ["72o"]  # K2o : échantillon trop petit
+    assert [i["hand"] for i in r["too_loose"]] == ["72o"]  # K2o: sample too small
     assert [i["hand"] for i in r["too_tight"]] == ["A5s"]
 
 
 @pytest.fixture
 def app(tmp_path):
     db = Database(tmp_path / "f.db")
-    db.add_hands(iter_hands((FIXTURES / "winamax_reelles.txt").read_text(encoding="utf-8")))
+    db.add_hands(iter_hands((FIXTURES / "winamax_real.txt").read_text(encoding="utf-8")))
     db.close()
     return AnalysisApp(tmp_path / "f.db", dict(DEFAULT_CONFIG))
 
 
 def test_gto_routes(app):
     _, spots = app.handle("GET", "/api/gto/spots", {}, None)
-    assert {s["group"] for s in spots["spots"]} == {"Ouvrir", "Défendre", "Face au 3-bet"}
+    assert {s["group"] for s in spots["spots"]} == {"Open", "Defend", "Facing a 3-bet"}
     _, g = app.handle("GET", "/api/gto/spot", {"id": "rfi_hj", "format": "5"}, None)
     assert g["hero"]["position"] == "UTG" and g["hero"]["format"] == 5
     _, g = app.handle("GET", "/api/gto/spot", {"id": "bb_vs_btn"}, None)
     assert "hero" not in g and g["percent"]["call"] > g["percent"]["3bet"]
     _, p = app.handle("GET", "/api/gto/postflop", {"board": "8h7d6c"}, None)
-    assert p["texture"]["kind"] == "bas connecté"
+    assert p["texture"]["kind"] == "low connected"
 
 
 def test_study_blocked_while_table_open(tmp_path):

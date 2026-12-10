@@ -29,16 +29,16 @@ def test_fixture_hands_are_clean(diag):
 
 def test_unknown_lines_and_inconsistencies_are_recorded(diag):
     text = fixture_text()
-    # une action dans un format inattendu -> ligne inconnue + gains faux
+    # an action in an unexpected format -> unknown line + wrong winnings
     text = text.replace("Bob bets 0.08€", "Bob leads 0.08€", 1)
     hands = list(iter_hands(text))
     for hand in hands:
         diag.check_hand(hand)
     assert hands[0].unknown_lines == ["Bob leads 0.08€"]
     assert diag.inconsistent == 1
-    report = (diag.dir / "lignes_inconnues.txt").read_text(encoding="utf-8")
+    report = (diag.dir / "unknown_lines.txt").read_text(encoding="utf-8")
     assert "Bob leads #" in report
-    assert "18334871-1001" in (diag.dir / "incoherences.txt").read_text(encoding="utf-8")
+    assert "18334871-1001" in (diag.dir / "inconsistent_hands.txt").read_text(encoding="utf-8")
 
 
 def test_parse_errors_and_report(diag, tmp_path):
@@ -46,12 +46,12 @@ def test_parse_errors_and_report(diag, tmp_path):
     hands = list(iter_hands(broken + "\n\n" + fixture_text(), on_error=diag.parse_error))
     assert len(hands) == 3
     assert diag.parse_errors == 1
-    assert "format bizarre" in (diag.dir / "mains_illisibles.txt").read_text(encoding="utf-8")
+    assert "format bizarre" in (diag.dir / "unreadable_hands.txt").read_text(encoding="utf-8")
 
     from opentracker.diagnostics import make_report
     out = make_report(tmp_path, {"test": True})
     names = zipfile.ZipFile(out).namelist()
-    assert "infos.json" in names and "diagnostic/mains_illisibles.txt" in names
+    assert "info.json" in names and "diagnostic/unreadable_hands.txt" in names
 
 
 def test_report_is_anonymized_by_default(tmp_path, monkeypatch):
@@ -74,7 +74,7 @@ def test_report_is_anonymized_by_default(tmp_path, monkeypatch):
     anon = contents(make_report(tmp_path))
     for secret in ("MonPseudo", "Le Gros Bob", "lolo_win", "Alice", "Charlie"):
         assert secret not in anon, secret
-    assert "Dealt to Hero [" in anon and "Joueur" in anon
+    assert "Dealt to Hero [" in anon and "Player" in anon
     assert "<utilisateur>" in anon
 
     (tmp_path / "brut").mkdir()

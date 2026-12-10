@@ -8,7 +8,7 @@ from opentracker.parser import iter_hands
 
 
 def load(db):
-    for name in ("cash_6max.txt", "winamax_reelles.txt"):
+    for name in ("cash_6max.txt", "winamax_real.txt"):
         db.add_hands(iter_hands((FIXTURES / name).read_text(encoding="utf-8")))
 
 
@@ -16,11 +16,11 @@ def test_position_totals():
     db = Database(":memory:")
     load(db)
     bob = db.position_totals("Bob")
-    assert set(bob) == {"CO", "HJ", "UTG"}  # mains 1, 2, 3 du fichier 6-max
+    assert set(bob) == {"CO", "HJ", "UTG"}  # hands 1, 2, 3 of the 6-max file
     assert bob["CO"]["did_rfi"] == 1 and bob["CO"]["did_steal"] == 1
     charlie = db.position_totals("Charlie")
-    assert charlie["CO"]["did_3bet"] == 1  # 3-bet de la main 2
-    # filtre : seulement les tables 5-max -> Bob n'y joue pas
+    assert charlie["CO"]["did_3bet"] == 1  # 3-bet in hand 2
+    # filter: 5-max tables only -> Bob doesn't play there
     assert db.position_totals("Bob", max_seats=5, seats_mode="same") == {}
 
 
@@ -42,6 +42,6 @@ def test_render_positions():
     db = Database(":memory:")
     load(db)
     html = render_positions(db.position_totals("Hero"), DEFAULT_CONFIG)
-    assert "Par position" in html and "BB" in html and html.index("UTG") < html.index("BB")
+    assert "By position" in html and "BB" in html and html.index("UTG") < html.index("BB")
     assert render_positions({}, DEFAULT_CONFIG) == ""
-    assert "Par position" in render_popup("Hero", {}, DEFAULT_CONFIG, by_pos=db.position_totals("Hero"))
+    assert "By position" in render_popup("Hero", {}, DEFAULT_CONFIG, by_pos=db.position_totals("Hero"))

@@ -1,9 +1,9 @@
-name: Version Windows
+name: Windows release
 
-# Construit openTracker pour Windows et publie une version téléchargeable :
+# Builds openTracker for Windows and publishes a downloadable release:
 #   git tag v1.0.0 && git push origin v1.0.0
-# Lancement manuel possible (onglet Actions) : l'archive est alors seulement
-# disponible comme artefact du workflow, sans publier de version.
+# Can also be run by hand (Actions tab): the archive is then only available
+# as a workflow artifact, and no release is published.
 
 on:
   push:
@@ -26,11 +26,12 @@ jobs:
           cache: pip
       - run: pip install -r requirements-dev.txt
       - run: python -m pytest -q
-      - name: Construction de openTracker.exe
+      - name: Build openTracker.exe
         shell: cmd
         run: |
           pyinstaller --noconfirm --onedir --windowed --name openTracker --icon opentracker\assets\opentracker.ico ^
             --add-data "opentracker\web\static;opentracker\web\static" --add-data "opentracker\assets;opentracker\assets" ^
+            --add-data "opentracker\locales;opentracker\locales" ^
             opentracker\__main__.py
       - name: Archive
         shell: pwsh
@@ -43,7 +44,7 @@ jobs:
         with:
           name: opentracker-windows
           path: ${{ env.ARCHIVE }}
-      - name: Publication de la version
+      - name: Publish the release
         if: github.ref_type == 'tag'
         shell: pwsh
         env:

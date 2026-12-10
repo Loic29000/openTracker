@@ -1,12 +1,12 @@
-"""Lecture des historiques de mains Winamax.
+"""Reading Winamax hand histories.
 
-Un fichier d'historique Winamax contient une suite de mains, chacune
-commençant par une ligne du type :
+A Winamax history file contains a series of hands, each starting with a line
+like:
 
     Winamax Poker - CashGame - HandId: #123-45-678 - Holdem no limit (0.01€/0.02€) - 2026/11/23 20:30:45 UTC
 
-Le lecteur est volontairement tolérant (symboles monétaires, virgules,
-noms avec espaces) pour encaisser les petites variations de format.
+The parser is deliberately lenient (currency symbols, commas, names with
+spaces) to cope with small format variations.
 """
 
 from __future__ import annotations
@@ -34,7 +34,7 @@ _ACTION_RE = re.compile(
     r"(?: (?P<amt>[^\s]+))?(?: to (?P<to>[^\s]+))?(?P<allin> and is all-in)?"
     r"(?P<oop> out of position)?\s*$"
 )
-# ESCAPE : argent ajouté au pot par Winamax avant la main
+# ESCAPE: money added to the pot by Winamax before the hand
 _ADDED_RE = re.compile(r"^Escape to Pot: total (?P<amt>\S+)\s*$")
 _COLLECT_RE = re.compile(r"^(?P<name>.+?) collected (?P<amt>[^\s]+) from")
 _SHOWS_RE = re.compile(r"^(?P<name>.+?) shows \[(?P<cards>[^\]]+)\]")
@@ -42,7 +42,7 @@ _UNCALLED_RE = re.compile(r"^Uncalled bet \((?P<amt>[^)]+)\) returned to (?P<nam
 _SUMMARY_WON_RE = re.compile(r"^Seat \d+: (?P<name>.+?)(?: \([^)]*\))? (?:showed \[[^\]]*\] and )?won (?P<amt>[^\s]+)")
 _CARDS_RE = re.compile(r"\[([^\]]+)\]")
 _POT_RE = re.compile(r"^Total pot (?P<pot>\S+)(?: \| (?:Rake (?P<rake>\S+)|No rake))?")
-# Sections dont les lignes non reconnues sont sans conséquence pour les stats
+# Sections whose unrecognised lines don't matter for the stats
 _IGNORED_SECTIONS = {"summary", "showdown"}
 
 STREETS = ("preflop", "flop", "turn", "river")
@@ -60,14 +60,14 @@ _STREET_NAMES = {
 
 
 def parse_amount(text: str | None) -> float:
-    """Convertit '1,234.50€', '€0.02', '0,02 €' ou '2€' en float."""
+    """Converts '1,234.50€', '€0.02', '0,02 €' or '2€' to a float."""
     if not text:
         return 0.0
     cleaned = re.sub(r"[^\d.,]", "", text)
     if not cleaned:
         return 0.0
     if "," in cleaned and "." in cleaned:
-        cleaned = cleaned.replace(",", "")  # séparateur de milliers
+        cleaned = cleaned.replace(",", "")  # thousands separator
     elif "," in cleaned:
         cleaned = cleaned.replace(",", ".")
     try:
@@ -83,8 +83,8 @@ class Action:
     # fold, check, call, bet, raise, post_sb, post_bb, post_ante,
     # post_other (blinde vivante hors position, straddle), post_dead (blinde morte)
     kind: str
-    amount: float = 0.0  # montant ajouté (call/bet) ou relance (raise "X to Y" -> X)
-    to: float = 0.0  # pour raise : total de la mise sur la street
+    amount: float = 0.0  # amount added (call/bet) or raise (raise "X to Y" -> X)
+    to: float = 0.0  # for raise: total bet on the street
     allin: bool = False
 
     @property
@@ -111,7 +111,7 @@ class Hand:
     collected: dict[str, float] = field(default_factory=dict)
     shown: dict[str, str] = field(default_factory=dict)
     uncalled: dict[str, float] = field(default_factory=dict)
-    # Chez Winamax, "Total pot" est net du rake et inclut les mises non suivies
+    # On Winamax, "Total pot" is net of rake and includes uncalled bets
     total_pot: float | None = None
     rake: float = 0.0
     added_money: float = 0.0  # "Escape to Pot" (ESCAPE)
@@ -121,7 +121,7 @@ class Hand:
 
     @property
     def is_cash(self) -> bool:
-        """Cash game classique ou ESCAPE (cash game « fast fold » de Winamax)."""
+        """Regular cash game or ESCAPE (Winamax's "fast fold" cash game)."""
         kind = self.kind.lower().replace(" ", "")
         return "cashgame" in kind or kind.startswith("escape")
 
@@ -131,12 +131,12 @@ class Hand:
 
     @property
     def players(self) -> list[str]:
-        """Joueurs ayant participé à la main, dans l'ordre des sièges."""
+        """Players who took part in the hand, in seat order."""
         acting = {a.player for a in self.actions}
-        return [name for _, (name, _) in sorted(self.seats.items()) if name in acting]
+        return [name for _seat, (name, _stack) in sorted(self.seats.items()) if name in acting]
 
     def seat_of(self, player: str) -> int | None:
-        for seat, (name, _) in self.seats.items():
+        for seat, (name, _stack) in self.seats.items():
             if name == player:
                 return seat
         return None
@@ -157,7 +157,7 @@ class ParseError(ValueError):
 
 
 def split_hands(text: str) -> list[str]:
-    """Découpe le contenu d'un fichier en blocs de texte, un par main."""
+    """Splits a file's content into text blocks, one per hand."""
     text = text.replace("\ufeff", "")
     starts = [m.start() for m in HEADER_RE.finditer(text)]
     chunks = []
@@ -172,8 +172,8 @@ def _resolve_name(raw_name: str, known: list[str]) -> str:
 
 
 def _closest(raw_name: str, known: list[str]) -> str:
-    # Les noms sont repris tels quels dans les actions ; on garde ce filet
-    # de sécurité pour les espaces en trop éventuels.
+    # Names appear unchanged in the actions; this safety net handles any
+    # extra spaces.
     stripped = raw_name.strip()
     for name in known:
         if name.strip() == stripped:
@@ -184,10 +184,10 @@ def _closest(raw_name: str, known: list[str]) -> str:
 def parse_hand(text: str) -> Hand:
     lines = [line.rstrip("\r") for line in text.strip().splitlines()]
     if not lines:
-        raise ParseError("main vide")
+        raise ParseError("empty hand")
     header = _HEADER_PARSE.match(lines[0].lstrip("﻿"))
     if not header:
-        raise ParseError(f"en-tête non reconnu : {lines[0][:80]!r}")
+        raise ParseError(f"unrecognised header: {lines[0][:80]!r}")
 
     hand = Hand(hand_id=header["id"], kind=header["kind"], game=header["game"], raw=text.strip())
     stakes = [parse_amount(s) for s in header["stakes"].split("/") if s.strip()]
@@ -287,7 +287,7 @@ def parse_hand(text: str) -> Hand:
     if not hand.collected and summary_won:
         hand.collected = summary_won
     if not hand.table:
-        raise ParseError(f"main {hand.hand_id} : ligne 'Table:' introuvable")
+        raise ParseError(f"hand {hand.hand_id}: 'Table:' line not found")
     return hand
 
 
@@ -309,9 +309,9 @@ def _make_action(street: str, m: re.Match, known: list[str]) -> Action:
         "posts dead blind": "post_other",
     }[verb]
     if m["oop"]:
-        # Blindes payées en arrivant à la table ("out of position"). Winamax
-        # compte les deux dans le total "raises X to Y" du joueur : on les
-        # cumule donc dans sa mise de la street, comme une blinde vivante.
+        # Blinds posted when joining the table ("out of position"). Winamax
+        # counts both in the player's "raises X to Y" total, so they are
+        # added to the player's street bet, like a live blind.
         kind = "post_other"
     if kind == "raise" and not to:
         to = amount
@@ -319,11 +319,11 @@ def _make_action(street: str, m: re.Match, known: list[str]) -> Action:
 
 
 def iter_hands(text: str, on_error: Callable[[str, Exception], None] | None = None) -> Iterator[Hand]:
-    """Parse toutes les mains d'un texte. Les mains illisibles sont ignorées
-    et signalées à `on_error(texte, erreur)`."""
+    """Parses every hand in a text. Unreadable hands are skipped and reported
+    to `on_error(text, error)`."""
     for chunk in split_hands(text):
         try:
             yield parse_hand(chunk)
-        except Exception as exc:  # une main corrompue ne doit rien bloquer
+        except Exception as exc:  # a corrupted hand must not block anything
             if on_error:
                 on_error(chunk, exc)

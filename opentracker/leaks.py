@@ -1,14 +1,15 @@
-"""Détection de fuites : compare les stats du héros à des fourchettes de
-référence de cash game 6-max et produit des alertes priorisées.
+"""Leak detection: compares the hero's stats with 6-max cash-game reference
+ranges and produces prioritised alerts.
 
-Analyse a posteriori de l'historique (hors jeu) : aucune recommandation
-n'est faite pendant une main.
+Analyses the history after the fact (away from play): no recommendation is
+made during a hand.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
 
+from opentracker.i18n import N_, _
 from opentracker.stats import STAT_BY_KEY, compute_all
 
 
@@ -17,12 +18,12 @@ class Reference:
     stat: str
     low: float
     high: float
-    weight: float  # importance de la stat dans le classement des alertes
-    position: str | None = None  # None = toutes positions
-    min_sample: int = 50  # opportunités minimales pour juger
+    weight: float  # weight of the stat when ranking alerts
+    position: str | None = None  # None = all positions
+    min_sample: int = 50  # minimum opportunities to judge
 
 
-# Fourchettes indicatives pour le cash game 6-max micro/basses limites.
+# Indicative ranges for 6-max cash games at micro/low stakes.
 REFERENCES: list[Reference] = [
     Reference("vpip", 21, 28, 2.0, min_sample=200),
     Reference("pfr", 17, 23, 2.0, min_sample=200),
@@ -49,11 +50,11 @@ REFERENCES: list[Reference] = [
 ]
 
 _NAMES = {
-    "vpip": "VPIP", "pfr": "PFR", "3bet": "3-bet", "f3bet": "fold au 3-bet", "4bet": "4-bet",
-    "limp": "open limp", "cc": "cold call", "steal": "tentative de vol", "fsteal": "fold face au vol",
-    "rfi": "ouverture (RFI)", "cbet": "c-bet flop", "fcbet": "fold face au c-bet flop",
-    "cbet_t": "c-bet turn", "af": "facteur d'agression", "wtsd": "WTSD (va à l'abattage)",
-    "wsd": "W$SD (gagne à l'abattage)", "wwsf": "WWSF (gagne après le flop)",
+    "vpip": "VPIP", "pfr": "PFR", "3bet": "3-bet", "f3bet": N_("fold to 3-bet"), "4bet": "4-bet",
+    "limp": "open limp", "cc": "cold call", "steal": N_("steal attempt"), "fsteal": N_("fold to steal"),
+    "rfi": N_("open raise (RFI)"), "cbet": N_("flop c-bet"), "fcbet": N_("fold to flop c-bet"),
+    "cbet_t": N_("turn c-bet"), "af": N_("aggression factor"), "wtsd": N_("WTSD (went to showdown)"),
+    "wsd": N_("W$SD (won at showdown)"), "wwsf": N_("WWSF (won when saw flop)"),
 }
 
 
@@ -66,25 +67,30 @@ class Leak:
 
     @property
     def direction(self) -> str:
-        return "trop élevé" if self.value > self.ref.high else "trop bas"
+        return N_("too high") if self.value > self.ref.high else N_("too low")
 
     @property
     def severity(self) -> str:
-        return "forte" if self.score >= 3 else "moyenne" if self.score >= 1.5 else "faible"
+        return N_("high") if self.score >= 3 else N_("medium") if self.score >= 1.5 else N_("low")
 
     @property
     def message(self) -> str:
-        name = _NAMES.get(self.ref.stat, self.ref.stat)
-        where = f" en {self.ref.position}" if self.ref.position else ""
+        name = _(_NAMES.get(self.ref.stat, self.ref.stat))
         fmt = (lambda v: f"{v:.2f}") if STAT_BY_KEY[self.ref.stat].kind == "ratio" else (lambda v: f"{v:.0f} %")
         rng = f"{fmt(self.ref.low)}–{fmt(self.ref.high)}".replace(" %–", "–")
-        return (f"{name[0].upper()}{name[1:]}{where} {self.direction} : {fmt(self.value)} "
-                f"contre {rng} ({self.sample} occasions)")
+        values = {"stat": f"{name[0].upper()}{name[1:]}", "position": self.ref.position, "value": fmt(self.value),
+                  "range": rng, "sample": self.sample}
+        if self.ref.position:
+            return (_("{stat} at {position} too high: {value} vs {range} ({sample} spots)", **values)
+                    if self.direction == "too high" else
+                    _("{stat} at {position} too low: {value} vs {range} ({sample} spots)", **values))
+        return (_("{stat} too high: {value} vs {range} ({sample} spots)", **values) if self.direction == "too high"
+                else _("{stat} too low: {value} vs {range} ({sample} spots)", **values))
 
 
 def find_leaks(totals: dict[str, float], by_position: dict[str, dict[str, float]] | None = None,
                references: list[Reference] | None = None) -> list[Leak]:
-    """Alertes triées de la plus importante à la moins importante."""
+    """Alerts sorted from the most to the least important."""
     by_position = by_position or {}
     leaks: list[Leak] = []
     for ref in references or REFERENCES:
@@ -99,7 +105,7 @@ def find_leaks(totals: dict[str, float], by_position: dict[str, dict[str, float]
             continue
         width = max(ref.high - ref.low, 1e-9)
         distance = (sv.value - ref.high) if sv.value > ref.high else (ref.low - sv.value)
-        # l'écart compte en largeurs de fourchette ; les gros échantillons pèsent un peu plus
+        # the gap counts in range widths; large samples weigh a little more
         confidence = min(1.0, sample / (4 * ref.min_sample)) * 0.5 + 0.5
         leaks.append(Leak(ref, sv.value, sample, ref.weight * distance / width * confidence))
     return sorted(leaks, key=lambda leak: leak.score, reverse=True)

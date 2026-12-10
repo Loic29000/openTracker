@@ -1,7 +1,7 @@
-"""Évaluation de mains de Hold'em et calcul d'équité.
+"""Hold'em hand evaluation and equity calculation.
 
-Utilisé uniquement pour l'analyse après coup (all-in EV, calculateur hors
-partie) : jamais pendant une main.
+Only used for analysis after the fact (all-in EV, the calculator away from
+the tables): never during a hand.
 """
 
 from __future__ import annotations
@@ -10,18 +10,21 @@ import random
 from itertools import combinations
 from math import comb
 
+from opentracker.i18n import N_, _
+
 RANKS = "23456789TJQKA"
 SUITS = "shdc"
 FULL_DECK = [r + s for r in RANKS for s in SUITS]
 _RANK_VALUE = {r: i + 2 for i, r in enumerate(RANKS)}
 
-# Catégories (plus grand = meilleur)
+# Categories (higher = better)
 HIGH, PAIR, TWO_PAIR, TRIPS, STRAIGHT, FLUSH, FULL, QUADS, STRAIGHT_FLUSH = range(9)
-CATEGORY_FR = ["hauteur", "paire", "double paire", "brelan", "quinte", "couleur", "full", "carré", "quinte flush"]
+CATEGORY_NAMES = [N_("high card"), N_("pair"), N_("two pair"), N_("three of a kind"), N_("straight"), N_("flush"),
+                  N_("full house"), N_("four of a kind"), N_("straight flush")]
 
 
 def parse_cards(text: str) -> list[str]:
-    """'Ah Kd', 'AhKd', 'ah,kd' -> ['Ah', 'Kd'] ; '10h' accepté. Erreur si invalide."""
+    """'Ah Kd', 'AhKd', 'ah,kd' -> ['Ah', 'Kd']; '10h' accepted. Error if invalid."""
     t = text.replace(",", " ").replace("10", "T").strip()
     if not t:
         return []
@@ -29,16 +32,16 @@ def parse_cards(text: str) -> list[str]:
     out = []
     for tok in tokens:
         if len(tok) != 2 or tok[0].upper() not in RANKS or tok[1].lower() not in SUITS:
-            raise ValueError(f"carte invalide : {tok!r}")
+            raise ValueError(_("invalid card: {card}", card=repr(tok)))
         out.append(tok[0].upper() + tok[1].lower())
     if len(set(out)) != len(out):
-        raise ValueError("carte en double")
+        raise ValueError(_("duplicate card"))
     return out
 
 
 def _straight_high(mask: int) -> int:
-    """Hauteur de la meilleure quinte dans un masque de rangs (bit r pour le rang r), 0 sinon."""
-    if mask & (1 << 14):  # l'as compte aussi pour 1 (quinte A-2-3-4-5)
+    """High card of the best straight in a rank mask (bit r for rank r), 0 if none."""
+    if mask & (1 << 14):  # the ace also counts as 1 (A-2-3-4-5 straight)
         mask |= 1 << 1
     for high in range(14, 4, -1):
         need = 0b11111 << (high - 4)
@@ -48,7 +51,7 @@ def _straight_high(mask: int) -> int:
 
 
 def evaluate(cards: list[str]) -> tuple:
-    """Valeur comparable de la meilleure main de 5 cartes parmi 5 à 7 cartes."""
+    """Comparable value of the best 5-card hand out of 5 to 7 cards."""
     ranks = [_RANK_VALUE[c[0]] for c in cards]
     suits = [c[1] for c in cards]
     counts: dict[int, int] = {}
@@ -97,27 +100,27 @@ def evaluate(cards: list[str]) -> tuple:
 
 
 def describe(cards: list[str]) -> str:
-    return CATEGORY_FR[evaluate(cards)[0]]
+    return _(CATEGORY_NAMES[evaluate(cards)[0]])
 
 
 def equity(hands: list[list[str] | None], board: list[str] | None = None, dead: list[str] | None = None,
            trials: int = 20000, exact_limit: int = 60000, seed: int | None = None) -> dict:
-    """Équité de chaque main. `None` dans `hands` = main aléatoire.
+    """Equity of each hand. `None` in `hands` = a random hand.
 
-    Énumération exacte si le nombre de boards à tirer est raisonnable et
-    qu'aucune main n'est aléatoire, sinon simulation de `trials` tirages.
+    Exact enumeration if the number of boards to deal is reasonable and no
+    hand is random, otherwise a simulation of `trials` deals.
     """
     board = list(board or [])
     if not 2 <= len(hands) <= 9:
-        raise ValueError("il faut de 2 à 9 joueurs")
+        raise ValueError(_("2 to 9 players are needed"))
     if len(board) > 5:
-        raise ValueError("le board a au plus 5 cartes")
+        raise ValueError(_("the board has at most 5 cards"))
     known = [c for h in hands if h for c in h] + board + list(dead or [])
     if len(set(known)) != len(known):
-        raise ValueError("une carte apparaît deux fois")
+        raise ValueError(_("a card appears twice"))
     for h in hands:
         if h is not None and len(h) != 2:
-            raise ValueError("chaque main doit avoir 2 cartes")
+            raise ValueError(_("each hand must have 2 cards"))
     deck = [c for c in FULL_DECK if c not in set(known)]
     missing = 5 - len(board)
     n = len(hands)
@@ -146,7 +149,7 @@ def equity(hands: list[list[str] | None], board: list[str] | None = None, dead: 
     else:
         rng = random.Random(seed)
         need = missing + 2 * len(randoms)
-        for _ in range(trials):
+        for _trial in range(trials):
             drawn = rng.sample(deck, need)
             full = [list(h) if h else None for h in hands]
             for k, i in enumerate(randoms):
@@ -161,35 +164,35 @@ def equity(hands: list[list[str] | None], board: list[str] | None = None, dead: 
     }
 
 
-_NAMES = {14: "as", 13: "rois", 12: "dames", 11: "valets", 10: "dix", 9: "neuf", 8: "huit", 7: "sept",
-          6: "six", 5: "cinq", 4: "quatre", 3: "trois", 2: "deux"}
-_HIGH = {14: "as", 13: "roi", 12: "dame", 11: "valet", 10: "dix", 9: "neuf", 8: "huit", 7: "sept",
-         6: "six", 5: "cinq", 4: "quatre", 3: "trois", 2: "deux"}
-
-
-def _de(rank: int) -> str:
-    name = _NAMES[rank]
-    return f"d'{name}" if name[0] in "aeiou" else f"de {name}"
+# Rank names: plural ("of aces" form for pairs, trips, quads) and singular ("ace high")
+_OF_RANKS = {14: N_("of aces"), 13: N_("of kings"), 12: N_("of queens"), 11: N_("of jacks"), 10: N_("of tens"),
+             9: N_("of nines"), 8: N_("of eights"), 7: N_("of sevens"), 6: N_("of sixes"), 5: N_("of fives"),
+             4: N_("of fours"), 3: N_("of threes"), 2: N_("of twos")}
+_RANKS = {14: N_("aces"), 13: N_("kings"), 12: N_("queens"), 11: N_("jacks"), 10: N_("tens"), 9: N_("nines"),
+          8: N_("eights"), 7: N_("sevens"), 6: N_("sixes"), 5: N_("fives"), 4: N_("fours"), 3: N_("threes"),
+          2: N_("twos")}
+_HIGH = {14: N_("ace"), 13: N_("king"), 12: N_("queen"), 11: N_("jack"), 10: N_("ten"), 9: N_("nine"),
+         8: N_("eight"), 7: N_("seven"), 6: N_("six"), 5: N_("five"), 4: N_("four"), 3: N_("three"), 2: N_("two")}
 
 
 def describe_full(cards: list[str]) -> str:
-    """'paire de dames', 'full aux rois par les neuf', 'couleur hauteur as'..."""
+    """'pair of queens', 'full house, kings over nines', 'flush, ace high'..."""
     v = evaluate(cards)
     cat = v[0]
     if cat == STRAIGHT_FLUSH:
-        return "quinte flush royale" if v[1] == 14 else f"quinte flush hauteur {_HIGH[v[1]]}"
+        return _("royal flush") if v[1] == 14 else _("straight flush, {rank} high", rank=_(_HIGH[v[1]]))
     if cat == QUADS:
-        return f"carré {_de(v[1])}"
+        return _("four of a kind, {ranks}", ranks=_(_RANKS[v[1]]), of_ranks=_(_OF_RANKS[v[1]]))
     if cat == FULL:
-        return f"full aux {_NAMES[v[1]]} par les {_NAMES[v[2]]}"
+        return _("full house, {ranks} over {ranks2}", ranks=_(_RANKS[v[1]]), ranks2=_(_RANKS[v[2]]))
     if cat == FLUSH:
-        return f"couleur hauteur {_HIGH[v[1]]}"
+        return _("flush, {rank} high", rank=_(_HIGH[v[1]]))
     if cat == STRAIGHT:
-        return f"quinte hauteur {_HIGH[v[1]]}"
+        return _("straight, {rank} high", rank=_(_HIGH[v[1]]))
     if cat == TRIPS:
-        return f"brelan {_de(v[1])}"
+        return _("three of a kind, {ranks}", ranks=_(_RANKS[v[1]]), of_ranks=_(_OF_RANKS[v[1]]))
     if cat == TWO_PAIR:
-        return f"double paire {_NAMES[v[1]]} et {_NAMES[v[2]]}"
+        return _("two pair, {ranks} and {ranks2}", ranks=_(_RANKS[v[1]]), ranks2=_(_RANKS[v[2]]))
     if cat == PAIR:
-        return f"paire {_de(v[1])}"
-    return f"hauteur {_HIGH[v[1]]}"
+        return _("pair {of_ranks}", ranks=_(_RANKS[v[1]]), of_ranks=_(_OF_RANKS[v[1]]))
+    return _("{rank} high", rank=_(_HIGH[v[1]]))

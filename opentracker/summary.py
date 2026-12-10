@@ -1,17 +1,18 @@
-"""Résumé lisible d'une main pour un joueur (mains montrées à l'abattage).
+"""Readable summary of a hand for one player (hands shown at showdown).
 
-Exemple : « 3-bet préflop, c-bet flop, check-call turn, check river ».
-Information historique uniquement : rien ici ne conseille d'action.
+Example: "3-bet preflop, c-bet flop, check-call turn, check river".
+Historical information only: nothing here advises an action.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
 
+from opentracker.i18n import N_, _
 from opentracker.parser import Hand
 from opentracker.stats import hand_counters
 
-_STREET_FR = {"preflop": "préflop", "flop": "flop", "turn": "turn", "river": "river"}
+_STREET_NAMES = {"preflop": N_("preflop"), "flop": N_("flop"), "turn": N_("turn"), "river": N_("river")}
 
 
 def _preflop_words(hand: Hand, player: str) -> list[str]:
@@ -37,7 +38,7 @@ def _preflop_words(hand: Hand, player: str) -> list[str]:
             elif a.kind in ("check", "fold"):
                 words.append(a.kind)
             if a.allin and words:
-                words[-1] += " (tapis)"
+                words[-1] += " " + _("(all-in)")
         if a.kind == "raise":
             raises += 1
         elif a.kind == "call" and raises == 0:
@@ -54,8 +55,8 @@ def _last_aggressor(hand: Hand, street: str) -> str | None:
 
 
 def _street_words(hand: Hand, player: str, street: str, cbettor: str | None) -> list[str]:
-    """`cbettor` : joueur qui peut faire un c-bet sur cette street (agresseur
-    préflop resté agresseur sur les streets précédentes)."""
+    """`cbettor`: the player who can c-bet on this street (the preflop
+    aggressor, still the aggressor on the previous streets)."""
     words: list[str] = []
     bet_made = False
     for a in hand.actions:
@@ -74,22 +75,22 @@ def _street_words(hand: Hand, player: str, street: str, cbettor: str | None) -> 
             elif a.kind in ("call", "check", "fold"):
                 word = a.kind
             if word:
-                words.append(word + (" (tapis)" if a.allin else ""))
+                words.append(word + (" " + _("(all-in)") if a.allin else ""))
         if a.kind in ("bet", "raise"):
             bet_made = True
     return words
 
 
 def action_line(hand: Hand, player: str) -> str:
-    """Ligne d'action résumée d'un joueur sur toute la main."""
+    """A player's summarised line over the whole hand."""
     parts: list[str] = []
     cbettor = None
     for street in ("preflop", "flop", "turn", "river"):
         words = _preflop_words(hand, player) if street == "preflop" else \
             _street_words(hand, player, street, cbettor)
         if words:
-            parts.append(f"{'-'.join(words)} {_STREET_FR[street]}")
-        # le c-bet reste possible tant que l'agresseur préflop mène l'action
+            parts.append(f"{'-'.join(words)} {_(_STREET_NAMES[street])}")
+        # a c-bet stays possible while the preflop aggressor leads the action
         last = _last_aggressor(hand, street)
         cbettor = last if street == "preflop" else (cbettor if last == cbettor else None)
     return ", ".join(parts)
@@ -109,7 +110,7 @@ class ShownHand:
 
 
 def shown_hands(hand: Hand) -> list[ShownHand]:
-    """Une entrée par joueur ayant montré ses cartes dans la main."""
+    """One entry per player who showed their cards in the hand."""
     if not hand.shown:
         return []
     counters = hand_counters(hand)

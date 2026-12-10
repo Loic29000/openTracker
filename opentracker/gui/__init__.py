@@ -1,1 +1,1 @@
-"""Fenêtres Windows de openTracker (application d'analyse)."""
+"""openTracker windows (analysis app)."""

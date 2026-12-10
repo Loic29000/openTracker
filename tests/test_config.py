@@ -9,8 +9,8 @@ def test_old_config_gets_new_color_rules(tmp_path):
     old = {"colors": {"vpip": [[50, "#000000"]]}, "show_hero": True}
     path.write_text(json.dumps(old), encoding="utf-8")
     cfg = load_config(path)
-    assert cfg["colors"]["vpip"] == [[50, "#000000"]]  # réglage perso conservé
-    assert cfg["colors"]["cbet"] == DEFAULT_CONFIG["colors"]["cbet"]  # nouvelle règle ajoutée
+    assert cfg["colors"]["vpip"] == [[50, "#000000"]]  # custom setting kept
+    assert cfg["colors"]["cbet"] == DEFAULT_CONFIG["colors"]["cbet"]  # new rule added
     assert cfg["show_hero"] is True and cfg["include_play_money"] is False
 
 
@@ -25,13 +25,13 @@ def test_color_for_thresholds():
     from opentracker.hud.overlay import color_for
     cfg = copy.deepcopy(DEFAULT_CONFIG)
     stats = compute_all({"hands": 20, "vpip": 10, "pfr": 4})
-    assert color_for("vpip", stats["vpip"], 20, cfg) == "#ff6b6b"  # 50 % : très large
+    assert color_for("vpip", stats["vpip"], 20, cfg) == "#ff6b6b"  # 50 %: very loose
     assert color_for("pfr", stats["pfr"], 20, cfg) == "#ffd84a"  # 20 % : seuil exclu -> jaune
-    assert color_for("vpip", stats["vpip"], 5, cfg) == "#e8e8e8"  # trop peu de mains : neutre
+    assert color_for("vpip", stats["vpip"], 5, cfg) == "#e8e8e8"  # too few hands: neutral
 
 
 def test_legacy_fleur_data_is_migrated(tmp_path, monkeypatch):
-    """Les données de l'ancienne version (dossier Fleur) sont reprises."""
+    """Data from the old version (Fleur folder) is picked up."""
     monkeypatch.setenv("APPDATA", str(tmp_path))
     old = tmp_path / "Fleur"
     (old / "diagnostic").mkdir(parents=True)
@@ -56,5 +56,5 @@ def test_legacy_backups_are_migrated(tmp_path, monkeypatch):
     (old / "fleur_20261201_100000.db").write_text("x")
     from opentracker.backup import backup_dir, list_backups
     dest = backup_dir()
-    assert dest == tmp_path / "Documents" / "openTracker" / "sauvegardes"
+    assert dest == tmp_path / "Documents" / "openTracker" / "backups"
     assert [b["name"] for b in list_backups(dest)] == ["opentracker_20261201_100000.db"]

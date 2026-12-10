@@ -1,9 +1,9 @@
-"""Surveillance du dossier d'historiques Winamax.
+"""Watching the Winamax hand history folder.
 
-On interroge le dossier à intervalle régulier (plus fiable que les
-notifications système pour des fichiers ajoutés en continu) et on ne lit
-que les octets nouveaux de chaque fichier. La position de lecture est
-mémorisée en base : un redémarrage reprend là où on s'était arrêté.
+The folder is polled at regular intervals (more reliable than system
+notifications for files that keep growing) and only the new bytes of each
+file are read. The read position is stored in the database: a restart picks
+up where it left off.
 """
 
 from __future__ import annotations
@@ -20,8 +20,8 @@ from opentracker.parser import Hand, iter_hands
 if TYPE_CHECKING:
     from opentracker.diagnostics import Diagnostics
 
-# Délai après la dernière écriture à partir duquel la dernière main d'un
-# fichier est considérée comme complète même sans ligne vide finale.
+# Delay after the last write after which a file's last hand is considered
+# complete even without a final blank line.
 SETTLE_SECONDS = 2.0
 
 
@@ -34,7 +34,7 @@ def find_history_dirs() -> list[Path]:
     if userprofile:
         roots.append(Path(userprofile) / "Documents")
     # Anciennes versions : Documents\Winamax Poker\accounts ; client actuel :
-    # %APPDATA%\winamax\documents\accounts (sans sous-dossier "Winamax Poker").
+    # %APPDATA%\winamax\documents\accounts (no "Winamax Poker" subfolder).
     account_roots = [root / "Winamax Poker" / "accounts" for root in roots]
     appdata = os.environ.get("APPDATA")
     if appdata:
@@ -60,12 +60,12 @@ class HistoryWatcher:
         self.db = db
         self.directories = [Path(d) for d in directories]
         self.diagnostics = diagnostics
-        # Les mains de tournoi sont en jetons : par défaut on ne les mélange
-        # pas aux stats de cash game.
+        # Tournament hands are in chips: by default they are kept out of the
+        # cash-game stats.
         self.include_tournaments = include_tournaments
-        # Idem pour les jetons fictifs (play money)
+        # Same for play money
         self.include_play_money = include_play_money
-        self._done_sizes: dict[str, int] = {}  # taille déjà entièrement lue, par fichier
+        self._done_sizes: dict[str, int] = {}  # size already fully read, per file
 
     def files(self) -> list[Path]:
         out = []
@@ -75,7 +75,7 @@ class HistoryWatcher:
         return sorted(out)
 
     def poll(self) -> list[Hand]:
-        """Lit les nouvelles mains de tous les fichiers ; renvoie celles insérées."""
+        """Reads the new hands of every file; returns the inserted ones."""
         new_hands: list[Hand] = []
         for path in self.files():
             new_hands.extend(self.read_file(path))
@@ -88,9 +88,9 @@ class HistoryWatcher:
         except OSError:
             return []
         if self._done_sizes.get(key) == stat.st_size:
-            return []  # rien de neuf : évite une requête par fichier à chaque tour
+            return []  # nothing new: avoids one query per file on every pass
         offset = self.db.file_offset(key)
-        if stat.st_size < offset:  # fichier réécrit / tronqué
+        if stat.st_size < offset:  # file rewritten / truncated
             offset = 0
         if stat.st_size == offset:
             return []
@@ -126,7 +126,7 @@ _HEADER_BYTES = re.compile(rb"^(?:\xef\xbb\xbf)?Winamax Poker - .*HandId: #", re
 
 
 def complete_prefix_length(data: bytes, settled: bool) -> int:
-    """Nombre d'octets de `data` contenant uniquement des mains complètes."""
+    """Number of bytes of `data` that hold only complete hands."""
     starts = [m.start() for m in _HEADER_BYTES.finditer(data)]
     if not starts:
         return 0

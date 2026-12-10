@@ -10,7 +10,7 @@ from opentracker.watcher import HistoryWatcher, complete_prefix_length
 def test_incremental_reads(tmp_path):
     full = (FIXTURES / "cash_6max.txt").read_bytes()
     third = full.rindex(b"Winamax Poker")
-    cut = full.index(b"*** FLOP ***", third)  # la 3e main est en cours d'écriture
+    cut = full.index(b"*** FLOP ***", third)  # the 3rd hand is still being written
     hist = tmp_path / "history"
     hist.mkdir()
     f = hist / "20261120_Nice 05_real_holdem_no-limit.txt"

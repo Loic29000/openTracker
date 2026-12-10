@@ -1,34 +1,38 @@
-"""Routes de l'API de l'application d'analyse."""
+"""API routes of the analysis app."""
 
 from __future__ import annotations
 
 from http import HTTPStatus
 
 from opentracker import analysis
+from opentracker.i18n import _
 from opentracker.parser import parse_hand
 from opentracker.replay import anonymize, replay
 from opentracker.web.server import AnalysisApp, ApiError
 
 
 def _counter_help() -> dict[str, str]:
-    """Aide de chaque compteur, tirée des stats intégrées qui l'utilisent."""
+    """Help for each counter, taken from the built-in stats that use it (in the current language)."""
     from opentracker.stats import STAT_DEFS
-    out: dict[str, str] = {"hands": "nombre de mains", "net": "gains en €", "net_bb": "gains en big blinds",
-                           "n_bets": "mises postflop", "n_overbets": "mises postflop de plus d'un pot"}
+    out: dict[str, str] = {"hands": _("number of hands"), "net": _("winnings in €"),
+                           "net_bb": _("winnings in big blinds"), "n_bets": _("postflop bets"),
+                           "n_overbets": _("postflop bets bigger than the pot")}
     for sd in STAT_DEFS:
-        out.setdefault(sd.num, f"réalisé — {sd.label} : {sd.description}")
+        out.setdefault(sd.num, _("made — {stat}: {description}", stat=_(sd.label), description=_(sd.description)))
         if sd.den and "+" not in sd.den:
-            out.setdefault(sd.den, f"occasions — {sd.label} : {sd.description}")
+            out.setdefault(sd.den, _("opportunities — {stat}: {description}", stat=_(sd.label),
+                                     description=_(sd.description)))
     return out
 
 
-_COUNTER_HELP = _counter_help()
+def _stat_info(s) -> dict:
+    return {"key": s.key, "label": _(s.label), "description": _(s.description), "kind": s.kind}
 
 
 def _hero(app: AnalysisApp, query: dict) -> str:
     hero = query.get("hero") or analysis.main_hero(app.db())
     if not hero:
-        raise ApiError(HTTPStatus.NOT_FOUND, "aucune main du héros en base")
+        raise ApiError(HTTPStatus.NOT_FOUND, _("no hand of the hero in the database"))
     return hero
 
 
@@ -36,7 +40,7 @@ def _float(query: dict, key: str) -> float:
     try:
         return float(query.get(key) or 0)
     except ValueError:
-        raise ApiError(HTTPStatus.BAD_REQUEST, f"{key} invalide")
+        raise ApiError(HTTPStatus.BAD_REQUEST, _("invalid {name}", name=key))
 
 
 def _downsample(values: list[float], n: int = 1200) -> list[float]:
@@ -47,7 +51,7 @@ def _downsample(values: list[float], n: int = 1200) -> list[float]:
 
 
 def _dashboard(app: AnalysisApp, hero: str) -> dict:
-    """Toutes les stats du héros : chiffres clés, courbes, regroupements, fuites."""
+    """All the hero's stats: key figures, curves, groupings, leaks."""
     from opentracker.dashboard import POSITION_ORDER, Group, _fmt_stake, cumulative, hero_hands, sessions
     from opentracker.hud.overlay import color_for
     from opentracker.leaks import find_leaks
@@ -69,7 +73,7 @@ def _dashboard(app: AnalysisApp, hero: str) -> dict:
     stat_rows = []
     for sd in STAT_DEFS:
         sv = stats[sd.key]
-        stat_rows.append({"key": sd.key, "label": sd.label, "description": sd.description,
+        stat_rows.append({"key": sd.key, "label": _(sd.label), "description": _(sd.description),
                           "value": sv.format(sd.kind), "num": round(sv.num, 2), "den": round(sv.den, 2),
                           "kind": sd.kind, "color": color_for(sd.key, sv, totals.get("hands", 0), app.cfg)})
 
@@ -97,19 +101,19 @@ def _dashboard(app: AnalysisApp, hero: str) -> dict:
 
 
 SETTINGS_KEYS = ("hud_lines", "popup_stats", "colors", "font_size", "opacity", "hud_theme", "ui_theme",
-                 "show_hero", "show_profile", "min_hands_for_colors", "profile_min_hands", "shown_hands_count")
+                 "language", "show_hero", "show_profile", "min_hands_for_colors", "profile_min_hands", "shown_hands_count")
 
 
 def validate_settings(body: dict) -> dict:
-    """Vérifie les réglages envoyés par la page avant de les écrire dans la config."""
+    """Check the settings sent by the page before writing them to the configuration."""
     from opentracker.stats import STAT_BY_KEY
     out = {}
     for key, value in body.items():
         if key not in SETTINGS_KEYS:
-            raise ValueError(f"réglage inconnu : {key}")
+            raise ValueError(_("unknown setting: {key}", key=key))
         if key == "hud_lines":
             if not isinstance(value, list) or not 1 <= len(value) <= 6:
-                raise ValueError("de 1 à 6 lignes de panneau")
+                raise ValueError(_("1 to 6 panel lines"))
             lines = [[k for k in line if k in STAT_BY_KEY][:8] for line in value if isinstance(line, list)]
             value = [line for line in lines if line] or [["vpip", "pfr", "hands"]]
         elif key == "popup_stats":
@@ -135,11 +139,16 @@ def validate_settings(body: dict) -> dict:
         elif key == "opacity":
             value = max(0.3, min(1.0, float(value)))
         elif key in ("hud_theme", "ui_theme"):
-            if value not in ("sombre", "clair"):
-                raise ValueError("thème : sombre ou clair")
+            value = {"sombre": "dark", "clair": "light"}.get(value, value)
+            if value not in ("dark", "light"):
+                raise ValueError(_("theme: dark or light"))
+        elif key == "language":
+            from opentracker.i18n import available_languages
+            if value != "auto" and value not in available_languages():
+                raise ValueError(_("unknown language: {code}", code=value))
         elif key in ("show_hero", "show_profile"):
             value = bool(value)
-        else:  # nombres entiers
+        else:  # whole numbers
             value = max(0, min(10000, int(value)))
         out[key] = value
     return out
@@ -148,8 +157,8 @@ def validate_settings(body: dict) -> dict:
 def _study_allowed(app: AnalysisApp) -> None:
     if app.table_open():
         raise ApiError(HTTPStatus.LOCKED,
-                       "Une table Winamax est ouverte : le matériel d'étude (GTO, équité) est désactivé "
-                       "pendant le jeu, conformément aux règles Winamax. Ferme tes tables pour réviser.")
+                       _("A Winamax table is open: study material (GTO, equity) is disabled while you play, "
+                         "as required by Winamax rules. Close your tables to study."))
 
 
 def install(app: AnalysisApp) -> None:
@@ -168,8 +177,14 @@ def install(app: AnalysisApp) -> None:
                 "SELECT 1 FROM player_hands WHERE player = ? AND position = ? LIMIT 1", (hero, p)).fetchone()],
             "table_open": bool(app.table_open()),
             "last_hand": db.conn.execute("SELECT MAX(played_at) FROM hands").fetchone()[0],
-            "ui_theme": app.cfg.get("ui_theme", "sombre"),
+            "ui_theme": app.cfg.get("ui_theme", "dark"),
         }
+
+    @app.route("GET /api/i18n")
+    def i18n(app, _id, query, _body):
+        from opentracker.i18n import available_languages, catalog, current_language
+        return "json", {"language": current_language(), "setting": app.cfg.get("language", "auto"),
+                        "languages": available_languages(), "catalog": catalog()}
 
     @app.route("GET /api/dashboard")
     def dashboard(app, _id, query, _body):
@@ -181,7 +196,7 @@ def install(app: AnalysisApp) -> None:
         gto = query.get("gto", "")
         if gto:
             _study_allowed(app)
-        include_gto = not app.table_open()  # pas de verdict GTO pendant le jeu
+        include_gto = not app.table_open()  # no GTO verdict during play
         hero = _hero(app, query)
         _ensure_table(app.db())
         if gto:
@@ -197,7 +212,7 @@ def install(app: AnalysisApp) -> None:
     def hand(app, hand_id, query, _body):
         raw = app.db().raw_hand(hand_id)
         if not raw:
-            raise ApiError(HTTPStatus.NOT_FOUND, "main introuvable")
+            raise ApiError(HTTPStatus.NOT_FOUND, _("hand not found"))
         return "json", replay(parse_hand(raw))
 
     @app.route("GET /api/mark/*")
@@ -208,7 +223,7 @@ def install(app: AnalysisApp) -> None:
     def save_mark(app, _id, query, body):
         body = body or {}
         if not body.get("hand_id") or not app.db().has_hand(body["hand_id"]):
-            raise ApiError(HTTPStatus.NOT_FOUND, "main introuvable")
+            raise ApiError(HTTPStatus.NOT_FOUND, _("hand not found"))
         return "json", app.db().save_mark(body["hand_id"], list(body.get("tags") or []), body.get("comment", ""))
 
     @app.route("GET /api/mark_tags")
@@ -223,24 +238,23 @@ def install(app: AnalysisApp) -> None:
         from opentracker.stats import STAT_DEFS
         hero = _hero(app, query)
         return "json", {"goals": goals_report(app.db(), hero), "suggestions": suggest_goals(app.db(), hero),
-                        "stats": [{"key": s.key, "label": s.label, "description": s.description}
-                                  for s in STAT_DEFS if s.kind in ("pct", "ratio", "bb100")]}
+                        "stats": [_stat_info(s) for s in STAT_DEFS if s.kind in ("pct", "ratio", "bb100")]}
 
     @app.route("POST /api/goals/add")
     def goal_add(app, _id, query, body):
         from opentracker.stats import STAT_BY_KEY
         body = body or {}
         if body.get("stat") not in STAT_BY_KEY:
-            raise ApiError(HTTPStatus.BAD_REQUEST, "stat inconnue")
+            raise ApiError(HTTPStatus.BAD_REQUEST, _("unknown stat"))
 
         def num(key):
             v = body.get(key)
             return None if v in (None, "") else float(v)
         low, high = num("low"), num("high")
         if low is None and high is None:
-            raise ApiError(HTTPStatus.BAD_REQUEST, "indique un minimum et/ou un maximum")
+            raise ApiError(HTTPStatus.BAD_REQUEST, _("enter a minimum and/or a maximum"))
         if low is not None and high is not None and low > high:
-            raise ApiError(HTTPStatus.BAD_REQUEST, "le minimum dépasse le maximum")
+            raise ApiError(HTTPStatus.BAD_REQUEST, _("the minimum is above the maximum"))
         return "json", {"id": app.db().add_goal(body["stat"], low, high, body.get("position") or "")}
 
     @app.route("POST /api/goals/delete")
@@ -268,7 +282,7 @@ def install(app: AnalysisApp) -> None:
         db = app.db()
         totals = db.totals([name])[name]
         if not totals.get("hands"):
-            raise ApiError(HTTPStatus.NOT_FOUND, "joueur inconnu")
+            raise ApiError(HTTPStatus.NOT_FOUND, _("unknown player"))
         note = db.note(name)
         html = render_popup(name, totals, app.cfg, note, db.last_shown(name, 10), db.position_totals(name))
         return "json", {"player": name, "popup": html, "note": note.note, "tag": note.tag, "label": note.label,
@@ -281,7 +295,7 @@ def install(app: AnalysisApp) -> None:
         body = body or {}
         name = body.get("player")
         if not name:
-            raise ApiError(HTTPStatus.BAD_REQUEST, "joueur manquant")
+            raise ApiError(HTTPStatus.BAD_REQUEST, _("missing player"))
         note = app.db().note(name)
         if "tag" in body:
             apply_tag(note, body.get("tag") or None, app.cfg)
@@ -296,8 +310,7 @@ def install(app: AnalysisApp) -> None:
         from opentracker.stats import STAT_DEFS
         cfg = load_config()
         return "json", {"settings": {k: cfg.get(k) for k in SETTINGS_KEYS},
-                        "stats": [{"key": s.key, "label": s.label, "description": s.description, "kind": s.kind}
-                                  for s in STAT_DEFS]}
+                        "stats": [_stat_info(s) for s in STAT_DEFS]}
 
     @app.route("POST /api/settings")
     def post_settings(app, _id, query, body):
@@ -310,13 +323,16 @@ def install(app: AnalysisApp) -> None:
         cfg.update(changes)
         save_config(cfg)
         app.cfg.update(changes)
+        if "language" in changes:
+            from opentracker.i18n import set_language
+            set_language(changes["language"])
         return "json", {"saved": sorted(changes)}
 
     @app.route("GET /api/gto/spots")
     def gto_spots(app, _id, query, _body):
         from opentracker.gto import SPOTS
         _study_allowed(app)
-        return "json", {"spots": [{"id": k, "title": v["title"], "group": v["group"], "position": v["position"]}
+        return "json", {"spots": [{"id": k, "title": _(v["title"]), "group": _(v["group"]), "position": v["position"]}
                                   for k, v in SPOTS.items()]}
 
     @app.route("GET /api/gto/spot")
@@ -325,11 +341,11 @@ def install(app: AnalysisApp) -> None:
         _study_allowed(app)
         spot_id = query.get("id", "")
         if spot_id not in SPOTS:
-            raise ApiError(HTTPStatus.NOT_FOUND, "situation inconnue")
+            raise ApiError(HTTPStatus.NOT_FOUND, _("unknown spot"))
         out = spot_grid(spot_id)
         if spot_id.startswith("rfi_"):
             fmt = int(query.get("format") or 6)
-            # en 5-max, la première position (UTG) correspond au HJ du 6-max
+            # in 5-max, the first position (UTG) matches the 6-max HJ
             hero_pos = {6: out["position"], 5: {"HJ": "UTG", "UTG": None}.get(out["position"], out["position"])}[
                 5 if fmt == 5 else 6]
             hero = analysis.main_hero(app.db())
@@ -349,7 +365,7 @@ def install(app: AnalysisApp) -> None:
         _study_allowed(app)
         raw = app.db().raw_hand(hand_id)
         if not raw:
-            raise ApiError(HTTPStatus.NOT_FOUND, "main introuvable")
+            raise ApiError(HTTPStatus.NOT_FOUND, _("hand not found"))
         return "json", review_hand(parse_hand(raw), _hero(app, query))
 
     @app.route("GET /api/gto/review_summary")
@@ -380,7 +396,7 @@ def install(app: AnalysisApp) -> None:
     def hand_text(app, hand_id, query, _body):
         raw = app.db().raw_hand(hand_id)
         if not raw:
-            raise ApiError(HTTPStatus.NOT_FOUND, "main introuvable")
+            raise ApiError(HTTPStatus.NOT_FOUND, _("hand not found"))
         return "text", (anonymize(parse_hand(raw)) if query.get("anon") else raw) + "\n"
 
     @app.route("POST /api/backup")
@@ -420,7 +436,8 @@ def install(app: AnalysisApp) -> None:
             sd = STAT_BY_KEY.get(spec.get("key"))
             value = compute_stat(totals, sd).format(sd.kind) if sd else "invalide"
             out.append({**spec, "hero_value": value})
-        return "json", {"stats": out, "counters": [{"key": k, "description": _COUNTER_HELP.get(k, "")}
+        help_ = _counter_help()
+        return "json", {"stats": out, "counters": [{"key": k, "description": help_.get(k, "")}
                                                     for k in ALL_COUNTERS]}
 
     @app.route("POST /api/custom_stats/test")
@@ -468,13 +485,13 @@ def install(app: AnalysisApp) -> None:
 
     @app.route("POST /api/equity")
     def equity_calc(app, _id, query, body):
-        """Calculateur d'équité : refusé tant qu'une table Winamax est ouverte
-        (pas d'aide à la décision pendant une partie, règles Winamax)."""
+        """Equity calculator: refused while a Winamax table is open
+        (no decision help during a game, Winamax rules)."""
         from opentracker.equity import equity, parse_cards
         if app.table_open():
             raise ApiError(HTTPStatus.LOCKED,
-                           "Une table Winamax est ouverte : le calculateur est désactivé pendant le jeu. "
-                           "Ferme tes tables puis réessaie.")
+                           _("A Winamax table is open: the calculator is disabled while you play. "
+                             "Close your tables and try again."))
         body = body or {}
         try:
             hands = [parse_cards(h) or None for h in body.get("hands", [])]

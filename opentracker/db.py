@@ -1,4 +1,4 @@
-"""Stockage SQLite des mains et des compteurs de stats."""
+"""SQLite storage of hands and stat counters."""
 
 from __future__ import annotations
 
@@ -8,11 +8,12 @@ from datetime import datetime
 from pathlib import Path
 from typing import Iterable
 
+from opentracker.i18n import _
 from opentracker.parser import Hand
 from opentracker.stats import ALL_COUNTERS, FLOAT_COUNTERS, hand_counters, positions
 from opentracker.summary import ShownHand, shown_hands
 
-# Version du schéma : on complète les données des anciennes bases à l'ouverture
+# Schema version: data of older databases is completed when they are opened
 SCHEMA_VERSION = 5
 
 _SCHEMA = f"""
@@ -87,8 +88,8 @@ CREATE TABLE IF NOT EXISTS files (
 @dataclass
 class PlayerNote:
     player: str
-    tag: str | None = None  # clé d'étiquette (fish, reg, ...) ou "perso"
-    label: str | None = None  # texte affiché de l'étiquette
+    tag: str | None = None  # tag key (fish, reg, ...) or "perso" (custom)
+    label: str | None = None  # displayed tag text
     color: str | None = None
     note: str = ""
 
@@ -97,17 +98,17 @@ class PlayerNote:
         return not self.tag and not self.note.strip()
 
 
-# Colonnes ajoutées à `hands` au fil des versions (nom, type)
+# Columns added to `hands` over the versions (name, type)
 _HAND_EXTRA = [("pot", "REAL"), ("rake", "REAL"), ("hero_cards", "TEXT")]
 
 
 class Database:
     def __init__(self, path: str | Path, on_progress=None):
         self.path = str(path)
-        self.on_progress = on_progress  # rappel(texte) pendant une migration longue
+        self.on_progress = on_progress  # callback(text) during a long migration
         if self.path != ":memory:":
             Path(self.path).parent.mkdir(parents=True, exist_ok=True)
-        # timeout : attend si l'autre programme (HUD ou analyse) écrit au même moment
+        # timeout: waits if the other program (HUD or analysis) is writing at the same time
         self.conn = sqlite3.connect(self.path, check_same_thread=False, timeout=30)
         self.conn.execute("PRAGMA journal_mode=WAL")
         self.conn.executescript(_SCHEMA)
@@ -117,7 +118,7 @@ class Database:
         self._migrate()
 
     def _ensure_columns(self) -> None:
-        """Ajoute les colonnes apparues depuis la création de la base."""
+        """Adds the columns introduced since the database was created."""
         ph = {r[1] for r in self.conn.execute("PRAGMA table_info(player_hands)")}
         if "position" not in ph:
             self.conn.execute("ALTER TABLE player_hands ADD COLUMN position TEXT")
@@ -139,10 +140,13 @@ class Database:
         if version != SCHEMA_VERSION:
             with self.conn:
                 self.conn.execute("INSERT OR REPLACE INTO meta VALUES('schema_version', ?)", (str(SCHEMA_VERSION),))
+        # Tag key of older (French) versions
+        with self.conn:
+            self.conn.execute("UPDATE player_notes SET tag='maniac' WHERE tag='maniaque'")
 
     def rebuild_derived(self) -> int:
-        """Recalcule tout ce qui dérive du texte des mains (compteurs, positions,
-        mains montrées, pot...). Utilisé quand une nouvelle version ajoute des stats."""
+        """Recomputes everything derived from the hand text (counters, positions,
+        shown hands, pot...). Used when a new version adds stats."""
         from opentracker.parser import parse_hand
         total = self.hand_count()
         done = 0
@@ -152,12 +156,12 @@ class Database:
             for (raw,) in rows:
                 try:
                     hand = parse_hand(raw)
-                except Exception:  # une main bizarre ne bloque pas la migration
+                except Exception:  # an odd hand doesn't block the migration
                     continue
                 self._write_derived(hand)
                 done += 1
                 if self.on_progress and done % 5000 == 0:
-                    self.on_progress(f"mise à jour de la base : {done}/{total} mains")
+                    self.on_progress(_("updating the database: {done}/{total} hands", done=done, total=total))
         return done
 
     def _write_derived(self, hand: Hand) -> None:
@@ -186,13 +190,13 @@ class Database:
         self.conn.close()
 
     def checkpoint(self) -> None:
-        """Reporte le journal WAL dans la base et le vide (appel périodique)."""
+        """Checkpoints the WAL journal into the database and empties it (called periodically)."""
         try:
             self.conn.execute("PRAGMA wal_checkpoint(TRUNCATE)")
         except sqlite3.Error:
-            pass  # base occupée par l'autre programme : on réessaiera
+            pass  # database busy in the other program: we'll try again
 
-    # -- mains ---------------------------------------------------------------
+    # -- hands ---------------------------------------------------------------
     def has_hand(self, hand_id: str) -> bool:
         return self.conn.execute("SELECT 1 FROM hands WHERE hand_id=?", (hand_id,)).fetchone() is not None
 
@@ -201,7 +205,7 @@ class Database:
         return row[0] if row else None
 
     def add_hands(self, hands: Iterable[Hand]) -> list[Hand]:
-        """Ajoute les mains nouvelles et renvoie celles réellement insérées."""
+        """Adds the new hands and returns the ones actually inserted."""
         inserted = []
         with self.conn:
             for hand in hands:
@@ -233,12 +237,12 @@ class Database:
     # -- stats ---------------------------------------------------------------
     def totals(self, players: Iterable[str], max_seats: int | None = None, bb: float | None = None,
                seats_mode: str = "all", stakes_mode: str = "all") -> dict[str, dict[str, float]]:
-        """Sommes des compteurs par joueur.
+        """Counter sums per player.
 
-        Filtres (contexte = table en cours) :
-        - seats_mode "all" : tous formats ; "same" : même nombre de sièges que
-          `max_seats` ; "hu_apart" : tête-à-tête d'un côté, tables à 3+ de l'autre ;
-        - stakes_mode "all" : toutes limites ; "same" : même big blind que `bb`.
+        Filters (context = the current table):
+        - seats_mode "all": all formats; "same": same number of seats as
+          `max_seats`; "hu_apart": heads-up on one side, 3+ handed on the other;
+        - stakes_mode "all": all stakes; "same": same big blind as `bb`.
         """
         players = list(players)
         if not players:
@@ -251,7 +255,7 @@ class Database:
 
     def position_totals(self, player: str, max_seats: int | None = None, bb: float | None = None,
                         seats_mode: str = "all", stakes_mode: str = "all") -> dict[str, dict[str, float]]:
-        """Compteurs d'un joueur par position (UTG, HJ, CO, BTN, SB, BB...)."""
+        """A player's counters by position (UTG, HJ, CO, BTN, SB, BB...)."""
         rows = self._grouped([player], "ph.position", max_seats, bb, seats_mode, stakes_mode)
         return {r[0]: dict(zip(ALL_COUNTERS, (v or 0 for v in r[1:]))) for r in rows if r[0]}
 
@@ -275,7 +279,7 @@ class Database:
 
     def period_totals(self, player: str, start: str | None = None, end: str | None = None,
                       position: str = "") -> dict[str, float]:
-        """Compteurs d'un joueur entre deux dates (ISO, UTC ; `end` exclue)."""
+        """A player's counters between two dates (ISO, UTC; `end` excluded)."""
         where, params = ["ph.player = ?"], [player]
         if start:
             where.append("h.played_at >= ?")
@@ -292,20 +296,20 @@ class Database:
         return dict(zip(ALL_COUNTERS, (v or 0 for v in row)))
 
     def weekly_totals(self, player: str, position: str = "") -> list[tuple[str, dict[str, float]]]:
-        """Compteurs d'un joueur semaine par semaine : [(début de semaine, compteurs)]."""
+        """A player's counters week by week: [(week start, counters)]."""
         where, params = ["ph.player = ?", "h.played_at IS NOT NULL"], [player]
         if position:
             where.append("ph.position = ?")
             params.append(position)
         sums = ", ".join(f"SUM(ph.{k})" for k in ALL_COUNTERS)
-        # lundi de la semaine de la main
+        # Monday of the hand's week
         week = "date(h.played_at, '-' || ((CAST(strftime('%w', h.played_at) AS INTEGER) + 6) % 7) || ' days')"
         rows = self.conn.execute(
             f"SELECT {week} w, {sums} FROM player_hands ph JOIN hands h ON h.hand_id = ph.hand_id "
             f"WHERE {' AND '.join(where)} GROUP BY w ORDER BY w", params).fetchall()
         return [(r[0], dict(zip(ALL_COUNTERS, (v or 0 for v in r[1:])))) for r in rows]
 
-    # -- objectifs -------------------------------------------------------------
+    # -- goals ----------------------------------------------------------------
     def goals(self) -> list[dict]:
         rows = self.conn.execute("SELECT id, stat, position, low, high, created_at FROM goals ORDER BY id").fetchall()
         return [{"id": r[0], "stat": r[1], "position": r[2], "low": r[3], "high": r[4], "created_at": r[5]}
@@ -335,7 +339,7 @@ class Database:
         return [r[0] for r in self.conn.execute(
             "SELECT DISTINCT hero FROM hands WHERE hero IS NOT NULL").fetchall()]
 
-    # -- notes et étiquettes -------------------------------------------------
+    # -- notes and tags ------------------------------------------------------
     def notes(self, players: Iterable[str]) -> dict[str, PlayerNote]:
         players = list(players)
         if not players:
@@ -362,7 +366,7 @@ class Database:
                  datetime.now().isoformat(timespec="seconds")),
             )
 
-    # -- mains marquées (revue) ---------------------------------------------
+    # -- marked hands (review) ----------------------------------------------
     def mark(self, hand_id: str) -> dict:
         row = self.conn.execute("SELECT tags, comment, updated_at FROM hand_marks WHERE hand_id=?",
                                 (hand_id,)).fetchone()
@@ -385,7 +389,7 @@ class Database:
         return self.mark(hand_id)
 
     def mark_tags(self) -> dict[str, int]:
-        """Étiquettes utilisées et nombre de mains pour chacune."""
+        """Tags in use and the number of hands for each."""
         counts: dict[str, int] = {}
         for (tags,) in self.conn.execute("SELECT tags FROM hand_marks"):
             for t in tags.split(","):
@@ -393,7 +397,7 @@ class Database:
                     counts[t] = counts.get(t, 0) + 1
         return counts
 
-    # -- suivi des fichiers ----------------------------------------------------
+    # -- file tracking ---------------------------------------------------------
     def file_offset(self, path: str) -> int:
         row = self.conn.execute("SELECT offset FROM files WHERE path=?", (path,)).fetchone()
         return row[0] if row else 0

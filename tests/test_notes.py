@@ -10,13 +10,13 @@ def test_notes_crud():
     db = Database(":memory:")
     assert db.note("Alice") == PlayerNote("Alice")
     db.save_note(PlayerNote("Alice", "fish", "Fish", "#ff6b6b", "limpe tout"))
-    db.save_note(PlayerNote("Bob", None, None, None, "  "))  # vide : rien enregistré
+    db.save_note(PlayerNote("Bob", None, None, None, "  "))  # empty: nothing saved
     notes = db.notes(["Alice", "Bob", "Carole"])
     assert list(notes) == ["Alice"]
     assert notes["Alice"].tag == "fish" and notes["Alice"].note == "limpe tout"
-    db.save_note(PlayerNote("Alice", "reg", "Reg", "#4fa3ff", "limpe tout"))  # mise à jour
+    db.save_note(PlayerNote("Alice", "reg", "Reg", "#4fa3ff", "limpe tout"))  # update
     assert db.note("Alice").label == "Reg"
-    db.save_note(PlayerNote("Alice"))  # tout effacé : ligne supprimée
+    db.save_note(PlayerNote("Alice"))  # everything cleared: row deleted
     assert db.notes(["Alice"]) == {}
 
 
@@ -29,7 +29,7 @@ def test_render_badge_and_lines():
     text = render_lines("Alice", {}, cfg, note)
     assert "#ffa94d" in text and "● LAG" in text and "✎" in text
     popup = render_popup("Alice", {}, cfg, note)
-    assert "3-bet &lt;light&gt;" in popup  # texte échappé
+    assert "3-bet &lt;light&gt;" in popup  # escaped text
 
 
 def test_apply_tag_uses_config_colors():
@@ -38,7 +38,7 @@ def test_apply_tag_uses_config_colors():
     assert (note.tag, note.label, note.color) == ("nit", "Nit", "#9aa5b1")
     assert apply_tag(note, None, DEFAULT_CONFIG).tag is None and note.note == "x"
     keys = [k for k, _, _ in tag_choices(DEFAULT_CONFIG)]
-    assert keys == [None, "fish", "reg", "nit", "lag", "maniaque", "perso"]
+    assert keys == [None, "fish", "reg", "nit", "lag", "maniac", "perso"]
 
 
 @pytest.fixture

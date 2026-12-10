@@ -1,8 +1,7 @@
-"""Positions des panneaux autour de la table.
+"""Panel positions around the table.
 
-Les positions sont relatives à la zone cliente de la table (0..1) et
-indexées par *siège visuel* : 0 = en bas au centre (le héros), puis dans
-le sens des aiguilles d'une montre.
+Positions are relative to the table's client area (0..1) and indexed by
+*visual seat*: 0 = bottom centre (the hero), then clockwise.
 """
 
 from __future__ import annotations
@@ -15,10 +14,10 @@ DEFAULT_LAYOUTS: dict[str, list[list[float]]] = {
     "2": [[0.42, 0.74], [0.42, 0.06]],
     "3": [[0.42, 0.74], [0.05, 0.25], [0.78, 0.25]],
     "4": [[0.42, 0.74], [0.04, 0.42], [0.42, 0.06], [0.80, 0.42]],
-    # 5-max calé sur une capture du client Winamax (nov. 2026) : panneaux
-    # à côté des cartes ou sous le tapis, sans masquer pseudo ni tapis.
+    # 5-max fitted on a screenshot of the Winamax client (Nov. 2026): panels
+    # next to the cards or under the stack, without hiding the name or stack.
     "5": [[0.56, 0.75], [0.04, 0.665], [0.13, 0.085], [0.785, 0.085], [0.83, 0.665]],
-    # 6-max calé sur une capture d'une table ESCAPE (nov. 2026)
+    # 6-max fitted on a screenshot of an ESCAPE table (Nov. 2026)
     "6": [[0.57, 0.743], [0.10, 0.78], [0.10, 0.333], [0.55, 0.083], [0.67, 0.153], [0.77, 0.78]],
     "8": [[0.42, 0.76], [0.10, 0.68], [0.02, 0.36], [0.16, 0.06], [0.42, 0.03],
           [0.68, 0.06], [0.82, 0.36], [0.74, 0.68]],
@@ -56,8 +55,8 @@ class Layouts:
         self.save()
 
     def save(self) -> None:
-        # On n'enregistre que les formats modifiés à la souris : les autres
-        # profitent ainsi des positions par défaut corrigées dans les mises à jour.
+        # Only formats moved with the mouse are saved: the others thus benefit
+        # from default positions corrected in updates.
         changed = {k: v for k, v in self.data.items() if DEFAULT_LAYOUTS.get(k) != v}
         self.path.write_text(json.dumps(changed, indent=2), encoding="utf-8")
 
@@ -65,13 +64,13 @@ class Layouts:
     def _fallback(max_seats: int) -> list[list[float]]:
         out = []
         for i in range(max_seats):
-            t = 2 * math.pi * i / max_seats  # départ en bas, sens horaire à l'écran
+            t = 2 * math.pi * i / max_seats  # start at the bottom, clockwise on screen
             out.append([round(0.42 - 0.40 * math.sin(t), 4), round(0.40 + 0.36 * math.cos(t), 4)])
         return out
 
 
 def visual_index(seat: int, hero_seat: int | None, max_seats: int, hero_at_bottom: bool) -> int:
-    """Siège Winamax (1..N) -> siège visuel (0 = bas)."""
+    """Winamax seat (1..N) -> visual seat (0 = bottom)."""
     if hero_at_bottom and hero_seat is not None:
         return (seat - hero_seat) % max_seats
     return (seat - 1) % max_seats

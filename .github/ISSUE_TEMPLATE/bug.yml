@@ -1,40 +1,45 @@
-name: Bug
-description: Quelque chose ne fonctionne pas comme prévu
+name: Bug report
+description: Something doesn't work as expected
 labels: [bug]
 body:
   - type: markdown
     attributes:
       value: |
-        Merci ! **Ne colle pas d'historiques bruts** : ils contiennent des pseudos.
-        Le rapport de diagnostic (icône → « Créer un rapport de diagnostic ») est
-        anonymisé ; relis-le avant de le joindre.
+        Thanks! **Don't paste raw hand histories**: they contain player names.
+        The diagnostic report (tray icon → "Create a diagnostic report") is
+        anonymised; read it through before attaching it.
   - type: textarea
-    id: probleme
+    id: problem
     attributes:
-      label: Que s'est-il passé ?
-      description: Ce que tu as fait, ce que tu attendais, ce que tu as obtenu.
+      label: What happened?
+      description: What you did, what you expected, what you got.
     validations:
       required: true
   - type: input
     id: version
     attributes:
-      label: Version de openTracker
-      placeholder: "ex. v1.0.0 (menu de l'icône)"
+      label: openTracker version
+      placeholder: "e.g. v1.0.0 (shown in the tray menu)"
     validations:
       required: true
   - type: dropdown
     id: format
     attributes:
-      label: Type de table
+      label: Table type
       multiple: true
-      options: [Cash game 6-max, Cash game 5-max, Tête-à-tête, ESCAPE, Autre]
+      options: [Cash game 6-max, Cash game 5-max, Heads-up, ESCAPE, Other]
+  - type: input
+    id: language
+    attributes:
+      label: App language
+      placeholder: "e.g. English, Français"
   - type: input
     id: windows
     attributes:
-      label: Windows et mise à l'échelle de l'écran
-      placeholder: "ex. Windows 11, 125 %"
+      label: Windows version and display scaling
+      placeholder: "e.g. Windows 11, 125 %"
   - type: textarea
-    id: rapport
+    id: report
     attributes:
-      label: Rapport de diagnostic et captures d'écran
-      description: Glisse ici le zip anonymisé et, si l'affichage est en cause, une capture de la table.
+      label: Diagnostic report and screenshots
+      description: Drop the anonymised zip here and, if the display is wrong, a screenshot of the table.

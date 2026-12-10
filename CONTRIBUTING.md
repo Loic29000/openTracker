@@ -1,21 +1,20 @@
-# Contribuer à openTracker
+# Contributing to openTracker
 
-Merci de vouloir améliorer openTracker ! Toute aide est bienvenue : signaler un bug,
-proposer une idée, corriger une stat, améliorer la doc ou le code.
+Thanks for wanting to make openTracker better! Every kind of help is welcome: a bug report, an
+idea, a fixed stat, a translation, better docs or code.
 
-## Signaler un bug
+## Report a bug
 
-1. Vérifie qu'il n'existe pas déjà un [ticket](https://github.com/loic29000/openTracker/issues).
-2. Crée le rapport de diagnostic : clic droit sur l'icône → « Créer un rapport
-   de diagnostic » (ou `openTracker.exe diagnostic`). Il est anonymisé (pseudos
-   remplacés par `Hero`, `Joueur1`…), mais **relis-le avant de le joindre**.
-3. Ouvre un ticket « Bug » et décris ce que tu attendais et ce qui s'est passé.
+1. Check that there isn't already an [issue](https://github.com/loic29000/openTracker/issues) for it.
+2. Create the diagnostic report: right-click the tray icon → *Create a diagnostic report* (or
+   `openTracker.exe diagnostic`). It is anonymised (names replaced by `Hero`, `Player1`…), but
+   **read it through before attaching it**.
+3. Open a *Bug report* issue and describe what you expected and what happened.
 
-**Ne publie jamais d'historiques bruts** : ils contiennent ton pseudo et celui de
-tes adversaires. Si une main pose problème, remplace les pseudos (`Hero`,
-`Joueur1`…) avant de la coller.
+**Never publish raw hand histories**: they contain your name and your opponents'. If a hand
+causes trouble, replace the names (`Hero`, `Player1`…) before pasting it.
 
-## Proposer du code
+## Run from source
 
 ```bat
 git clone https://github.com/loic29000/openTracker.git
@@ -23,39 +22,69 @@ cd openTracker
 python -m venv .venv
 .venv\Scripts\activate
 pip install -r requirements-dev.txt
+python -m opentracker
 python -m pytest
 ```
 
-- Une modification = une pull request ciblée, avec des tests (`tests/`).
-- Les tests doivent passer sous Windows et Linux (`QT_QPA_PLATFORM=offscreen`
-  pour Qt sans écran) ; ils tournent automatiquement sur chaque pull request.
-- Une nouvelle main d'exemple va dans `tests/fixtures/`, **anonymisée**.
-- Code, commentaires et interface en français.
-- Une nouvelle option de configuration a toujours une valeur par défaut dans
-  `opentracker/config.py`, pour que les anciennes configurations restent valables.
+`run_hud.bat` (with a console) and `run_hud_silent.bat` (tray icon only) start the HUD from the
+sources. `build_exe.bat` builds `dist\openTracker\openTracker.exe` with PyInstaller.
 
-## Ce que openTracker ne fera pas
+## Propose code
 
-openTracker reste un outil d'**analyse** : il lit les historiques déjà écrits par le
-client Winamax. Les contributions qui donnent une aide à la décision pendant
-une main (conseils d'action, solveur en direct, outils d'étude utilisables
-table ouverte), lisent l'écran ou interagissent avec le logiciel Winamax ne
-seront pas acceptées : elles enfreindraient les règles de Winamax et mettraient
-les comptes des utilisateurs en danger.
+- One change = one focused pull request, with tests in `tests/`.
+- Tests must pass on Windows and Linux (`QT_QPA_PLATFORM=offscreen` runs Qt without a screen);
+  they run automatically on every pull request.
+- A new sample hand goes in `tests/fixtures/`, **anonymised**.
+- Code, comments, commit messages and interface text are in English. Every string shown to the
+  user goes through `_()` (or `N_()` for constants defined at import time, translated when shown)
+  in Python, and `t()` in the web app. Static HTML text is picked up automatically.
+- A new configuration option always gets a default in `opentracker/config.py`, so older
+  configuration files stay valid.
 
-## Publier une version (mainteneur)
+## Translate openTracker
 
-Mettre à jour `__version__` dans `opentracker/__init__.py`, puis :
+Translations are JSON files in `opentracker/locales/`, one per language, mapping each English
+string to its translation. English is the source and needs no file.
+
+1. Copy `opentracker/locales/fr.json` to `opentracker/locales/<code>.json` (a two-letter
+   ISO 639-1 code such as `es`, `de`, `it`), and translate every value. Keep the keys exactly as
+   they are, and keep placeholders such as `{hands}` or `{percent}` untouched.
+2. Add the language's own name to `LANGUAGE_NAMES` in `opentracker/i18n.py`
+   (for example `"es": "Español"`).
+3. Check it:
+
+   ```bat
+   python tools/i18n_check.py          :: summary for every language
+   python tools/i18n_check.py es       :: strings still missing from es.json
+   python -m pytest tests/test_i18n.py
+   ```
+
+4. Try it: set `"language": "es"` in `config.json`, or pick it in the tray menu → *Language*, or
+   start with `set OPENTRACKER_LANGUAGE=es`.
+
+When code adds new strings, `tools/i18n_check.py <code> --json` prints the missing ones as a JSON
+object ready to fill in. Missing strings simply show in English.
+
+## What openTracker won't do
+
+openTracker stays an **analysis** tool: it reads the hand histories already written by the
+Winamax client. Contributions that help a player decide during a hand (action advice, a live
+solver, study tools usable with a table open), read the screen or interact with the Winamax
+software won't be accepted: they would break Winamax's rules and put users' accounts at risk.
+
+## Release a version (maintainer)
+
+Update `__version__` in `opentracker/__init__.py`, then:
 
 ```bash
 git tag v1.0.0
 git push origin v1.0.0
 ```
 
-Le workflow « Version Windows » lance les tests, construit `openTracker.exe` et publie
-`openTracker-v1.0.0-windows.zip` dans les Releases.
+The *Windows release* workflow runs the tests, builds `openTracker.exe` and publishes
+`openTracker-v1.0.0-windows.zip` in the Releases.
 
-## Licence
+## License
 
-En contribuant, tu acceptes que ta contribution soit distribuée sous la licence
-[GNU GPL v3](LICENSE) du projet.
+By contributing, you agree that your contribution is distributed under the project's
+[GNU GPL v3](LICENSE) license.

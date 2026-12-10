@@ -1,7 +1,7 @@
-"""Raccourcis Windows (bureau, menu Démarrer) et lancement au démarrage de Windows.
+"""Windows shortcuts (desktop, Start menu) and start with Windows.
 
-Les raccourcis .lnk sont créés par l'objet COM WScript.Shell via PowerShell,
-présent sur tous les Windows récents (aucune dépendance supplémentaire).
+The .lnk shortcuts are created by the WScript.Shell COM object through
+PowerShell, present on every recent Windows (no extra dependency).
 """
 
 from __future__ import annotations
@@ -12,8 +12,8 @@ import sys
 from pathlib import Path
 
 APP_NAME = "openTracker"
-# Raccourcis des anciennes versions (projet nommé « Fleur », puis fusion en une
-# seule application) : remplacés automatiquement au lancement
+# Shortcuts of older versions (project named "Fleur", then merged into a
+# single app): replaced automatically at startup
 OLD_SHORTCUTS = ("Fleur.lnk", "Fleur HUD.lnk", "Fleur Analyse.lnk")
 OLD_AUTOSTART = ("Fleur.lnk", "Fleur HUD.lnk")
 LEGACY_MENU = "Fleur"
@@ -36,7 +36,7 @@ def desktop_dir() -> Path:
 
 
 def program_path() -> Path:
-    """Chemin de openTracker.exe (l'exe en cours, ou dist\\openTracker\\openTracker.exe en développement)."""
+    """Path of openTracker.exe (the running exe, or dist\\openTracker\\openTracker.exe during development)."""
     if getattr(sys, "frozen", False):
         return Path(sys.executable)
     return Path(__file__).resolve().parents[1] / "dist" / "openTracker" / "openTracker.exe"
@@ -64,12 +64,12 @@ def make_shortcut(link: Path, target: Path, arguments: str = "", description: st
 
 
 def create_shortcuts(desktop: bool = True, runner=subprocess.run) -> list[Path]:
-    """Raccourci « openTracker » dans le menu Démarrer (et sur le bureau)."""
+    """"openTracker" shortcut in the Start menu (and on the desktop)."""
     target = program_path()
     if not target.is_file():
         raise FileNotFoundError(f"{target} introuvable : construis d'abord openTracker avec build_exe.bat")
     remove_old_shortcuts()
-    desc = "openTracker : HUD, tableau de bord et analyse de tes mains Winamax"
+    desc = "openTracker: HUD, dashboard and analysis of your Winamax hands"
     made = [make_shortcut(start_menu_dir() / "openTracker.lnk", target, "", desc, runner)]
     if desktop:
         made.append(make_shortcut(desktop_dir() / "openTracker.lnk", target, "", desc, runner))
@@ -89,7 +89,7 @@ def remove_old_shortcuts() -> list[Path]:
                 link.unlink()
                 removed.append(link)
     try:
-        legacy_menu_dir().rmdir()  # seulement s'il est vide
+        legacy_menu_dir().rmdir()  # only if it is empty
     except OSError:
         pass
     return removed
@@ -100,8 +100,8 @@ def _old_autostart_links() -> list[Path]:
 
 
 def migrate_shortcuts(runner=subprocess.run) -> bool:
-    """Remplace les raccourcis des anciennes versions (« Fleur », « Fleur HUD »,
-    « Fleur Analyse ») par « openTracker », lancement au démarrage compris."""
+    """Replaces the shortcuts of older versions ("Fleur", "Fleur HUD",
+    "Fleur Analyse") with "openTracker", start with Windows included."""
     had_desktop = any((desktop_dir() / n).is_file() for n in OLD_SHORTCUTS)
     had_menu = any((folder / n).is_file() for folder in (start_menu_dir(), legacy_menu_dir())
                    for n in OLD_SHORTCUTS)
@@ -126,7 +126,7 @@ def autostart_enabled() -> bool:
 
 
 def set_autostart(enabled: bool, runner=subprocess.run) -> bool:
-    """Lance (ou non) openTracker à l'ouverture de la session Windows, icône seule."""
+    """Starts openTracker (or not) when the Windows session opens, tray icon only."""
     link = autostart_link()
     for old in _old_autostart_links():
         old.unlink(missing_ok=True)
@@ -136,5 +136,5 @@ def set_autostart(enabled: bool, runner=subprocess.run) -> bool:
     target = program_path()
     if not target.is_file():
         raise FileNotFoundError(f"{target} introuvable : construis d'abord openTracker avec build_exe.bat")
-    make_shortcut(link, target, "hud --sans-fenetre", "openTracker (HUD de poker)", runner)
+    make_shortcut(link, target, "hud --no-window", "openTracker (poker HUD)", runner)
     return True

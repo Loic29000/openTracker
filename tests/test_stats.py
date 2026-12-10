@@ -21,7 +21,7 @@ def test_hand1_steal_cbet(hands):
     assert c["Bob"]["opp_steal"] == c["Bob"]["did_steal"] == 1
     assert c["Bob"]["did_rfi"] == 1 and c["Bob"]["pfr"] == 1 and c["Bob"]["vpip"] == 1
     assert c["Charlie"]["opp_3bet"] == 1 and c["Charlie"]["did_cold_call"] == 1 and c["Charlie"]["did_3bet"] == 0
-    # le vol a été suivi : pas d'opportunité "fold to steal" pour les blindes
+    # the steal was called: no "fold to steal" opportunity for the blinds
     assert c["Dave"]["opp_fsteal"] == 0
     assert c["Bob"]["opp_cbet_f"] == c["Bob"]["did_cbet_f"] == 1
     assert c["Charlie"]["opp_fcbet_f"] == 1 and c["Charlie"]["fold_cbet_f"] == 0
@@ -66,11 +66,11 @@ def test_hand3_squeeze_checkraise_showdown(hands):
 def test_db_aggregation_and_dedup(hands):
     db = Database(":memory:")
     assert len(db.add_hands(hands)) == 3
-    assert db.add_hands(hands) == []  # doublons ignorés
+    assert db.add_hands(hands) == []  # duplicates ignored
     totals = db.totals(["Charlie", "Inconnu"])
     stats = compute_all(totals["Charlie"])
     assert stats["hands"].num == 3
     assert stats["vpip"].value == pytest.approx(100.0)
     assert stats["pfr"].value == pytest.approx(200 / 3)
-    assert stats["3bet"].value == pytest.approx(50.0)  # cold call main 1, 3-bet main 2
+    assert stats["3bet"].value == pytest.approx(50.0)  # cold call in hand 1, 3-bet in hand 2
     assert compute_all(totals["Inconnu"])["vpip"].value is None

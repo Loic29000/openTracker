@@ -1,7 +1,7 @@
-"""Icône d'openTracker : un jeton de poker avec une courbe de progression.
+"""openTracker icon: a poker chip with a progress curve.
 
-Le même dessin sert à l'exécutable (tools/make_icon.py) et à l'icône de la
-barre des tâches (grisée quand le HUD est masqué)."""
+The same drawing is used for the executable (tools/make_icon.py) and the tray
+icon (greyed out when the HUD is hidden)."""
 
 from __future__ import annotations
 
@@ -23,7 +23,7 @@ def draw_icon(size: int, paused: bool = False) -> QImage:
     accent = QColor(ACCENT_PAUSED if paused else ACCENT)
     p.setPen(Qt.PenStyle.NoPen)
 
-    # bord du jeton (couleur) et ses 8 encoches blanches
+    # chip edge (colour) and its 8 white notches
     p.setBrush(accent)
     p.drawEllipse(QPointF(c, c), size * 0.48, size * 0.48)
     p.setBrush(QColor("#ffffff"))

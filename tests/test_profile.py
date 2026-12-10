@@ -7,17 +7,17 @@ from opentracker.profile import classify, classify_values
 
 
 @pytest.mark.parametrize("vpip, pfr, af, expected", [
-    (55, 40, 3.0, "maniaque"),
-    (38, 30, 6.0, "maniaque"),
+    (55, 40, 3.0, "maniac"),
+    (38, 30, 6.0, "maniac"),
     (32, 25, 3.0, "lag"),
     (45, 12, 1.0, "fish"),
     (30, 10, 2.5, "fish"),
-    (42, 30, 2.0, "lag"),  # très large mais relance beaucoup
-    (48, 20, 2.0, "fish"),  # très large, relance peu
+    (42, 30, 2.0, "lag"),  # very loose but raises a lot
+    (48, 20, 2.0, "fish"),  # very loose, raises little
     (12, 10, 2.0, "nit"),
     (22, 18, 2.5, "tag"),
     (24, 8, 1.0, "fish"),  # passif
-    (17, 7, 1.2, "nit"),  # serré passif
+    (17, 7, 1.2, "nit"),  # tight passive
 ])
 def test_rules(vpip, pfr, af, expected):
     assert classify_values(vpip, pfr, af) == expected

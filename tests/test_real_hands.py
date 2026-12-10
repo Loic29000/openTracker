@@ -1,11 +1,11 @@
-"""Vraies mains Winamax (pseudos anonymisés) : format réel validé sur ~70 000 mains.
+"""Real Winamax hands (names anonymised): the real format, checked on ~70,000 hands.
 
-Particularités du format confirmées sur les historiques :
-- pas de ligne "Uncalled bet" : la mise non suivie est incluse dans "collected" ;
-- "Total pot" est net du rake ;
-- "posts small/big blind X out of position" : blindes payées en arrivant,
-  comptées par Winamax dans le total "raises X to Y" ;
-- ESCAPE : "Escape to Pot: total X" ajoute de l'argent au pot.
+Format details confirmed on the histories:
+- no "Uncalled bet" line: the uncalled bet is included in "collected";
+- "Total pot" is net of rake;
+- "posts small/big blind X out of position": blinds posted when joining,
+  counted by Winamax in the "raises X to Y" total;
+- ESCAPE: "Escape to Pot: total X" adds money to the pot.
 """
 
 import pytest
@@ -20,7 +20,7 @@ from opentracker.watcher import HistoryWatcher
 
 @pytest.fixture(scope="module")
 def hands():
-    text = (FIXTURES / "winamax_reelles.txt").read_text(encoding="utf-8")
+    text = (FIXTURES / "winamax_real.txt").read_text(encoding="utf-8")
     return {h.hand_id.split("-")[1]: h for h in iter_hands(text)}
 
 
@@ -42,7 +42,7 @@ def test_allin_excess_included_in_collected(hands):
     assert h.total_pot == pytest.approx(3.82) and h.rake == pytest.approx(0.23)
     n = nets(h)
     assert n["Hero"] == pytest.approx(-2.00)
-    assert n["Joueur3"] == pytest.approx(1.79)  # 3.82 encaissés - 2.03 misés (0.03 non suivis inclus)
+    assert n["Joueur3"] == pytest.approx(1.79)  # 3.82 collected - 2.03 bet (0.03 uncalled included)
     c = hand_counters(h)
     assert c["Hero"]["did_3bet"] == 1 and c["Joueur3"]["call_3bet"] == 1
     assert c["Hero"]["did_cbet_f"] == c["Hero"]["did_cbet_t"] == 1
@@ -53,7 +53,7 @@ def test_blinds_out_of_position(hands):
     h = hands["1046"]
     assert [a.kind for a in h.actions if a.player == "Joueur4"][:2] == ["post_other", "post_other"]
     n = nets(h)
-    assert n["Joueur4"] == pytest.approx(-0.71)  # "to 0.17" inclut les 0.07 de blindes
+    assert n["Joueur4"] == pytest.approx(-0.71)  # "to 0.17" includes the 0.07 of blinds
     assert n["Hero"] == pytest.approx(0.68)
     assert hand_counters(h)["Joueur4"]["pfr"] == 1
 
@@ -127,7 +127,7 @@ def test_tournaments_skipped_by_default(tmp_path):
 
 
 def test_play_money_skipped_by_default(tmp_path):
-    text = (FIXTURES / "winamax_reelles.txt").read_text(encoding="utf-8")
+    text = (FIXTURES / "winamax_real.txt").read_text(encoding="utf-8")
     first = text.split("\n\n\n")[0].replace("(real money)", "(play money)") + "\n\n"
     (tmp_path / "p.txt").write_text(first, encoding="utf-8")
     hand = next(iter_hands(first))

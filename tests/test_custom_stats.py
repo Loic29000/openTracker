@@ -19,17 +19,17 @@ def test_formula_evaluation():
     assert evaluate("vpip - pfr", values, KNOWN) == 10
     assert evaluate("(vpip + pfr) / 2", values, KNOWN) == 25
     assert evaluate("-pfr * 2 + 100", values, KNOWN) == 60
-    assert evaluate("vpip / opp_3bet", values, KNOWN) == 0  # division par zéro -> 0
+    assert evaluate("vpip / opp_3bet", values, KNOWN) == 0  # division by zero -> 0
 
 
 @pytest.mark.parametrize("expr, message", [
-    ("__import__('os')", "non autorisé"),
-    ("vpip.real", "non autorisé"),
-    ("open('x')", "non autorisé"),
-    ("vpip ** 2", "non autorisé"),
-    ("toto + vpip", "inconnu"),
-    ("vpip +", "illisible"),
-    ("", "vide"),
+    ("__import__('os')", "not allowed"),
+    ("vpip.real", "not allowed"),
+    ("open('x')", "not allowed"),
+    ("vpip ** 2", "not allowed"),
+    ("toto + vpip", "unknown"),
+    ("vpip +", "unreadable"),
+    ("", "empty"),
 ])
 def test_formula_rejects_anything_else(expr, message):
     with pytest.raises(FormulaError, match=message):
@@ -39,7 +39,7 @@ def test_formula_rejects_anything_else(expr, message):
 def test_custom_stat_lifecycle():
     errors = set_custom_stats([
         {"key": "vmp", "label": "V-P", "num": "vpip - pfr", "den": "hands", "kind": "pct"},
-        {"key": "vpip", "num": "vpip", "den": "hands"},  # clé déjà prise
+        {"key": "vpip", "num": "vpip", "den": "hands"},  # key already taken
         {"key": "bad", "num": "nimporte", "den": "hands"},
     ])
     assert len(errors) == 2 and "vmp" in STAT_BY_KEY
@@ -50,10 +50,10 @@ def test_custom_stat_lifecycle():
 
 
 def test_make_custom_stat_validation():
-    with pytest.raises(FormulaError, match="dénominateur"):
+    with pytest.raises(FormulaError, match="denominator"):
         make_custom_stat({"key": "x", "num": "vpip", "kind": "pct"})
     assert make_custom_stat({"key": "nb", "num": "did_3bet", "kind": "count"}).den == ""
-    with pytest.raises(FormulaError, match="clé invalide"):
+    with pytest.raises(FormulaError, match="invalid key"):
         make_custom_stat({"key": "Mauvaise clé", "num": "vpip", "den": "hands"})
 
 

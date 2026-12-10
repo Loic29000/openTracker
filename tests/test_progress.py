@@ -12,7 +12,7 @@ from opentracker.web.server import AnalysisApp, ApiError
 @pytest.fixture
 def app(tmp_path):
     db = Database(tmp_path / "opentracker.db")
-    for name in ("cash_6max.txt", "winamax_reelles.txt"):
+    for name in ("cash_6max.txt", "winamax_real.txt"):
         db.add_hands(iter_hands((FIXTURES / name).read_text(encoding="utf-8")))
     db.close()
     return AnalysisApp(tmp_path / "opentracker.db", dict(DEFAULT_CONFIG))
@@ -21,14 +21,14 @@ def app(tmp_path):
 def test_period_and_weekly_totals(app):
     db = app.db()
     assert db.period_totals("Hero")["hands"] == 11
-    # mains réelles : février 2025 et juin 2026 ; mains fictives : novembre 2026
+    # real hands: February 2025 and June 2026; made-up hands: November 2026
     assert db.period_totals("Hero", "2025-01-01", "2026-01-01")["hands"] == 6
     assert db.period_totals("Hero", "2026-11-01", None)["hands"] == 3
     assert db.period_totals("Hero", position="BB")["hands"] >= 1
     weeks = db.weekly_totals("Hero")
     assert sum(t["hands"] for _, t in weeks) == 11
     assert [w for w, _ in weeks] == sorted(w for w, _ in weeks)
-    assert all(date.fromisoformat(w).weekday() == 0 for w, _ in weeks)  # semaines du lundi
+    assert all(date.fromisoformat(w).weekday() == 0 for w, _ in weeks)  # weeks start on Monday
 
 
 def test_goals_flow(app):
@@ -38,7 +38,7 @@ def test_goals_flow(app):
     assert len(d["goals"]) == 1 and d["goals"][0]["low"] == 22
     g = d["goals"][0]
     assert g["label"] == "VPIP" and g["series"]
-    assert g["status"] in ("atteint", "trop bas", "trop élevé", "pas assez de mains")
+    assert g["status"] in ("reached", "too low", "too high", "not enough hands")
     assert any(s["key"] == "fvb_r" for s in d["stats"])
     with pytest.raises(ApiError):
         app.handle("POST", "/api/goals/add", {}, {"stat": "vpip"})
@@ -50,9 +50,9 @@ def test_goals_flow(app):
 
 def test_goal_status_logic():
     from opentracker.progress import _status
-    assert _status(None, 1, 2) == "pas assez de mains"
-    assert _status(10, 20, 30) == "trop bas" and _status(40, 20, 30) == "trop élevé"
-    assert _status(25, 20, 30) == "atteint" and _status(25, None, 30) == "atteint"
+    assert _status(None, 1, 2) == "not enough hands"
+    assert _status(10, 20, 30) == "too low" and _status(40, 20, 30) == "too high"
+    assert _status(25, 20, 30) == "reached" and _status(25, None, 30) == "reached"
 
 
 def test_compare_periods(app):

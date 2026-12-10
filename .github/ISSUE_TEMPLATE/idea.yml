@@ -1,0 +1,20 @@
+name: Feature idea
+description: Suggest an improvement or a new feature
+labels: [enhancement]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What you need
+      description: What would you like to be able to do, and why?
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What you have in mind
+  - type: markdown
+    attributes:
+      value: |
+        Reminder: openTracker is an analysis tool. Anything that helps decide
+        during a hand is out of scope (Winamax rules).

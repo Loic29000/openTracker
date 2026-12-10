@@ -1,4 +1,4 @@
-"""Petite fenêtre d'édition de l'étiquette et de la note d'un joueur."""
+"""Small window to edit a player's tag and note."""
 
 from __future__ import annotations
 
@@ -10,22 +10,23 @@ from PySide6.QtWidgets import (
 )
 
 from opentracker.db import PlayerNote
+from opentracker.i18n import _
 
 PERSO = "perso"
 DEFAULT_PERSO_COLOR = "#7ddc6f"
 
 
 def tag_choices(cfg: dict) -> list[tuple[str | None, str, str | None]]:
-    """(clé, texte, couleur) des étiquettes proposées, « aucune » en premier."""
-    out: list[tuple[str | None, str, str | None]] = [(None, "Aucune", None)]
+    """(key, text, colour) of the available tags, "none" first."""
+    out: list[tuple[str | None, str, str | None]] = [(None, _("None"), None)]
     for key, (label, color) in cfg.get("player_tags", {}).items():
-        out.append((key, label, color))
-    out.append((PERSO, "Perso…", None))
+        out.append((key, _(label), color))
+    out.append((PERSO, _("Custom…"), None))
     return out
 
 
 def apply_tag(note: PlayerNote, key: str | None, cfg: dict) -> PlayerNote:
-    """Pose l'étiquette prédéfinie `key` (ou l'enlève si None)."""
+    """Apply the predefined tag `key` (or remove it when None)."""
     if key is None:
         note.tag = note.label = note.color = None
         return note
@@ -51,23 +52,23 @@ class NoteDialog(QDialog):
                 self.combo.setItemData(self.combo.count() - 1, QColor(color), Qt.ItemDataRole.ForegroundRole)
         keys = [c[0] for c in self.choices]
         self.combo.setCurrentIndex(keys.index(note.tag) if note.tag in keys else 0)
-        form.addRow("Étiquette", self.combo)
+        form.addRow(_("Tag"), self.combo)
 
         row = QHBoxLayout()
         self.label_edit = QLineEdit(note.label if note.tag == PERSO else "", self)
-        self.label_edit.setPlaceholderText("texte de l'étiquette perso")
-        self.color_btn = QPushButton("Couleur", self)
+        self.label_edit.setPlaceholderText(_("custom tag text"))
+        self.color_btn = QPushButton(_("Colour"), self)
         self.color_btn.clicked.connect(self.pick_color)
         row.addWidget(self.label_edit)
         row.addWidget(self.color_btn)
         self.perso_row = QWidget(self)
         self.perso_row.setLayout(row)
-        form.addRow("Perso", self.perso_row)
+        form.addRow(_("Custom"), self.perso_row)
 
         self.text = QPlainTextEdit(note.note, self)
-        self.text.setPlaceholderText("Note libre sur ce joueur")
+        self.text.setPlaceholderText(_("Free note about this player"))
         self.text.setMinimumSize(320, 120)
-        form.addRow("Note", self.text)
+        form.addRow(_("Note"), self.text)
 
         buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Save | QDialogButtonBox.StandardButton.Cancel,
                                    parent=self)
@@ -84,7 +85,7 @@ class NoteDialog(QDialog):
         self.color_btn.setStyleSheet(f"background:{self._color}; color:#111;" if perso else "")
 
     def pick_color(self) -> None:
-        color = QColorDialog.getColor(QColor(self._color), self, "Couleur de l'étiquette")
+        color = QColorDialog.getColor(QColor(self._color), self, _("Tag colour"))
         if color.isValid():
             self._color = color.name()
             self._update_perso()
@@ -93,7 +94,7 @@ class NoteDialog(QDialog):
         key = self.combo.currentData()
         note = self.note
         if key == PERSO:
-            note.tag, note.label, note.color = PERSO, self.label_edit.text().strip() or "Perso", self._color
+            note.tag, note.label, note.color = PERSO, self.label_edit.text().strip() or _("Custom"), self._color
         else:
             apply_tag(note, key, self.cfg)
         note.note = self.text.toPlainText().strip()

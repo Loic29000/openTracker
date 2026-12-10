@@ -11,10 +11,10 @@ from opentracker.parser import iter_hands
 @pytest.fixture(scope="module")
 def db():
     db = Database(":memory:")
-    for name in ("cash_6max.txt", "winamax_reelles.txt"):
+    for name in ("cash_6max.txt", "winamax_real.txt"):
         db.add_hands(iter_hands((FIXTURES / name).read_text(encoding="utf-8")))
-    # une copie tête-à-tête d'une main 5-max, pour tester le filtre HU
-    raw = (FIXTURES / "winamax_reelles.txt").read_text(encoding="utf-8").split("\n\n\n")[0]
+    # a heads-up copy of a 5-max hand, to test the HU filter
+    raw = (FIXTURES / "winamax_real.txt").read_text(encoding="utf-8").split("\n\n\n")[0]
     hu = raw.replace("#20625144-874", "#99999999-874").replace("5-max", "2-max")
     db.add_hands(iter_hands(hu))
     return db
@@ -25,7 +25,7 @@ def hands(db, player, **kw):
 
 
 def test_no_filter_counts_everything(db):
-    # Hero : 3 mains 6-max fictives + 8 réelles (dont 2 ESCAPE 6-max) + 1 copie HU
+    # Hero: 3 made-up 6-max hands + 8 real ones (2 of them ESCAPE 6-max) + 1 HU copy
     assert hands(db, "Hero") == 12
 
 

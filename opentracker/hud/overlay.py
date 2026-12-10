@@ -1,4 +1,4 @@
-"""Panneaux du HUD (PySide6) posés sur les tables Winamax."""
+"""HUD panels (PySide6) laid over the Winamax tables."""
 
 from __future__ import annotations
 
@@ -15,6 +15,7 @@ from PySide6.QtWidgets import QApplication, QLabel, QMenu, QScrollArea, QVBoxLay
 from opentracker.db import Database, PlayerNote
 from opentracker.hud import win32
 from opentracker.hud.layouts import Layouts, visual_index
+from opentracker.i18n import _
 from opentracker.parser import Hand
 from opentracker.profile import classify
 from opentracker.stats import STAT_BY_KEY, StatValue, compute_all
@@ -22,32 +23,32 @@ from opentracker.watcher import HistoryWatcher
 
 log = logging.getLogger("opentracker")
 
-# Une table sans nouvelle main ni fenêtre depuis ce délai est retirée
+# A table with no new hand and no window for this long is removed
 TABLE_TIMEOUT_S = 15 * 60
 WINDOW_GONE_GRACE_S = 10
 WINDOW_SEARCH_INTERVAL_S = 1.0
 
 
 def stats_filter_args(cfg: dict, hand: Hand) -> dict:
-    """Paramètres de filtre de Database.totals pour la table de `hand`."""
+    """Filter arguments of Database.totals for the table of `hand`."""
     filt = cfg.get("stats_filter") or {}
     return {"max_seats": hand.max_seats, "bb": hand.bb,
             "seats_mode": filt.get("seats", "all"), "stakes_mode": filt.get("stakes", "all")}
 
 
-# Thème clair : couleurs plus foncées pour rester lisibles sur fond clair
+# Light theme: darker colours so that they stay readable on a light background
 _LIGHT = {"#4fa3ff": "#1f6fd1", "#7ddc6f": "#2e8b3e", "#ffd84a": "#a87b00", "#ff6b6b": "#d03030",
           "#e8e8e8": "#222222", "#bbbbbb": "#555555", "#777": "#999", "#888": "#777"}
 
 
 def theme_color(color: str, cfg: dict) -> str:
-    if cfg.get("hud_theme") == "clair":
+    if cfg.get("hud_theme") == "light":
         return _LIGHT.get(color.lower(), color)
     return color
 
 
 def panel_style(cfg: dict) -> str:
-    if cfg.get("hud_theme") == "clair":
+    if cfg.get("hud_theme") == "light":
         return "background:#f4f4f4; border:1px solid #bbb;"
     return "background:#151515; border:1px solid #333;"
 
@@ -63,7 +64,7 @@ def color_for(key: str, sv: StatValue, hands: float, cfg: dict) -> str:
 
 
 def render_badge(note: PlayerNote | None) -> str:
-    """Pastille de couleur + étiquette, et ✎ si une note existe."""
+    """Colour dot + tag, and ✎ if there's a note."""
     if not note or note.empty:
         return ""
     out = ""
@@ -76,7 +77,7 @@ def render_badge(note: PlayerNote | None) -> str:
 
 
 def render_profile(totals: dict[str, float], cfg: dict) -> str:
-    """Badge de profil automatique, au-delà du seuil de mains configuré."""
+    """Automatic profile badge, past the configured number of hands."""
     if not cfg.get("show_profile", True):
         return ""
     profile = classify(totals, cfg)
@@ -110,7 +111,7 @@ _SUITS = {"s": ("♠", "#e8e8e8"), "h": ("♥", "#ff6b6b"), "d": ("♦", "#4fa3f
 
 
 def render_cards(cards: str) -> str:
-    """'Ah Kd' -> cartes avec symboles colorés (4 couleurs, comme Winamax)."""
+    """'Ah Kd' -> cards with coloured suit symbols (4 colours, like Winamax)."""
     out = []
     for card in cards.split():
         rank, suit = card[:-1], card[-1:].lower()
@@ -120,14 +121,14 @@ def render_cards(cards: str) -> str:
 
 
 def render_shown(shown: list) -> str:
-    """Lignes du popup pour les dernières mains montrées à l'abattage."""
+    """Popup lines for the last hands shown at showdown."""
     if not shown:
         return ""
-    rows = ["<tr><td colspan=3 style='color:#bbbbbb'><br><b>Mains montrées</b></td></tr>"]
+    rows = [f"<tr><td colspan=3 style='color:#bbbbbb'><br><b>{_('Hands shown')}</b></td></tr>"]
     for sh in shown:
         color = "#7ddc6f" if sh.net > 0 else "#ff6b6b" if sh.net < 0 else "#e8e8e8"
         result = f"{sh.net:+.2f} ({sh.net_bb:+.1f} bb)"
-        board = render_cards(sh.board) if sh.board else "<span style='color:#888'>pas de flop</span>"
+        board = render_cards(sh.board) if sh.board else f"<span style='color:#888'>{_('no flop')}</span>"
         rows.append(
             f"<tr><td colspan=3><b>{render_cards(sh.cards)}</b>&nbsp; {board}"
             f"&nbsp; <span style='color:{color}'>{result}</span><br>"
@@ -141,17 +142,18 @@ POSITION_STATS = [("rfi", "RFI"), ("3bet", "3B"), ("fsteal", "FvS")]
 
 
 def render_positions(by_pos: dict[str, dict[str, float]], cfg: dict) -> str:
-    """Tableau RFI / 3-bet / fold face au vol par position."""
+    """RFI / 3-bet / fold vs steal table by position."""
     if not by_pos:
         return ""
-    head = "".join(f"<td align=right><b>{label}</b></td>" for _, label in POSITION_STATS)
-    rows = ["<tr><td colspan=3 style='color:#bbbbbb'><br><b>Par position</b></td></tr>",
-            f"<tr><td colspan=3><table cellspacing=0 cellpadding=1><tr><td></td><td align=right>Mains</td>{head}</tr>"]
+    head = "".join(f"<td align=right><b>{label}</b></td>" for _key, label in POSITION_STATS)
+    rows = [f"<tr><td colspan=3 style='color:#bbbbbb'><br><b>{_('By position')}</b></td></tr>",
+            f"<tr><td colspan=3><table cellspacing=0 cellpadding=1><tr><td></td>"
+            f"<td align=right>{_('Hands')}</td>{head}</tr>"]
     for pos in sorted(by_pos, key=lambda p: POSITION_ORDER.index(p) if p in POSITION_ORDER else 99):
         totals = by_pos[pos]
         stats = compute_all(totals)
         cells = []
-        for key, _ in POSITION_STATS:
+        for key, _label in POSITION_STATS:
             sv = stats[key]
             if key == "fsteal" and pos not in ("SB", "BB"):
                 cells.append("<td></td>")
@@ -180,11 +182,11 @@ def render_popup(player: str, totals: dict[str, float], cfg: dict, note: PlayerN
         sv = stats[key]
         sample = "" if sd.kind in ("count", "money", "bb100") else f"{int(sv.num)}/{int(sv.den)}"
         rows.append(
-            f"<tr><td>{sd.label}</td><td align=right style='color:{color_for(key, sv, hands, cfg)}'>"
+            f"<tr><td>{_(sd.label)}</td><td align=right style='color:{color_for(key, sv, hands, cfg)}'>"
             f"<b>{sv.format(sd.kind)}</b></td>"
             f"<td style='color:#888'>&nbsp;{sample}</td></tr>"
         )
-    # Deux colonnes pour rester compact : stats à gauche, détails à droite
+    # Two columns to stay compact: stats on the left, details on the right
     right = render_streets(totals, cfg) + render_positions(by_pos or {}, cfg) + render_shown(shown or [])
     left = f"<table cellspacing=0 cellpadding=1>{''.join(rows)}</table>"
     if not right:
@@ -195,11 +197,11 @@ def render_popup(player: str, totals: dict[str, float], cfg: dict, note: PlayerN
 
 def fit_popup(anchor: tuple[int, int, int, int], size: tuple[int, int],
               screen: tuple[int, int, int, int], margin: int = 4) -> tuple[int, int, int, int]:
-    """Position et taille du popup pour qu'il tienne entièrement dans l'écran.
+    """Position and size of the popup so that it fits entirely on the screen.
 
-    `anchor` = (x, y, largeur, hauteur) du panneau ; renvoie (x, y, largeur, hauteur).
-    On le place sous le panneau, sinon au-dessus, sinon contre le haut de l'écran ;
-    s'il reste trop grand, sa taille est réduite (il défile alors)."""
+    `anchor` = (x, y, width, height) of the panel; returns (x, y, width, height).
+    It goes below the panel, otherwise above, otherwise against the top of the
+    screen; if it is still too big, it is shrunk (and then scrolls)."""
     ax, ay, aw, ah = anchor
     sx, sy, sw, sh = screen
     w = min(size[0], sw - 2 * margin)
@@ -224,27 +226,27 @@ def _pct_cell(sv, key: str, totals: dict, cfg: dict) -> str:
 
 
 def render_streets(totals: dict[str, float], cfg: dict) -> str:
-    """Mise / fold / relance face à une mise par street, et fold selon la taille de mise."""
+    """Bet / fold / raise facing a bet by street, and fold by bet size."""
     stats = compute_all(totals)
     if not any(totals.get(k) for k in ("opp_bet_f", "opp_vs_bet_f", "opp_bet_t", "opp_vs_bet_t",
                                        "opp_bet_r", "opp_vs_bet_r")):
         return ""
-    rows = ["<tr><td colspan=3 style='color:#bbbbbb'><br><b>Par street</b></td></tr>",
-            "<tr><td colspan=3><table cellspacing=0 cellpadding=1><tr><td></td><td align=right>Mise</td>"
-            "<td align=right>Fold vs mise</td><td align=right>Relance</td></tr>"]
+    rows = [f"<tr><td colspan=3 style='color:#bbbbbb'><br><b>{_('By street')}</b></td></tr>",
+            f"<tr><td colspan=3><table cellspacing=0 cellpadding=1><tr><td></td><td align=right>{_('Bet')}</td>"
+            f"<td align=right>{_('Fold vs bet')}</td><td align=right>{_('Raise')}</td></tr>"]
     for s, name in (("f", "Flop"), ("t", "Turn"), ("r", "River")):
         cells = "".join(_pct_cell(stats[k], k, totals, cfg) for k in (f"bet_{s}", f"fvb_{s}", f"rvb_{s}"))
         rows.append(f"<tr><td>{name}</td>{cells}</tr>")
     rows.append("</table></td></tr>")
-    for key, label in (("fv_small", "Fold vs petite mise (&lt; ½ pot)"), ("fv_med", "Fold vs mise ½ à 1 pot"),
-                       ("fv_big", "Fold vs overbet"), ("overbet", "Overbets (part des mises)")):
+    for key, label in (("fv_small", _("Fold vs small bet (&lt; ½ pot)")), ("fv_med", _("Fold vs ½ to 1 pot bet")),
+                       ("fv_big", _("Fold vs overbet")), ("overbet", _("Overbets (share of bets)"))):
         rows.append(f"<tr><td>{label}</td>{_pct_cell(stats[key], key, totals, cfg)}<td></td></tr>")
     return "".join(rows)
 
 
 class StatsPopup(QScrollArea):
-    """Popup détaillé : toujours entièrement visible à l'écran (défile si besoin).
-    Clic gauche ou Échap pour le fermer."""
+    """Detailed popup: always fully visible on screen (scrolls if needed).
+    Left click or Escape closes it."""
 
     def __init__(self):
         super().__init__(None)
@@ -277,7 +279,7 @@ class StatsPopup(QScrollArea):
         x, y, w, h = fit_popup((anchor.x(), anchor.y(), anchor.width(), anchor.height()),
                                (hint.width() + 4, hint.height() + 4),
                                (avail.x(), avail.y(), avail.width(), avail.height()))
-        if h < hint.height() + 4:  # il va défiler : place pour la barre
+        if h < hint.height() + 4:  # it will scroll: room for the scrollbar
             w = min(w + bar, avail.width() - 8)
         self.setGeometry(x, y, w, h)
 
@@ -303,8 +305,8 @@ class HudPanel(QWidget):
         self.label = QLabel(self)
         self.label.setTextFormat(Qt.TextFormat.RichText)
         self.label.setStyleSheet("border:none;")
-        # Le texte riche d'un QLabel capte les clics : on les laisse au panneau
-        # pour pouvoir le déplacer et l'ouvrir au double-clic.
+        # A QLabel's rich text grabs clicks: leave them to the panel so it can
+        # be dragged and opened with a double-click.
         self.label.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
         self.setCursor(Qt.CursorShape.SizeAllCursor)
         font = QFont("Consolas")
@@ -333,10 +335,10 @@ class HudPanel(QWidget):
             filters = stats_filter_args(self.cfg, hand) if hand else {}
             by_pos = db.position_totals(self.player, **filters)
         except Exception:
-            log.exception("lecture des détails du popup impossible")
+            log.exception("could not read the popup details")
         return render_popup(self.player, self.totals, self.cfg, self.note, shown, by_pos)
 
-    # -- étiquettes et notes (clic droit) ----------------------------------
+    # -- tags and notes (right-click) --------------------------------------
     def contextMenuEvent(self, event):
         if not self.player:
             return
@@ -347,12 +349,12 @@ class HudPanel(QWidget):
         for key, label, color in tag_choices(self.cfg):
             if key == "perso":
                 continue
-            action = menu.addAction(f"● {label}" if color else "Aucune étiquette")
+            action = menu.addAction(f"● {_(label)}" if color else _("No tag"))
             action.setCheckable(True)
             action.setChecked(key == current)
             action.triggered.connect(lambda _=False, k=key: self._set_tag(k, apply_tag))
         menu.addSeparator()
-        menu.addAction("Étiquette perso et note…", self.edit_note)
+        menu.addAction(_("Custom tag and note…"), self.edit_note)
         menu.exec(event.globalPos())
 
     def _set_tag(self, key, apply_tag) -> None:
@@ -367,7 +369,7 @@ class HudPanel(QWidget):
         if dialog.exec():
             self.table.manager.save_note(dialog.result_note())
 
-    # -- déplacement à la souris ------------------------------------------
+    # -- dragging with the mouse ------------------------------------------
     def mousePressEvent(self, event):
         if event.button() == Qt.MouseButton.LeftButton:
             self._drag_from = event.globalPosition().toPoint() - self.frameGeometry().topLeft()
@@ -409,7 +411,7 @@ class TableHud:
         self.table = table
         self.max_seats = max_seats
         self.hwnd: int | None = None
-        self.panels: dict[int, HudPanel] = {}  # siège Winamax -> panneau
+        self.panels: dict[int, HudPanel] = {}  # Winamax seat -> panel
         self.hero_seat: int | None = None
         self.last_hand_at = time.time()
         self.window_missing_since: float | None = None
@@ -417,14 +419,14 @@ class TableHud:
         self._last_search = 0.0
         self._free_origin = QPoint(60 + 40 * (len(manager.tables) % 5), 60 + 40 * (len(manager.tables) % 5))
 
-    # -- données ---------------------------------------------------------
+    # -- data ------------------------------------------------------------
     def update(self, hand: Hand) -> None:
         self.last_hand_at = time.time()
         self.last_hand = hand
         self.max_seats = hand.max_seats or self.max_seats
         if hand.hero:
             self.hero_seat = hand.seat_of(hand.hero)
-        seated = {seat: name for seat, (name, _) in hand.seats.items()}
+        seated = {seat: name for seat, (name, _stack) in hand.seats.items()}
         if not self.cfg.get("show_hero") and hand.hero:
             seated = {s: n for s, n in seated.items() if n != hand.hero}
         totals = self.manager.db.totals(seated.values(), **stats_filter_args(self.cfg, hand))
@@ -444,7 +446,7 @@ class TableHud:
         self.attach_window()
         self.reposition(force=True)
 
-    # -- fenêtre de la table --------------------------------------------------
+    # -- table window ---------------------------------------------------------
     def attach_window(self) -> None:
         if not win32.IS_WINDOWS:
             return
@@ -464,7 +466,7 @@ class TableHud:
                 win32.set_owner(int(panel.winId()), self.hwnd)
 
     def table_area(self) -> tuple[float, float, float, float] | None:
-        """(x, y, largeur, hauteur) de la table en coordonnées Qt."""
+        """(x, y, width, height) of the table in Qt coordinates."""
         if not self.hwnd:
             return None
         rect = win32.client_rect(self.hwnd)
@@ -492,7 +494,7 @@ class TableHud:
 
         area = self.table_area()
         if area is None:
-            # Pas de fenêtre trouvée : HUD flottant que l'on peut déplacer
+            # No window found: a floating HUD that can be moved
             if not force:
                 return
             x0, y0, w, h = self._free_origin.x(), self._free_origin.y(), 800, 560
@@ -535,20 +537,20 @@ class TableHud:
 
 
 def fit_table(x: float, y: float, w: float, h: float, ratio: float) -> tuple[float, float, float, float]:
-    """Zone où la table est dessinée. Winamax garde les proportions de la
-    table quand on élargit (ou rétrécit) la fenêtre et la centre : les
-    positions des panneaux sont relatives à cette zone, pas à toute la fenêtre."""
+    """Area where the table is drawn. Winamax keeps the table's proportions when
+    the window is widened (or narrowed) and centres it: panel positions are
+    relative to this area, not to the whole window."""
     if not ratio or w <= 0 or h <= 0:
         return x, y, w, h
-    if w / h > ratio:  # fenêtre trop large : bandes à gauche et à droite
+    if w / h > ratio:  # window too wide: bands on the left and right
         tw = h * ratio
         return x + (w - tw) / 2, y, tw, h
-    th = w / ratio  # fenêtre trop haute : bandes en haut et en bas
+    th = w / ratio  # window too tall: bands at the top and bottom
     return x, y + (h - th) / 2, w, th
 
 
 def _physical_to_logical(x: int, y: int, w: int, h: int) -> tuple[float, float, float, float]:
-    """Convertit des pixels physiques Win32 en coordonnées Qt (écrans à 125 %, 150 %...)."""
+    """Converts physical Win32 pixels to Qt coordinates (screens at 125 %, 150 %...)."""
     for screen in QGuiApplication.screens():
         geo = screen.geometry()
         dpr = screen.devicePixelRatio()
@@ -582,13 +584,13 @@ class HudManager(QObject):
         self.follow_timer.timeout.connect(self.reposition_all)
         self.follow_timer.start(150)
 
-        # Réglages modifiés ailleurs (application d'analyse, éditeur) : rechargement automatique
+        # Settings changed elsewhere (analysis app, text editor): reloaded automatically
         self._config_mtime = self._read_config_mtime()
         self.config_timer = QTimer(self)
         self.config_timer.timeout.connect(self.check_config_file)
         self.config_timer.start(2000)
 
-        # Vidage régulier du journal de la base (sinon il grossit sans fin)
+        # Regularly empty the database journal (otherwise it grows forever)
         self.checkpoint_timer = QTimer(self)
         self.checkpoint_timer.timeout.connect(self.db.checkpoint)
         self.checkpoint_timer.start(10 * 60 * 1000)
@@ -609,13 +611,13 @@ class HudManager(QObject):
             try:
                 self.reload_config(load_config())
             except Exception:
-                log.exception("rechargement de la configuration impossible")
+                log.exception("could not reload the configuration")
 
     def poll(self) -> None:
         try:
             hands = self.watcher.poll()
-        except Exception:  # ne jamais faire planter le HUD
-            log.exception("erreur de lecture des historiques")
+        except Exception:  # never crash the HUD
+            log.exception("error while reading hand histories")
             return
         latest: dict[str, Hand] = {}
         for hand in hands:
@@ -625,19 +627,19 @@ class HudManager(QObject):
             if hud is None:
                 hud = TableHud(self, table, hand.max_seats)
                 self.tables[table] = hud
-                log.info("nouvelle table : %s (%s-max)", table, hand.max_seats)
+                log.info("new table: %s (%s-max)", table, hand.max_seats)
             try:
                 hud.update(hand)
             except Exception:
-                log.exception("erreur d'affichage sur la table %s", table)
+                log.exception("display error on table %s", table)
         if hands:
             self.session_hands += len(hands)
-            log.info("%d nouvelle(s) main(s)", len(hands))
+            log.info("%d new hand(s)", len(hands))
         for table in [t for t, h in self.tables.items() if h.expired()]:
             self.tables.pop(table).close()
-            log.info("table fermée : %s", table)
+            log.info("table closed: %s", table)
 
-    # -- actions du menu ----------------------------------------------------
+    # -- menu actions -------------------------------------------------------
     def set_hidden(self, hidden: bool) -> None:
         self.hidden = hidden
         if not hidden:
@@ -647,7 +649,7 @@ class HudManager(QObject):
         self.cfg.clear()
         self.cfg.update(cfg)
         self.refresh_all()
-        log.info("configuration rechargée")
+        log.info("configuration reloaded")
 
     def reset_layouts(self) -> None:
         try:
@@ -656,7 +658,7 @@ class HudManager(QObject):
             pass
         self.layouts = Layouts(self.layouts_path)
         self.reposition_all(force=True)
-        log.info("positions des panneaux réinitialisées")
+        log.info("panel positions reset")
 
     def refresh_all(self) -> None:
         for hud in self.tables.values():
@@ -667,11 +669,11 @@ class HudManager(QObject):
                 hud.update(hud.last_hand)
 
     def save_note(self, note: PlayerNote) -> None:
-        """Enregistre et met à jour tous les panneaux de ce joueur (multi-tables)."""
+        """Saves and updates every panel of this player (multi-tabling)."""
         try:
             self.db.save_note(note)
         except Exception:
-            log.exception("enregistrement de la note impossible (%s)", note.player)
+            log.exception("could not save the note (%s)", note.player)
             return
         saved = self.db.note(note.player)
         for hud in self.tables.values():
@@ -688,7 +690,7 @@ INSTANCE_NAME = "opentracker-poker-hud"
 
 
 def notify_running_instance(message: bytes = b"show") -> bool:
-    """Si openTracker tourne déjà, lui demande d'ouvrir sa fenêtre. Vrai si c'est le cas."""
+    """If openTracker is already running, asks it to open its window. True if so."""
     from PySide6.QtNetwork import QLocalSocket
     sock = QLocalSocket()
     sock.connectToServer(INSTANCE_NAME)
@@ -702,7 +704,7 @@ def notify_running_instance(message: bytes = b"show") -> bool:
 
 
 def set_windows_app_id() -> None:
-    """Icône de openTracker (et non de Python) dans la barre des tâches Windows."""
+    """openTracker's icon (not Python's) in the Windows taskbar."""
     if sys.platform == "win32":
         try:
             import ctypes
@@ -719,12 +721,12 @@ def run_hud(db: Database, watcher: HistoryWatcher, cfg: dict, layouts_path: Path
     from opentracker.hud.tray import Tray, app_icon
     app.setWindowIcon(app_icon())
     if notify_running_instance():
-        log.info("openTracker tourne déjà : sa fenêtre est ouverte à la place")
+        log.info("openTracker is already running: opening its window instead")
         return 0
     manager = HudManager(db, watcher, cfg, layouts_path)
     tray = Tray(app, manager, history_dirs or [])
 
-    # Instance unique : un second lancement (raccourci, double-clic) ouvre la fenêtre
+    # Single instance: a second launch (shortcut, double-click) opens the window
     from PySide6.QtNetwork import QLocalServer
     QLocalServer.removeServer(INSTANCE_NAME)
     server = QLocalServer()
@@ -737,11 +739,11 @@ def run_hud(db: Database, watcher: HistoryWatcher, cfg: dict, layouts_path: Path
             tray.open_analysis()
     server.newConnection.connect(on_connection)
     server.listen(INSTANCE_NAME)
-    app._opentracker_refs = (manager, tray, server)  # garde les objets en vie
+    app._opentracker_refs = (manager, tray, server)  # keeps the objects alive
     if open_window:
         QTimer.singleShot(300, tray.open_analysis)
-    log.info("HUD lancé. Ouvrez une table Winamax ; menu dans la barre des tâches, Ctrl+C pour quitter.")
-    # Laisse Ctrl+C fonctionner dans la console
+    log.info("HUD started. Open a Winamax table; menu in the taskbar, Ctrl+C to quit.")
+    # Lets Ctrl+C work in the console
     import signal
     signal.signal(signal.SIGINT, lambda *_: app.quit())
     tick = QTimer()

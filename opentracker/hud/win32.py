@@ -1,7 +1,7 @@
-"""Accès aux fenêtres Windows (via ctypes, sans dépendance).
+"""Access to Windows windows (through ctypes, no dependency).
 
-Sur un autre système, les fonctions renvoient des valeurs neutres pour que
-le reste du programme fonctionne (HUD flottant, tests).
+On other systems the functions return neutral values so that the rest of
+the program works (floating HUD, tests).
 """
 
 from __future__ import annotations
@@ -66,7 +66,7 @@ def list_windows() -> list[WindowInfo]:
 
 
 def find_table_window(table_name: str, extra: str = "") -> WindowInfo | None:
-    """Cherche la fenêtre dont le titre contient le nom de la table."""
+    """Finds the window whose title contains the table name."""
     needle = table_name.lower()
     extra = extra.lower()
     matches = [
@@ -76,7 +76,7 @@ def find_table_window(table_name: str, extra: str = "") -> WindowInfo | None:
     ]
     if not matches:
         return None
-    # préfère le titre le plus court (évite les fenêtres "Historique - Nice 05 ...")
+    # prefer the shortest title (avoids windows like "Historique - Nice 05 ...")
     return min(matches, key=lambda w: len(w.title))
 
 
@@ -89,7 +89,7 @@ def is_minimized(hwnd: int) -> bool:
 
 
 def client_rect(hwnd: int) -> Rect | None:
-    """Zone cliente de la fenêtre en pixels physiques écran."""
+    """Client area of the window in physical screen pixels."""
     if not IS_WINDOWS:
         return None
     rect = wintypes.RECT()
@@ -102,8 +102,8 @@ def client_rect(hwnd: int) -> Rect | None:
 
 
 def set_owner(child_hwnd: int, owner_hwnd: int) -> bool:
-    """Rend `child` propriété de `owner` : il reste au-dessus de la table,
-    suit son ordre d'empilement et disparaît quand elle est réduite."""
+    """Makes `child` owned by `owner`: it stays above the table, follows its
+    stacking order and disappears when it is minimised."""
     if not IS_WINDOWS:
         return False
     _SetWindowLongPtr(child_hwnd, GWLP_HWNDPARENT, owner_hwnd)
@@ -111,11 +111,11 @@ def set_owner(child_hwnd: int, owner_hwnd: int) -> bool:
 
 
 def winamax_table_open() -> bool:
-    """Vrai si une fenêtre de table Winamax est ouverte (« Winamax <table> »).
-    La fenêtre du lobby s'appelle simplement « Winamax »."""
+    """True if a Winamax table window is open ("Winamax <table>").
+    The lobby window is just called "Winamax"."""
     if not IS_WINDOWS:
         return False
     try:
         return any(w.title.startswith("Winamax ") and w.title.strip() != "Winamax" for w in list_windows())
     except Exception:
-        return True  # dans le doute, on bloque le calculateur
+        return True  # when in doubt, block the calculator

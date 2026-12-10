@@ -1,5 +1,5 @@
-"""Requêtes d'analyse du héros pour l'application locale (revue de mains,
-ranges, sessions...). Analyse a posteriori de l'historique uniquement."""
+"""Hero analysis queries for the local app (hand review, ranges, sessions...).
+Only analyses the history after the fact."""
 
 from __future__ import annotations
 
@@ -7,6 +7,7 @@ from collections import defaultdict
 from datetime import datetime, timezone
 
 from opentracker.db import Database
+from opentracker.i18n import N_
 
 RANKS = "AKQJT98765432"
 POSITIONS = ["UTG", "UTG+1", "UTG+2", "MP", "LJ", "HJ", "CO", "BTN", "SB", "BB"]
@@ -20,31 +21,35 @@ def main_hero(db: Database) -> str | None:
 
 
 # --------------------------------------------------------------------------
-# Revue de mains
+# Hand review
 # --------------------------------------------------------------------------
 
 SORTS = {
     "date": "h.played_at DESC, h.hand_id DESC",
     "pot": "h.pot / h.bb DESC",
-    "gain": "ph.net_bb DESC",
-    "perte": "ph.net_bb ASC",
+    "win": "ph.net_bb DESC",
+    "loss": "ph.net_bb ASC",
 }
+# Former French filter values, still accepted
+_ALIASES = {"gain": "win", "perte": "loss", "gagnee": "won", "perdue": "lost", "oui": "yes", "non": "no",
+            "ecart": "deviation", "tendance": "trend", "conforme": "ok"}
 
 
 def hand_list(db: Database, hero: str, position: str = "", result: str = "", min_pot_bb: float = 0,
               bb: float = 0, showdown: str = "", cards: str = "", sort: str = "date",
               limit: int = 200, offset: int = 0, mark: str = "", opponent: str = "",
               gto: str = "", include_gto: bool = False) -> dict:
-    """Mains du héros filtrées. `result` : gagnée/perdue ; `showdown` : oui/non ;
-    `cards` : classe de main de départ (AKs, 77...) ; `mark` : « * » pour toute main
-    marquée, ou une étiquette précise."""
+    """The hero's hands, filtered. `result`: won/lost; `showdown`: yes/no;
+    `cards`: starting hand class (AKs, 77...); `mark`: "*" for any marked hand,
+    or a specific tag."""
+    result, showdown, gto, sort = (_ALIASES.get(v, v) for v in (result, showdown, gto, sort))
     where, params = ["ph.player = ?"], [hero]
     if position:
         where.append("ph.position = ?")
         params.append(position)
-    if result == "gagnee":
+    if result == "won":
         where.append("ph.net > 0")
-    elif result == "perdue":
+    elif result == "lost":
         where.append("ph.net < 0")
     if min_pot_bb:
         where.append("h.pot >= ? * h.bb")
@@ -52,20 +57,20 @@ def hand_list(db: Database, hero: str, position: str = "", result: str = "", min
     if bb:
         where.append("ABS(h.bb - ?) < 1e-6")
         params.append(bb)
-    if showdown == "oui":
+    if showdown == "yes":
         where.append("ph.wtsd = 1")
-    elif showdown == "non":
+    elif showdown == "no":
         where.append("ph.wtsd = 0")
-    if opponent:  # pots disputés contre ce joueur : les deux ont mis de l'argent volontairement
+    if opponent:  # pots played against this player: both put money in voluntarily
         where.append("ph.vpip = 1 AND EXISTS (SELECT 1 FROM player_hands o WHERE o.hand_id = ph.hand_id "
                      "AND o.player = ? AND o.vpip = 1)")
         params.append(opponent)
-    if gto == "ecart":
-        where.append("g.status IN ('trop large', 'trop serré', 'action différente')")
-    elif gto == "tendance":
-        where.append("g.status = 'écart de tendance'")
-    elif gto == "conforme":
-        where.append("g.status = 'conforme'")
+    if gto == "deviation":
+        where.append("g.status IN ('too loose', 'too tight', 'different action')")
+    elif gto == "trend":
+        where.append("g.status = 'trend gap'")
+    elif gto == "ok":
+        where.append("g.status = 'ok'")
     if mark == "*":
         where.append("m.hand_id IS NOT NULL")
     elif mark:
@@ -93,16 +98,16 @@ def hand_list(db: Database, hero: str, position: str = "", result: str = "", min
 
 
 # --------------------------------------------------------------------------
-# Ranges : grille 13×13
+# Ranges: 13×13 grid
 # --------------------------------------------------------------------------
 
 def hand_class(cards: str | None) -> str | None:
-    """'Ah Kd' -> 'AKo', 'Qs Qc' -> 'QQ', 'Th 9h' -> 'T9s'. None si inconnu."""
+    """'Ah Kd' -> 'AKo', 'Qs Qc' -> 'QQ', 'Th 9h' -> 'T9s'. None if unknown."""
     if not cards:
         return None
     parts = cards.split()
     if len(parts) != 2 or any(len(p) < 2 for p in parts):
-        return None  # Omaha ou format inattendu
+        return None  # Omaha or unexpected format
     (r1, s1), (r2, s2) = [(p[0].upper(), p[-1].lower()) for p in parts]
     if r1 not in RANKS or r2 not in RANKS:
         return None
@@ -114,7 +119,7 @@ def hand_class(cards: str | None) -> str | None:
 
 
 def grid_labels() -> list[list[str]]:
-    """Grille classique : paires sur la diagonale, suitées au-dessus, offsuit en dessous."""
+    """Classic grid: pairs on the diagonal, suited above, offsuit below."""
     out = []
     for i, a in enumerate(RANKS):
         row = []
@@ -204,7 +209,7 @@ def session_report(db: Database, hero: str, gap_minutes: int = 30) -> dict:
             "hands": s["hands"], "net": s["net"], "net_bb": s["net_bb"], "tables": len(s["tables"]),
             "hands_per_hour": round(60 * s["hands"] / minutes),
         }))
-    days = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"]
+    days = [N_("Monday"), N_("Tuesday"), N_("Wednesday"), N_("Thursday"), N_("Friday"), N_("Saturday"), N_("Sunday")]
     total_hands = sum(s["hands"] for s in out_sessions)
     return {
         "sessions": list(reversed(out_sessions)),
@@ -221,11 +226,11 @@ def session_report(db: Database, hero: str, gap_minutes: int = 30) -> dict:
 
 
 # --------------------------------------------------------------------------
-# Adversaires réguliers
+# Regular opponents
 # --------------------------------------------------------------------------
 
 def opponents(db: Database, hero: str, min_hands: int = 50, limit: int = 150) -> list[dict]:
-    """Joueurs les plus croisés, avec tes résultats dans les pots disputés contre eux."""
+    """The players met most, with your results in the pots played against them."""
     from opentracker.profile import classify
     from opentracker.stats import compute_all
     rows = db.conn.execute(
@@ -263,7 +268,7 @@ def opponents(db: Database, hero: str, min_hands: int = 50, limit: int = 150) ->
 
 
 def hero_rfi_cells(db: Database, hero: str, position: str, max_seats: int | None = None) -> dict[str, dict]:
-    """Par main de départ : occasions d'ouvrir et ouvertures du héros à une position."""
+    """Per starting hand: chances to open and the hero's opens from a position."""
     where, params = ["ph.player = ?", "ph.position = ?", "h.hero_cards IS NOT NULL", "ph.opp_unopened = 1"], \
         [hero, position]
     if max_seats:

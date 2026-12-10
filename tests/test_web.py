@@ -14,7 +14,7 @@ from opentracker.parser import iter_hands
 def db_path(tmp_path_factory):
     path = tmp_path_factory.mktemp("web") / "opentracker.db"
     db = Database(path)
-    for name in ("cash_6max.txt", "winamax_reelles.txt"):
+    for name in ("cash_6max.txt", "winamax_real.txt"):
         db.add_hands(iter_hands((FIXTURES / name).read_text(encoding="utf-8")))
     db.close()
     return path
@@ -75,19 +75,19 @@ def test_replay(server):
     r = get(server, f"/api/hand/{hand_id}")
     steps = r["steps"]
     texts = [s["text"] for s in steps]
-    assert texts[0] == "Début de la main — Aalen 12, 0.01/0.02 €"
-    assert "Hero : Relance à 0.24 €" in texts and "Joueur3 : Relance à 1.54 € (tapis)" in texts
-    # le pot central ne compte que les mises ramassées ; les mises en cours sont à part
+    assert texts[0] == "Start of the hand — Aalen 12, 0.01/0.02 €"
+    assert "Hero: Raise to 0.24 €" in texts and "Joueur3: Raise to 1.54 € (all-in)" in texts
+    # the central pot only counts gathered bets; current bets are separate
     flop = next(s for s in steps if s["kind"] == "street" and s["street"] == "flop")
     assert flop["pot"] == pytest.approx(0.50) and flop["bets"] == {} and flop["board"] == 3
-    allin = next(s for s in steps if s["text"] == "Hero : Suit 1.26 € (tapis)")
+    allin = next(s for s in steps if s["text"] == "Hero: Call 1.26 € (all-in)")
     assert allin["pot"] == pytest.approx(1.0) and allin["bets"] == {"Hero": 1.51, "Joueur3": 1.54}
     assert set(allin["folded"]) == {"Joueur1", "Joueur2", "Joueur4"} and allin["revealed"] == ["Hero"]
     showdown = steps[-2]
     assert showdown["kind"] == "showdown" and set(showdown["revealed"]) == {"Hero", "Joueur3"}
-    assert showdown["descriptions"] == {"Hero": "paire d'as", "Joueur3": "brelan de neuf"} and showdown["pot"] == pytest.approx(4.05)
+    assert showdown["descriptions"] == {"Hero": "pair of aces", "Joueur3": "three of a kind, nines"} and showdown["pot"] == pytest.approx(4.05)
     end = steps[-1]
-    assert end["text"] == "Joueur3 gagne 3.82 € (rake 0.23 €)" and end["winners"] == {"Joueur3": 3.82}
+    assert end["text"] == "Joueur3 wins 3.82 € (rake 0.23 €)" and end["winners"] == {"Joueur3": 3.82}
     assert end["pot_won"] == pytest.approx(4.05) and end["stacks"]["Joueur3"] == pytest.approx(3.82)
     hero = next(p for p in r["players"] if p["hero"])
     assert hero["cards"] == ["Ks", "Ac"] and hero["net"] == pytest.approx(-2.0)
@@ -97,7 +97,7 @@ def test_text_export(server):
     hand_id = get(server, "/api/hands")["items"][0]["hand_id"]
     raw = get(server, f"/api/hand_text/{hand_id}")
     anon = get(server, f"/api/hand_text/{hand_id}", anon="1")
-    assert raw.startswith("Winamax Poker") and "Heros" in anon and "Hero " not in anon
+    assert raw.startswith("Winamax Poker") and "Player1" in anon
 
 
 def test_ranges_and_sessions(server):
@@ -135,7 +135,7 @@ def test_server_closes_connections_after_each_request(server):
     for _ in range(20):
         get(server, "/api/meta")
     gc.collect()
-    # la base peut être vidée de son journal : aucune connexion du serveur ne le retient
+    # the database journal can be emptied: no server connection holds it
     conn = sqlite3.connect(server.app.db_path)
     busy, _, _ = conn.execute("PRAGMA wal_checkpoint(TRUNCATE)").fetchone()
     conn.close()

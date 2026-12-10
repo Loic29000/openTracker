@@ -1,15 +1,15 @@
 <!doctype html>
-<html lang="fr">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>openTracker — analyse</title>
+<title>openTracker</title>
 <style>
 :root { --bg:#121417; --panel:#1b1e23; --panel2:#22262c; --line:#2d323a; --text:#e8e8e8; --muted:#9aa5b1;
-  --pos:#7ddc6f; --neg:#ff6b6b; --acc:#ff6fa8; --blue:#4fa3ff; --yel:#ffd84a; --felt:#1f5a46; }
-:root[data-theme="clair"] { --bg:#f3f4f6; --panel:#ffffff; --panel2:#eceef1; --line:#d9dce1; --text:#1d2127;
-  --muted:#5f6b78; --pos:#2e8b3e; --neg:#d03030; --acc:#d6407e; --blue:#1f6fd1; --yel:#a87b00; --felt:#2f7a5f; }
-:root[data-theme="clair"] .chart text { fill:#5f6b78; }
+  --pos:#7ddc6f; --neg:#ff6b6b; --acc:#21b5a0; --blue:#4fa3ff; --yel:#ffd84a; --felt:#1f5a46; }
+:root[data-theme="light"] { --bg:#f3f4f6; --panel:#ffffff; --panel2:#eceef1; --line:#d9dce1; --text:#1d2127;
+  --muted:#5f6b78; --pos:#2e8b3e; --neg:#d03030; --acc:#178a7a; --blue:#1f6fd1; --yel:#a87b00; --felt:#2f7a5f; }
+:root[data-theme="light"] .chart text { fill:#5f6b78; }
 * { box-sizing:border-box; }
 body { margin:0; background:var(--bg); color:var(--text); font:14px/1.45 "Segoe UI", system-ui, sans-serif; }
 header { display:flex; align-items:center; gap:16px; padding:10px 18px; border-bottom:1px solid var(--line);
@@ -120,7 +120,7 @@ tbody tr:hover { background:color-mix(in srgb, var(--panel2) 60%, transparent); 
 ::-webkit-scrollbar-thumb { background:var(--line); border-radius:6px; }
 ::-webkit-scrollbar-track { background:transparent; }
 
-/* ---------- écrans étroits / petites fenêtres ---------- */
+/* ---------- narrow screens / small windows ---------- */
 @media (max-width: 980px) {
   main { padding:10px; }
   header { padding:8px 10px; gap:10px; }
@@ -156,89 +156,89 @@ tbody tr:hover { background:color-mix(in srgb, var(--panel2) 60%, transparent); 
 <header>
   <h1><span>openTracker</span></h1>
   <nav id="nav">
-    <button data-group="accueil">Accueil</button>
-    <button data-group="mains">Mes mains</button>
-    <button data-group="progres">Progression</button>
-    <button data-group="adversaires">Adversaires</button>
-    <button data-group="etude">Étude</button>
-    <button data-group="reglages">Réglages</button>
+    <button data-group="home">Home</button>
+    <button data-group="hands">My hands</button>
+    <button data-group="progress">Progress</button>
+    <button data-group="opponents">Opponents</button>
+    <button data-group="study">Study</button>
+    <button data-group="settings">Settings</button>
   </nav>
   <div id="who"></div>
 </header>
 <div id="subnav"></div>
 <main>
 
-<!-- ======================= Revue de mains ======================= -->
-<!-- ======================= Tableau de bord ======================= -->
-<div class="tab on" id="tab-bord">
+<!-- ======================= Dashboard ======================= -->
+<div class="tab on" id="tab-dashboard">
   <div class="kpis" id="d-kpis"></div>
-  <section><h2>Courbe de gains (€)</h2><div id="d-money"></div></section>
-  <section><h2>Courbe de gains (big blinds)</h2><div id="d-bb"></div></section>
+  <section><h2>Winnings graph (€)</h2><div id="d-money"></div></section>
+  <section><h2>Winnings graph (big blinds)</h2><div id="d-bb"></div></section>
   <div class="row">
-    <section class="grow"><h2>Fuites possibles</h2>
-      <p class="note">Tes stats comparées à des fourchettes indicatives de cash game 6-max, des plus importantes aux moins importantes.</p>
+    <section class="grow"><h2>Possible leaks</h2>
+      <p class="note">Your stats compared with indicative 6-max cash game ranges, most important first.</p>
       <table><tbody id="d-leaks"></tbody></table></section>
-    <section class="grow"><h2>Toutes tes stats</h2><div class="scroll" style="max-height:420px">
-      <table><thead><tr><th>Stat</th><th class="n">Valeur</th><th class="n">Échantillon</th><th>Description</th></tr></thead><tbody id="d-stats"></tbody></table></div></section>
+    <section class="grow"><h2>All your stats</h2><div class="scroll" style="max-height:420px">
+      <table><thead><tr><th>Stat</th><th class="n">Value</th><th class="n">Sample</th><th>Description</th></tr></thead><tbody id="d-stats"></tbody></table></div></section>
   </div>
   <div class="row">
-    <section class="grow"><h2>Par position</h2><table><thead><tr><th></th><th class="n">Mains</th><th class="n">Gains</th><th class="n">BB/100</th></tr></thead><tbody id="d-pos"></tbody></table></section>
-    <section class="grow"><h2>Par limite</h2><table><thead><tr><th></th><th class="n">Mains</th><th class="n">Gains</th><th class="n">BB/100</th></tr></thead><tbody id="d-stake"></tbody></table></section>
-    <section class="grow"><h2>Par format</h2><table><thead><tr><th></th><th class="n">Mains</th><th class="n">Gains</th><th class="n">BB/100</th></tr></thead><tbody id="d-format"></tbody></table></section>
+    <section class="grow"><h2>By position</h2><table><thead><tr><th></th><th class="n">Hands</th><th class="n">Winnings</th><th class="n">BB/100</th></tr></thead><tbody id="d-pos"></tbody></table></section>
+    <section class="grow"><h2>By stakes</h2><table><thead><tr><th></th><th class="n">Hands</th><th class="n">Winnings</th><th class="n">BB/100</th></tr></thead><tbody id="d-stake"></tbody></table></section>
+    <section class="grow"><h2>By format</h2><table><thead><tr><th></th><th class="n">Hands</th><th class="n">Winnings</th><th class="n">BB/100</th></tr></thead><tbody id="d-format"></tbody></table></section>
   </div>
 </div>
 
-<div class="tab" id="tab-mains">
+<!-- ======================= Hand review ======================= -->
+<div class="tab" id="tab-hands">
   <div class="row">
     <section class="grow" style="flex-basis:520px">
-      <h2>Mains</h2>
+      <h2>Hands</h2>
       <div class="filters">
-        <label>Position <select id="f-pos"><option value="">Toutes</option></select></label>
-        <label>Résultat <select id="f-res"><option value="">Tous</option><option value="gagnee">Gagnées</option><option value="perdue">Perdues</option></select></label>
-        <label>Abattage <select id="f-sd"><option value="">Tous</option><option value="oui">Oui</option><option value="non">Non</option></select></label>
-        <label>Pot min. (bb) <input id="f-pot" type="number" min="0" step="5" style="width:80px"></label>
-        <label>Limite <select id="f-bb"><option value="">Toutes</option></select></label>
-        <label>Main <input id="f-cards" placeholder="ex. AKs, 77" style="width:90px"></label>
-        <label>Marquées <select id="f-mark"><option value="">Toutes les mains</option><option value="*">★ Toutes les marquées</option></select></label>
-        <label>Comparaison GTO <select id="f-gto"><option value="">Toutes</option><option value="ecart">Mes écarts préflop</option>
-          <option value="tendance">Écarts de tendance (c-bet)</option><option value="conforme">Conformes</option></select></label>
-        <label>Tri <select id="f-sort"><option value="date">Plus récentes</option><option value="pot">Plus gros pots</option><option value="perte">Plus grosses pertes</option><option value="gain">Plus gros gains</option></select></label>
-        <button class="b p" id="f-go">Filtrer</button>
+        <label>Position <select id="f-pos"><option value="">All</option></select></label>
+        <label>Result <select id="f-res"><option value="">All</option><option value="won">Won</option><option value="lost">Lost</option></select></label>
+        <label>Showdown <select id="f-sd"><option value="">All</option><option value="yes">Yes</option><option value="no">No</option></select></label>
+        <label>Min. pot (bb) <input id="f-pot" type="number" min="0" step="5" style="width:80px"></label>
+        <label>Stakes <select id="f-bb"><option value="">All</option></select></label>
+        <label>Hand <input id="f-cards" placeholder="e.g. AKs, 77" style="width:90px"></label>
+        <label>Marked <select id="f-mark"><option value="">All hands</option><option value="*">★ All marked hands</option></select></label>
+        <label>GTO comparison <select id="f-gto"><option value="">All</option><option value="deviation">My preflop deviations</option>
+          <option value="trend">Trend gaps (c-bet)</option><option value="ok">In line</option></select></label>
+        <label>Sort <select id="f-sort"><option value="date">Most recent</option><option value="pot">Biggest pots</option><option value="loss">Biggest losses</option><option value="win">Biggest wins</option></select></label>
+        <button class="b p" id="f-go">Filter</button>
       </div>
       <p class="note" id="h-count"></p>
-      <div class="scroll"><table><thead><tr><th>Date</th><th>Pos.</th><th>Cartes</th><th class="n">Pot</th><th class="n">Résultat</th><th>Abatt.</th><th title="Comparaison avec la référence GTO">GTO</th><th>Marques</th></tr></thead>
+      <div class="scroll"><table><thead><tr><th>Date</th><th>Pos.</th><th>Cards</th><th class="n">Pot</th><th class="n">Result</th><th>SD</th><th title="Comparison with the GTO reference">GTO</th><th>Marks</th></tr></thead>
       <tbody id="h-rows"></tbody></table></div>
-      <div class="ctrl"><button class="b" id="h-more">Afficher plus</button></div>
+      <div class="ctrl"><button class="b" id="h-more">Show more</button></div>
     </section>
     <section class="grow" id="replayer" style="flex-basis:560px">
       <div class="rp-head">
-        <div><h2 id="r-title" style="margin:0">Rejoueur</h2><div id="r-sub" class="note" style="margin:2px 0 0">Choisis une main dans la liste.</div></div>
+        <div><h2 id="r-title" style="margin:0">Replayer</h2><div id="r-sub" class="note" style="margin:2px 0 0">Pick a hand in the list.</div></div>
         <div class="seg" id="r-unit"><button data-u="eur" class="on">€</button><button data-u="bb">bb</button></div>
       </div>
       <div id="r-table" class="rp-table"></div>
       <div class="rp-now" id="r-now"></div>
       <div class="rp-ctrl">
-        <button class="b icon" data-go="first" title="Début (Origine)">⏮</button>
-        <button class="b icon" data-go="prev" title="Action précédente (←)">◀</button>
-        <button class="b p icon" id="r-play" title="Lecture automatique (Espace)">▶</button>
-        <button class="b icon" data-go="next" title="Action suivante (→)">▶|</button>
-        <button class="b icon" data-go="street" title="Street suivante">⏭</button>
+        <button class="b icon" data-go="first" title="Start (Home)">⏮</button>
+        <button class="b icon" data-go="prev" title="Previous action (←)">◀</button>
+        <button class="b p icon" id="r-play" title="Autoplay (Space)">▶</button>
+        <button class="b icon" data-go="next" title="Next action (→)">▶|</button>
+        <button class="b icon" data-go="street" title="Next street">⏭</button>
         <input type="range" id="r-progress" min="0" value="0" style="flex:1;min-width:120px">
-        <select id="r-speed" title="Vitesse"><option value="1400">Lent</option><option value="900" selected>Normal</option><option value="450">Rapide</option></select>
+        <select id="r-speed" title="Speed"><option value="1400">Slow</option><option value="900" selected>Normal</option><option value="450">Fast</option></select>
       </div>
       <div class="rp-streets" id="r-streets"></div>
       <div class="ctrl rp-export">
-        <button class="b" id="x-txt">Exporter en texte</button><button class="b" id="x-anon">Texte anonymisé</button>
-        <button class="b" id="x-png">Exporter en image</button>
+        <button class="b" id="x-txt">Export as text</button><button class="b" id="x-anon">Anonymised text</button>
+        <button class="b" id="x-png">Export as image</button>
       </div>
       <div class="card" id="mk-box" style="display:none;margin:8px 0">
         <div class="ctrl" id="mk-tags"></div>
-        <div class="ctrl"><input id="mk-new" placeholder="autre étiquette" style="width:150px"><button class="b" id="mk-add">Ajouter</button></div>
-        <textarea id="mk-comment" rows="2" style="width:100%" placeholder="Commentaire sur cette main"></textarea>
-        <div class="ctrl"><button class="b p" id="mk-save">Enregistrer la marque</button><span id="mk-msg" class="note"></span></div>
+        <div class="ctrl"><input id="mk-new" placeholder="other tag" style="width:150px"><button class="b" id="mk-add">Add</button></div>
+        <textarea id="mk-comment" rows="2" style="width:100%" placeholder="Comment on this hand"></textarea>
+        <div class="ctrl"><button class="b p" id="mk-save">Save the mark</button><span id="mk-msg" class="note"></span></div>
       </div>
       <div class="card" id="gr-box" style="display:none;margin:8px 0"></div>
-      <h2 style="margin-top:12px">Déroulé de la main</h2>
+      <h2 style="margin-top:12px">Hand history</h2>
       <div class="steps" id="r-steps"></div>
     </section>
   </div>
@@ -247,14 +247,14 @@ tbody tr:hover { background:color-mix(in srgb, var(--panel2) 60%, transparent); 
 <!-- ======================= Ranges ======================= -->
 <div class="tab" id="tab-ranges">
   <section>
-    <h2>Résultats par main de départ</h2>
+    <h2>Results by starting hand</h2>
     <div class="filters">
-      <label>Position <select id="g-pos"><option value="">Toutes</option></select></label>
-      <label>Limite <select id="g-bb"><option value="">Toutes</option></select></label>
-      <label>Couleur selon <select id="g-metric"><option value="bb100">BB/100</option><option value="vpip">% jouée (VPIP)</option><option value="pfr">% relancée (PFR)</option><option value="n">Nombre de mains</option></select></label>
-      <button class="b p" id="g-go">Afficher</button>
+      <label>Position <select id="g-pos"><option value="">All</option></select></label>
+      <label>Stakes <select id="g-bb"><option value="">All</option></select></label>
+      <label>Colour by <select id="g-metric"><option value="bb100">BB/100</option><option value="vpip">% played (VPIP)</option><option value="pfr">% raised (PFR)</option><option value="n">Number of hands</option></select></label>
+      <button class="b p" id="g-go">Show</button>
     </div>
-    <p class="note" id="g-info">Survole une case pour le détail. Clique pour voir ces mains dans la revue.</p>
+    <p class="note" id="g-info">Hover a cell for details. Click to see these hands in the review.</p>
     <div class="grid13" id="g-grid"></div>
   </section>
 </div>
@@ -262,132 +262,132 @@ tbody tr:hover { background:color-mix(in srgb, var(--panel2) 60%, transparent); 
 <!-- ======================= All-in EV ======================= -->
 <div class="tab" id="tab-ev">
   <section>
-    <h2>Gains réels et gains à la régulière (all-in EV)</h2>
-    <p class="note">Pour chaque all-in où toutes les cartes ont été montrées avant la river, les gains sont remplacés
-      par l'espérance au moment du tapis. L'écart entre les deux courbes mesure la chance (ou la malchance).</p>
+    <h2>Actual winnings and all-in EV</h2>
+    <p class="note">For every all-in where all cards were shown before the river, the result is replaced by the
+      expected value at the moment of the all-in. The gap between the two lines measures luck (good or bad).</p>
     <div class="kpis" id="ev-kpis"></div>
-    <div id="ev-chart"><p class="muted">Calcul en cours…</p></div>
+    <div id="ev-chart"><p class="muted">Computing…</p></div>
   </section>
-  <section><h2>All-in récents</h2><div class="scroll"><table><thead><tr><th>Date</th><th>Cartes</th><th>Contre</th><th>Board au tapis</th>
-    <th class="n">Équité</th><th class="n">Réel</th><th class="n">EV</th></tr></thead><tbody id="ev-rows"></tbody></table></div></section>
+  <section><h2>Recent all-ins</h2><div class="scroll"><table><thead><tr><th>Date</th><th>Cards</th><th>Against</th><th>Board at all-in</th>
+    <th class="n">Equity</th><th class="n">Actual</th><th class="n">EV</th></tr></thead><tbody id="ev-rows"></tbody></table></div></section>
 </div>
 
 <!-- ======================= Sessions ======================= -->
 <div class="tab" id="tab-sessions">
   <div class="kpis" id="s-kpis"></div>
   <div class="row">
-    <section class="grow"><h2>Résultats selon l'heure de jeu (BB/100)</h2><div class="bars" id="s-hours"></div></section>
-    <section class="grow"><h2>Selon le jour</h2><table><thead><tr><th>Jour</th><th class="n">Mains</th><th class="n">Gains</th><th class="n">BB/100</th></tr></thead><tbody id="s-days"></tbody></table></section>
+    <section class="grow"><h2>Results by time of day (BB/100)</h2><div class="bars" id="s-hours"></div></section>
+    <section class="grow"><h2>By day</h2><table><thead><tr><th>Day</th><th class="n">Hands</th><th class="n">Winnings</th><th class="n">BB/100</th></tr></thead><tbody id="s-days"></tbody></table></section>
   </div>
   <div class="row">
-    <section class="grow"><h2>Sessions</h2><div class="scroll"><table><thead><tr><th>Début</th><th class="n">Durée</th><th class="n">Mains</th><th class="n">Mains/h</th><th class="n">Tables</th><th class="n">Gains</th><th class="n">BB/100</th></tr></thead><tbody id="s-rows"></tbody></table></div></section>
-    <section class="grow"><h2>Par table</h2><div class="scroll"><table><thead><tr><th>Table</th><th class="n">Mains</th><th class="n">Gains</th><th class="n">BB/100</th></tr></thead><tbody id="s-tables"></tbody></table></div></section>
+    <section class="grow"><h2>Sessions</h2><div class="scroll"><table><thead><tr><th>Start</th><th class="n">Duration</th><th class="n">Hands</th><th class="n">Hands/h</th><th class="n">Tables</th><th class="n">Winnings</th><th class="n">BB/100</th></tr></thead><tbody id="s-rows"></tbody></table></div></section>
+    <section class="grow"><h2>By table</h2><div class="scroll"><table><thead><tr><th>Table</th><th class="n">Hands</th><th class="n">Winnings</th><th class="n">BB/100</th></tr></thead><tbody id="s-tables"></tbody></table></div></section>
   </div>
 </div>
 
-<!-- ======================= Progression ======================= -->
-<div class="tab" id="tab-progres">
+<!-- ======================= Progress ======================= -->
+<div class="tab" id="tab-progress">
   <section>
-    <h2>Mes objectifs</h2>
-    <p class="note">Chaque objectif suit une stat semaine après semaine (bande verte = zone visée). Le statut se base sur
-      tes 4 dernières semaines. Un point manque quand la semaine compte trop peu d'occasions.</p>
+    <h2>My goals</h2>
+    <p class="note">Each goal follows a stat week after week (green band = target zone). The status is based on
+      your last 4 weeks. A point is missing when the week has too few opportunities.</p>
     <div id="gl-list"></div>
     <div class="filters" style="margin-top:12px">
       <label>Stat <select id="gl-stat"></select></label>
-      <label>Position <select id="gl-pos"><option value="">Toutes</option></select></label>
+      <label>Position <select id="gl-pos"><option value="">All</option></select></label>
       <label>Minimum <input id="gl-low" type="number" step="0.1" style="width:90px"></label>
       <label>Maximum <input id="gl-high" type="number" step="0.1" style="width:90px"></label>
-      <button class="b p" id="gl-add">Ajouter l'objectif</button><span id="gl-msg" class="note"></span>
+      <button class="b p" id="gl-add">Add the goal</button><span id="gl-msg" class="note"></span>
     </div>
-    <h2 style="margin-top:14px">Suggestions d'après tes fuites</h2><table><tbody id="gl-sugg"></tbody></table>
+    <h2 style="margin-top:14px">Suggestions from your leaks</h2><table><tbody id="gl-sugg"></tbody></table>
   </section>
   <section>
-    <h2>Comparer deux périodes</h2>
+    <h2>Compare two periods</h2>
     <div class="filters">
-      <label>Comparaison <select id="cp-preset">
-        <option value="month">Ce mois-ci / mois dernier</option><option value="30">30 derniers jours / 30 jours d'avant</option>
-        <option value="week">Cette semaine / semaine dernière</option><option value="year">Cette année / année dernière</option>
-        <option value="custom">Dates au choix</option></select></label>
-      <label>Période A du <input type="date" id="cp-as"></label><label>au <input type="date" id="cp-ae"></label>
-      <label>Période B du <input type="date" id="cp-bs"></label><label>au <input type="date" id="cp-be"></label>
-      <button class="b p" id="cp-go">Comparer</button>
+      <label>Comparison <select id="cp-preset">
+        <option value="month">This month / last month</option><option value="30">Last 30 days / 30 days before</option>
+        <option value="week">This week / last week</option><option value="year">This year / last year</option>
+        <option value="custom">Custom dates</option></select></label>
+      <label>Period A from <input type="date" id="cp-as"></label><label>to <input type="date" id="cp-ae"></label>
+      <label>Period B from <input type="date" id="cp-bs"></label><label>to <input type="date" id="cp-be"></label>
+      <button class="b p" id="cp-go">Compare</button>
     </div>
     <div class="kpis" id="cp-kpis"></div>
-    <div class="scroll"><table><thead><tr><th>Stat</th><th class="n">Période A</th><th class="n">Période B</th><th class="n">Écart</th><th>Description</th></tr></thead><tbody id="cp-rows"></tbody></table></div>
+    <div class="scroll"><table><thead><tr><th>Stat</th><th class="n">Period A</th><th class="n">Period B</th><th class="n">Change</th><th>Description</th></tr></thead><tbody id="cp-rows"></tbody></table></div>
   </section>
 </div>
 
-<!-- ======================= Adversaires ======================= -->
-<div class="tab" id="tab-adversaires">
+<!-- ======================= Opponents ======================= -->
+<div class="tab" id="tab-opponents">
   <div class="row">
     <section class="grow" style="flex-basis:640px">
-      <h2>Joueurs les plus croisés</h2>
-      <div class="filters"><label>Mains ensemble (min.) <input id="op-min" type="number" value="50" min="1" style="width:90px"></label>
-        <label>Chercher <input id="op-q" placeholder="pseudo"></label><button class="b p" id="op-go">Afficher</button></div>
-      <p class="note">« Contre lui » = pots où vous avez tous les deux mis de l'argent volontairement : tes gains et BB/100 dans ces pots.</p>
-      <div class="scroll"><table><thead><tr><th>Joueur</th><th>Profil</th><th class="n">Ensemble</th><th class="n">VPIP</th><th class="n">PFR</th>
-        <th class="n">3B</th><th class="n">AF</th><th class="n">Pots disputés</th><th class="n">Contre lui</th><th class="n">BB/100</th></tr></thead>
+      <h2>Most frequent opponents</h2>
+      <div class="filters"><label>Hands together (min.) <input id="op-min" type="number" value="50" min="1" style="width:90px"></label>
+        <label>Search <input id="op-q" placeholder="nickname"></label><button class="b p" id="op-go">Show</button></div>
+      <p class="note">"Against them" = pots where you both put money in voluntarily: your winnings and BB/100 in those pots.</p>
+      <div class="scroll"><table><thead><tr><th>Player</th><th>Profile</th><th class="n">Together</th><th class="n">VPIP</th><th class="n">PFR</th>
+        <th class="n">3B</th><th class="n">AF</th><th class="n">Contested pots</th><th class="n">Against them</th><th class="n">BB/100</th></tr></thead>
         <tbody id="op-rows"></tbody></table></div>
     </section>
-    <section class="grow" style="flex-basis:420px" id="op-detail"><h2>Fiche du joueur</h2><p class="muted">Clique sur un joueur.</p></section>
+    <section class="grow" style="flex-basis:420px" id="op-detail"><h2>Player sheet</h2><p class="muted">Click a player.</p></section>
   </div>
 </div>
 
-<!-- ======================= Stats perso ======================= -->
+<!-- ======================= Custom stats ======================= -->
 <div class="tab" id="tab-stats">
   <div class="row">
     <section class="grow">
-      <h2>Mes stats personnalisées</h2>
-      <p class="note">Une stat = numérateur / dénominateur, écrits avec les compteurs ci-contre, des nombres,
-        <code>+ - * /</code> et des parenthèses. Exemple : fold à la river face à une mise =
-        <code>fold_vs_bet_r</code> / <code>opp_vs_bet_r</code>. Une fois enregistrée, ajoute sa clé dans
-        <code>hud_lines</code> ou <code>popup_stats</code> de la config pour l'afficher sur le HUD.</p>
-      <table><thead><tr><th>Clé</th><th>Nom</th><th>Formule</th><th>Type</th><th class="n">Toi</th><th></th></tr></thead><tbody id="cs-rows"></tbody></table>
+      <h2>My custom stats</h2>
+      <p class="note" data-i18n>A stat = numerator / denominator, written with the counters listed here, numbers,
+        <code>+ - * /</code> and parentheses. Example: fold to a river bet =
+        <code>fold_vs_bet_r</code> / <code>opp_vs_bet_r</code>. Once saved, add it to a HUD line in the HUD
+        settings to show it on the tables.</p>
+      <table><thead><tr><th>Key</th><th>Name</th><th>Formula</th><th>Type</th><th class="n">You</th><th></th></tr></thead><tbody id="cs-rows"></tbody></table>
     </section>
     <section class="grow">
-      <h2>Nouvelle stat / modifier</h2>
+      <h2>New stat / edit</h2>
       <div class="filters" style="flex-direction:column;align-items:stretch">
-        <label>Clé (lettres, chiffres, _) <input id="cs-key" placeholder="ex. f_river"></label>
-        <label>Nom affiché <input id="cs-label" placeholder="ex. FvR"></label>
-        <label>Numérateur <input id="cs-num" placeholder="ex. fold_vs_bet_r"></label>
-        <label>Dénominateur (vide = simple compteur) <input id="cs-den" placeholder="ex. opp_vs_bet_r"></label>
-        <label>Type <select id="cs-kind"><option value="pct">Pourcentage</option><option value="ratio">Ratio</option><option value="count">Nombre</option></select></label>
+        <label>Key (letters, digits, _) <input id="cs-key" placeholder="e.g. f_river"></label>
+        <label>Displayed name <input id="cs-label" placeholder="e.g. FvR"></label>
+        <label>Numerator <input id="cs-num" placeholder="e.g. fold_vs_bet_r"></label>
+        <label>Denominator (empty = plain counter) <input id="cs-den" placeholder="e.g. opp_vs_bet_r"></label>
+        <label>Type <select id="cs-kind"><option value="pct">Percentage</option><option value="ratio">Ratio</option><option value="count">Count</option></select></label>
         <label>Description <input id="cs-desc"></label>
-        <div class="ctrl"><button class="b" id="cs-test">Tester sur moi</button><button class="b p" id="cs-save">Enregistrer</button></div>
+        <div class="ctrl"><button class="b" id="cs-test">Test on me</button><button class="b p" id="cs-save">Save</button></div>
         <p id="cs-msg" class="note"></p>
       </div>
-      <h2>Compteurs disponibles</h2><div id="cs-counters" class="note" style="line-height:1.9"></div>
+      <h2>Available counters</h2><div id="cs-counters" class="note" style="line-height:1.9"></div>
     </section>
   </div>
 </div>
 
-<!-- ======================= Étude : mes décisions ======================= -->
+<!-- ======================= Study: my decisions ======================= -->
 <div class="tab" id="tab-gtoreview">
   <div id="gr-lock" class="card warn" style="display:none"></div>
   <section id="gr-body">
-    <h2>Mes décisions comparées à la référence GTO</h2>
-    <p class="note">Chaque main jouée est comparée aux ranges d'étude (préflop) et aux repères de c-bet (flop). Préflop :
-      <span style="color:var(--pos)">● conforme</span>, <span style="color:var(--neg)">● trop large</span> (main jouée que la
-      référence passe), <span style="color:var(--blue)">● trop serré</span> (main passée que la référence joue),
-      <span style="color:var(--yel)">● action différente</span>. Flop : l'optimal mélange souvent les actions, d'où des
-      « écarts de tendance » à juger sur beaucoup de mains. Le premier calcul peut prendre une minute.</p>
+    <h2>My decisions compared with the GTO reference</h2>
+    <p class="note" data-i18n>Every hand played is compared with the study ranges (preflop) and the c-bet guidelines (flop). Preflop:
+      <span style="color:var(--pos)">● in line</span>, <span style="color:var(--neg)">● too loose</span> (hand played that the
+      reference folds), <span style="color:var(--blue)">● too tight</span> (hand folded that the reference plays),
+      <span style="color:var(--yel)">● different action</span>. Flop: the optimal strategy often mixes actions, hence
+      "trend gaps" to judge over many hands. The first computation can take a minute.</p>
     <div class="kpis" id="gr-kpis"></div>
-    <table><thead><tr><th>Situation</th><th class="n">Décisions</th><th class="n">Conformes</th><th class="n">Trop large</th>
-      <th class="n">Trop serré</th><th class="n">Autre / tendance</th><th>Mains qui reviennent le plus</th></tr></thead><tbody id="gr-rows"></tbody></table>
+    <table><thead><tr><th>Spot</th><th class="n">Decisions</th><th class="n">In line</th><th class="n">Too loose</th>
+      <th class="n">Too tight</th><th class="n">Other / trend</th><th>Most frequent hands</th></tr></thead><tbody id="gr-rows"></tbody></table>
   </section>
 </div>
 
-<!-- ======================= Étude : ranges préflop ======================= -->
+<!-- ======================= Study: preflop ranges ======================= -->
 <div class="tab" id="tab-gto">
   <div id="gto-lock" class="card warn" style="display:none"></div>
   <section id="gto-body">
-    <h2>Ranges préflop de référence (6-max, 100 bb)</h2>
-    <p class="note">Matériel d'étude, à consulter <b>hors partie</b> : il est désactivé dès qu'une table Winamax est ouverte.
-      Ce sont des approximations simplifiées de stratégies d'équilibre (pas un solveur) ; à 5 joueurs, la première
-      position (UTG) joue à peu près la range HJ.</p>
+    <h2>Reference preflop ranges (6-max, 100 bb)</h2>
+    <p class="note" data-i18n>Study material, for use <b>away from the tables</b>: it is disabled as soon as a Winamax table is open.
+      These are simplified approximations of equilibrium strategies (not a solver); at 5-handed tables, the first
+      position (UTG) plays roughly the HJ range.</p>
     <div class="filters">
-      <label>Situation <select id="gto-spot"></select></label>
-      <label>Mes mains (ouvertures) <select id="gto-format"><option value="6">tables 6-max</option><option value="5">tables 5-max</option></select></label>
+      <label>Spot <select id="gto-spot"></select></label>
+      <label>My hands (opens) <select id="gto-format"><option value="6">6-max tables</option><option value="5">5-max tables</option></select></label>
     </div>
     <div class="row">
       <div class="grow" style="flex-basis:560px">
@@ -401,15 +401,15 @@ tbody tr:hover { background:color-mix(in srgb, var(--panel2) 60%, transparent); 
   </section>
 </div>
 
-<!-- ======================= Étude : postflop ======================= -->
+<!-- ======================= Study: postflop ======================= -->
 <div class="tab" id="tab-postflop">
   <div id="pf-lock" class="card warn" style="display:none"></div>
   <section>
-    <h2>Stratégie postflop selon le board</h2>
-    <p class="note">Repères simplifiés pour l'agresseur préflop dans un pot simplement relancé, à réviser <b>hors partie</b>.
-      Entre un flop (ex. <code>Ah 7d 2c</code>) ou choisis un exemple.</p>
+    <h2>Postflop strategy by board</h2>
+    <p class="note" data-i18n>Simplified guidelines for the preflop aggressor in a single-raised pot, to review <b>away from the tables</b>.
+      Enter a flop (e.g. <code>Ah 7d 2c</code>) or pick an example.</p>
     <div class="filters"><label>Flop <input id="pf-board" value="Ah 7d 2c" style="width:140px"></label>
-      <button class="b p" id="pf-go">Analyser</button>
+      <button class="b p" id="pf-go">Analyse</button>
       <button class="b" data-ex="Kh 7c 2d">K-7-2</button><button class="b" data-ex="8h 7d 6c">8-7-6</button>
       <button class="b" data-ex="Js Ts 9d">J-T-9</button><button class="b" data-ex="Qs Qd 5c">Q-Q-5</button>
       <button class="b" data-ex="Qh 8h 3h">monotone</button></div>
@@ -417,69 +417,70 @@ tbody tr:hover { background:color-mix(in srgb, var(--panel2) 60%, transparent); 
   </section>
 </div>
 
-<!-- ======================= Équité ======================= -->
-<div class="tab" id="tab-equite">
+<!-- ======================= Equity ======================= -->
+<div class="tab" id="tab-equity">
   <section id="eq-section">
-    <h2>Calculateur d'équité (hors partie uniquement)</h2>
-    <p class="note">Pour réviser des mains après coup. Conformément aux règles de Winamax, le calcul est refusé tant
-      qu'une table Winamax est ouverte : ferme tes tables avant de l'utiliser.</p>
+    <h2>Equity calculator (away from the tables only)</h2>
+    <p class="note">To review hands afterwards. As required by Winamax rules, the calculator is refused while a
+      Winamax table is open: close your tables before using it.</p>
     <div id="eq-block" class="card warn" style="display:none"></div>
     <div id="eq-hands"></div>
-    <div class="filters"><label>Board (0 à 5 cartes) <input id="eq-board" placeholder="ex. Ah 7d 2c" style="width:200px"></label>
-      <button class="b" id="eq-add">+ Joueur</button><button class="b p" id="eq-go">Calculer</button></div>
+    <div class="filters"><label>Board (0 to 5 cards) <input id="eq-board" placeholder="e.g. Ah 7d 2c" style="width:200px"></label>
+      <button class="b" id="eq-add">+ Player</button><button class="b p" id="eq-go">Compute</button></div>
     <div id="eq-out"></div>
   </section>
 </div>
 
-<!-- ======================= Réglages ======================= -->
-<div class="tab" id="tab-reglages">
+<!-- ======================= Settings ======================= -->
+<div class="tab" id="tab-settings">
   <section>
-    <h2>Lignes du panneau du HUD</h2>
-    <p class="note">Chaque ligne affiche ses stats séparées par « / ». Ajoute une stat avec la liste, retire-la avec ×,
-      déplace-la avec ← →. Les changements s'appliquent au HUD en 2 secondes, sans redémarrer.</p>
+    <h2>HUD panel lines</h2>
+    <p class="note">Each line shows its stats separated by "/". Add a stat with the list, remove it with ×,
+      move it with ← →. Changes reach the HUD within 2 seconds, without a restart.</p>
     <div id="st-lines"></div>
-    <div class="ctrl"><button class="b" id="st-addline">+ Ligne</button></div>
+    <div class="ctrl"><button class="b" id="st-addline">+ Line</button></div>
   </section>
   <div class="row">
-    <section class="grow"><h2>Stats du popup (double-clic sur un panneau)</h2>
-      <div class="ctrl"><button class="b" id="st-all">Tout cocher</button><button class="b" id="st-none">Tout décocher</button></div>
+    <section class="grow"><h2>Popup stats (double-click a panel)</h2>
+      <div class="ctrl"><button class="b" id="st-all">Select all</button><button class="b" id="st-none">Select none</button></div>
       <div id="st-popup" style="columns:2 220px"></div></section>
-    <section class="grow"><h2>Apparence et seuils</h2>
+    <section class="grow"><h2>Appearance and thresholds</h2>
       <div class="filters" style="flex-direction:column;align-items:stretch">
-        <label>Thème du HUD <select id="st-hud_theme"><option value="sombre">Sombre</option><option value="clair">Clair</option></select></label>
-        <label>Thème de cette application <select id="st-ui_theme"><option value="sombre">Sombre</option><option value="clair">Clair</option></select></label>
-        <label>Taille de police du HUD <input id="st-font_size" type="number" min="6" max="20"></label>
-        <label>Opacité des panneaux <input id="st-opacity" type="range" min="0.3" max="1" step="0.05"></label>
-        <label>Couleurs à partir de (mains) <input id="st-min_hands_for_colors" type="number" min="0"></label>
-        <label>Badge de profil à partir de (mains) <input id="st-profile_min_hands" type="number" min="0"></label>
-        <label>Mains montrées dans le popup <input id="st-shown_hands_count" type="number" min="0" max="30"></label>
-        <label style="flex-direction:row;gap:8px;align-items:center"><input type="checkbox" id="st-show_hero"> Panneau sur mon siège</label>
-        <label style="flex-direction:row;gap:8px;align-items:center"><input type="checkbox" id="st-show_profile"> Badge de profil automatique</label>
+        <label>Language <select id="st-language"><option value="auto">Automatic (Windows language)</option></select></label>
+        <label>HUD theme <select id="st-hud_theme"><option value="dark">Dark</option><option value="light">Light</option></select></label>
+        <label>Theme of this app <select id="st-ui_theme"><option value="dark">Dark</option><option value="light">Light</option></select></label>
+        <label>HUD font size <input id="st-font_size" type="number" min="6" max="20"></label>
+        <label>Panel opacity <input id="st-opacity" type="range" min="0.3" max="1" step="0.05"></label>
+        <label>Colours from (hands) <input id="st-min_hands_for_colors" type="number" min="0"></label>
+        <label>Profile badge from (hands) <input id="st-profile_min_hands" type="number" min="0"></label>
+        <label>Hands shown in the popup <input id="st-shown_hands_count" type="number" min="0" max="30"></label>
+        <label style="flex-direction:row;gap:8px;align-items:center"><input type="checkbox" id="st-show_hero"> Panel on my seat</label>
+        <label style="flex-direction:row;gap:8px;align-items:center"><input type="checkbox" id="st-show_profile"> Automatic profile badge</label>
       </div></section>
   </div>
-  <section><h2>Couleurs des stats</h2>
-    <p class="note">Pour chaque stat : la valeur prend la couleur de la première ligne dont le seuil est supérieur à elle ;
-      la dernière couleur s'applique au-delà. Exemple VPIP : &lt; 15 bleu, &lt; 25 vert, &lt; 35 jaune, sinon rouge.</p>
+  <section><h2>Stat colours</h2>
+    <p class="note" data-i18n>For each stat: the value takes the colour of the first line whose threshold is above it;
+      the last colour applies beyond. Example for VPIP: &lt; 15 blue, &lt; 25 green, &lt; 35 yellow, otherwise red.</p>
     <div class="filters"><label>Stat <select id="st-color-stat"></select></label></div>
     <table><tbody id="st-colors"></tbody></table>
-    <div class="ctrl"><button class="b" id="st-color-add">+ Seuil</button><button class="b" id="st-color-clear">Pas de couleur pour cette stat</button></div>
+    <div class="ctrl"><button class="b" id="st-color-add">+ Threshold</button><button class="b" id="st-color-clear">No colour for this stat</button></div>
   </section>
-  <div class="ctrl"><button class="b p" id="st-save">Enregistrer les réglages</button><span id="st-msg" class="note"></span></div>
+  <div class="ctrl"><button class="b p" id="st-save">Save the settings</button><span id="st-msg" class="note"></span></div>
 </div>
 
-<!-- ======================= Outils ======================= -->
-<div class="tab" id="tab-outils">
-  <section><h2>Sauvegarde de la base</h2>
-    <p class="note">Copie complète de la base (mains, notes, étiquettes) dans <code>Documents\openTracker\sauvegardes</code>.
-      On peut la faire pendant que le HUD tourne. <span id="bk-auto"></span></p>
-    <button class="b p" id="bk-go">Sauvegarder maintenant</button> <span id="bk-out" class="note"></span>
-    <h2 style="margin-top:14px">Sauvegardes existantes</h2><table><tbody id="bk-list"></tbody></table>
+<!-- ======================= Tools ======================= -->
+<div class="tab" id="tab-tools">
+  <section><h2>Database backup</h2>
+    <p class="note"><span data-i18n>Full copy of the database (hands, notes, tags) to <code>Documents\openTracker\backups</code>.
+      It works while the HUD is running.</span> <span id="bk-auto"></span></p>
+    <button class="b p" id="bk-go">Back up now</button> <span id="bk-out" class="note"></span>
+    <h2 style="margin-top:14px">Existing backups</h2><table><tbody id="bk-list"></tbody></table>
   </section>
-  <section><h2>Un problème ?</h2>
-    <p class="note">Crée un rapport (journal, mains mal lues, configuration) sur ton bureau, à m'envoyer pour que je corrige.</p>
-    <button class="b" id="rp-go">Créer un rapport d'erreur</button> <span id="rp-out" class="note"></span></section>
-  <section><h2>Export de main</h2><p class="note">Dans la revue de mains, ouvre une main puis utilise « Exporter en texte »
-    (format Winamax, réimportable), « Texte anonymisé » (pseudos remplacés) ou « Exporter en image » (PNG du rejoueur).</p></section>
+  <section><h2>A problem?</h2>
+    <p class="note">Creates an anonymised report (log, misread hands, configuration) on your desktop. Attach it to a bug report on GitHub.</p>
+    <button class="b" id="rp-go">Create a bug report</button> <span id="rp-out" class="note"></span></section>
+  <section><h2>Hand export</h2><p class="note">In the hand review, open a hand then use "Export as text"
+    (Winamax format, can be imported again), "Anonymised text" (nicknames replaced) or "Export as image" (PNG of the replayer).</p></section>
 </div>
 
 </main>
@@ -490,7 +491,7 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt
 async function api(path, params = {}, body = null) {
   const q = new URLSearchParams({...params, t: T});
   const r = await fetch(`/api/${path}?${q}`, body ? {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body)} : {});
-  const data = await r.json().catch(() => ({error: `réponse illisible (${r.status})`}));
+  const data = await r.json().catch(() => ({error: t("unreadable response ({status})", {status: r.status})}));
   if (!r.ok) throw Object.assign(new Error(data.error || r.status), {status: r.status});
   return data;
 }
@@ -499,44 +500,73 @@ const cls = v => v > 0 ? "pos" : v < 0 ? "neg" : "";
 const SUIT = {s:"♠",h:"♥",d:"♦",c:"♣"};
 const card = c => c ? `<b class="c-${c.slice(-1).toLowerCase()}">${esc(c.slice(0,-1))}${SUIT[c.slice(-1).toLowerCase()]||""}</b>` : "";
 const cards = s => `<span class="cards">${(Array.isArray(s) ? s : String(s||"").split(" ")).filter(Boolean).map(card).join("")}</span>`;
-const fmtDate = iso => iso ? new Date(iso.length > 16 && !iso.includes("+") ? iso + "Z" : iso).toLocaleString("fr-FR", {dateStyle:"short", timeStyle:"short"}) : "";
+const fmtDate = iso => iso ? new Date(iso.length > 16 && !iso.includes("+") ? iso + "Z" : iso).toLocaleString(LANG, {dateStyle:"short", timeStyle:"short"}) : "";
 let META = {};
+
+// ---------------- translations ----------------
+// English is the source language. /api/i18n gives the catalog of the chosen language
+// (English text -> translation); t() translates script strings, translateStatic() the page.
+let I18N = {}, LANG = "en", LANGUAGES = {};
+const N_ = text => text;  // marks a string translated later with t()
+function t(text, values) {
+  let out = I18N[text] || text;
+  if (values) out = out.replace(/\{(\w+)\}/g, (m, k) => k in values ? values[k] : m);
+  return out;
+}
+const norm = s => s.replace(/\s+/g, " ").trim();
+function translateStatic(root = document.body) {
+  if (!Object.keys(I18N).length) return;
+  root.querySelectorAll("[data-i18n]").forEach(el => { const tr = I18N[norm(el.innerHTML)]; if (tr) el.innerHTML = tr; });
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {acceptNode: n =>
+    n.parentElement.closest("script, style, [data-i18n]") ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT});
+  for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+    const key = norm(n.nodeValue), tr = key && I18N[key];
+    if (tr) n.nodeValue = n.nodeValue.replace(/\S[\s\S]*\S|\S/, tr);
+  }
+  root.querySelectorAll("[placeholder], [title], optgroup[label]").forEach(el => {
+    for (const a of ["placeholder", "title", "label"]) { const v = el.getAttribute(a); if (v && I18N[norm(v)]) el.setAttribute(a, I18N[norm(v)]); }
+  });
+}
 
 // ---------------- navigation ----------------
 const loaded = {};
-// 6 rubriques, chacune avec ses sous-onglets (vues)
+// 6 sections, each with its own views (sub-tabs)
 const GROUPS = {
-  accueil: [["bord", "Tableau de bord"]],
-  mains: [["mains", "Revue de mains"], ["ev", "All-in EV"], ["sessions", "Sessions"]],
-  progres: [["progres", "Objectifs et périodes"], ["ranges", "Mes mains de départ"]],
-  adversaires: [["adversaires", "Adversaires"]],
-  etude: [["gtoreview", "Mes décisions"], ["gto", "Ranges préflop"], ["postflop", "Stratégie postflop"], ["equite", "Équité"]],
-  reglages: [["reglages", "HUD"], ["stats", "Stats perso"], ["outils", "Outils"]],
+  home: [["dashboard", N_("Dashboard")]],
+  hands: [["hands", N_("Hand review")], ["ev", N_("All-in EV")], ["sessions", N_("Sessions")]],
+  progress: [["progress", N_("Goals and periods")], ["ranges", N_("My starting hands")]],
+  opponents: [["opponents", N_("Opponents")]],
+  study: [["gtoreview", N_("My decisions")], ["gto", N_("Preflop ranges")], ["postflop", N_("Postflop strategy")], ["equity", N_("Equity")]],
+  settings: [["settings", N_("HUD")], ["stats", N_("Custom stats")], ["tools", N_("Tools")]],
 };
-const groupOf = view => Object.keys(GROUPS).find(g => GROUPS[g].some(([v]) => v === view)) || "accueil";
-let CURRENT_VIEW = "bord";
+// Former (French) view names, still accepted in links
+const VIEW_ALIASES = {bord: "dashboard", mains: "hands", progres: "progress", adversaires: "opponents",
+  equite: "equity", reglages: "settings", outils: "tools"};
+const groupOf = view => Object.keys(GROUPS).find(g => GROUPS[g].some(([v]) => v === view)) || "home";
+let CURRENT_VIEW = "dashboard";
 const lastView = {};
 function show(tab) {
-  if (!document.getElementById("tab-" + tab)) tab = "bord";
+  tab = VIEW_ALIASES[tab] || tab;
+  if (!document.getElementById("tab-" + tab)) tab = "dashboard";
   CURRENT_VIEW = tab;
   const group = groupOf(tab);
   lastView[group] = tab;
   document.querySelectorAll("#nav button").forEach(b => b.classList.toggle("on", b.dataset.group === group));
   const views = GROUPS[group];
   $("#subnav").innerHTML = views.length > 1 ? views.map(([v, label]) =>
-    `<button data-view="${v}" class="${v === tab ? "on" : ""}">${label}</button>`).join("") : "";
+    `<button data-view="${v}" class="${v === tab ? "on" : ""}">${esc(t(label))}</button>`).join("") : "";
   document.querySelectorAll("#subnav button").forEach(b => b.onclick = () => show(b.dataset.view));
-  document.querySelectorAll(".tab").forEach(t => t.classList.toggle("on", t.id === "tab-" + tab));
-  // les vues d'étude sont rechargées à chaque affichage (blocage pendant le jeu)
+  document.querySelectorAll(".tab").forEach(el => el.classList.toggle("on", el.id === "tab-" + tab));
+  // study views are reloaded each time they are shown (locked while playing)
   if (["gto", "postflop", "gtoreview"].includes(tab)) delete loaded[tab];
   if (!loaded[tab] && LOADERS[tab]) { loaded[tab] = true; LOADERS[tab](); }
-  if (tab === "mains" && CURRENT) setTimeout(drawHand, 0);
+  if (tab === "hands" && CURRENT) setTimeout(drawHand, 0);
   history.replaceState(null, "", location.search + "#" + tab);
 }
 document.querySelectorAll("#nav button").forEach(b => b.onclick = () => {
   const g = b.dataset.group; show(lastView[g] || GROUPS[g][0][0]); });
 
-// ---------------- graphiques ----------------
+// ---------------- charts ----------------
 function lineChart(series, unit) {
   const W = 1000, H = 300, L = 64, R = 10, Tp = 10, B = 26;
   const all = series.flatMap(s => s.values).concat([0]);
@@ -546,7 +576,7 @@ function lineChart(series, unit) {
   let g = "";
   for (let k = 0; k <= 4; k++) { const v = lo + (hi - lo) * k / 4;
     g += `<line class="grid" x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end">${v.toFixed(1)}</text>`; }
-  g += `<line class="zero" x1="${L}" x2="${W-R}" y1="${y(0)}" y2="${y(0)}"/><text x="${W-R}" y="${H-6}" text-anchor="end">${n} mains</text>`;
+  g += `<line class="zero" x1="${L}" x2="${W-R}" y1="${y(0)}" y2="${y(0)}"/><text x="${W-R}" y="${H-6}" text-anchor="end">${t("{count} hands", {count: n})}</text>`;
   for (const s of series) {
     const step = Math.max(1, Math.floor(s.values.length / 1500));
     const pts = s.values.map((v, i) => i % step === 0 || i === s.values.length - 1 ? `${x(i).toFixed(1)},${y(v).toFixed(1)}` : null).filter(Boolean).join(" ");
@@ -556,28 +586,28 @@ function lineChart(series, unit) {
   return `<div class="legend">${legend}</div><svg class="chart" viewBox="0 0 ${W} ${H}">${g}</svg>`;
 }
 
-// ---------------- revue de mains ----------------
+// ---------------- hand review ----------------
 let H_OFFSET = 0, CURRENT = null, STEP = 0, OPPONENT = "";
 function handFilters() {
   return {position: $("#f-pos").value, result: $("#f-res").value, showdown: $("#f-sd").value,
     min_pot_bb: $("#f-pot").value || 0, bb: $("#f-bb").value, cards: $("#f-cards").value.trim(), sort: $("#f-sort").value,
     mark: $("#f-mark").value, opponent: OPPONENT, gto: $("#f-gto").value};
 }
-const GTO_COLORS = {"conforme": "var(--pos)", "trop large": "var(--neg)", "trop serré": "var(--blue)",
-  "action différente": "var(--yel)", "écart de tendance": "var(--yel)"};
-const gtoDot = st => st ? `<span title="${esc(st)}" style="color:${GTO_COLORS[st]}">●</span>` : "";
+const GTO_COLORS = {"ok": "var(--pos)", "too loose": "var(--neg)", "too tight": "var(--blue)",
+  "different action": "var(--yel)", "trend gap": "var(--yel)"};
+const gtoDot = st => st ? `<span title="${esc(t(st))}" style="color:${GTO_COLORS[st]}">●</span>` : "";
 async function loadHands(append = false) {
   if (!append) H_OFFSET = 0;
   let data;
   try { data = await api("hands", {...handFilters(), offset: H_OFFSET, limit: 200}); }
   catch (e) { if (e.status === 423) { $("#f-gto").value = ""; $("#h-count").textContent = e.message; return; } throw e; }
   const rows = data.items.map(h => `<tr class="click" data-id="${esc(h.hand_id)}"><td>${fmtDate(h.played_at)}</td><td>${esc(h.position)}</td>
-    <td>${cards(h.cards)}</td><td class="n">${h.pot_bb.toFixed(1)} bb</td><td class="n ${cls(h.net)}">${money(h.net)}</td><td>${h.showdown ? "oui" : ""}</td><td>${gtoDot(h.gto)}</td>
-    <td title="${esc(h.comment)}">${h.tags.map(t => `<span class="chip">${esc(t)}</span>`).join("")}${h.comment && !h.tags.length ? "✎" : ""}</td></tr>`).join("");
+    <td>${cards(h.cards)}</td><td class="n">${h.pot_bb.toFixed(1)} bb</td><td class="n ${cls(h.net)}">${money(h.net)}</td><td>${h.showdown ? t("yes") : ""}</td><td>${gtoDot(h.gto)}</td>
+    <td title="${esc(h.comment)}">${h.tags.map(tag => `<span class="chip">${esc(t(tag))}</span>`).join("")}${h.comment && !h.tags.length ? "✎" : ""}</td></tr>`).join("");
   $("#h-rows").innerHTML = append ? $("#h-rows").innerHTML + rows : rows;
   H_OFFSET += data.items.length;
-  $("#h-count").innerHTML = `${data.total} main(s) — ${H_OFFSET} affichée(s)` + (OPPONENT ?
-    ` · pots disputés contre <b>${esc(OPPONENT)}</b> <button class="b" id="op-clear">retirer ce filtre</button>` : "");
+  $("#h-count").innerHTML = esc(t("{total} hand(s) — {shown} shown", {total: data.total, shown: H_OFFSET})) + (OPPONENT ?
+    ` · ${t("pots contested against {player}", {player: `<b>${esc(OPPONENT)}</b>`})} <button class="b" id="op-clear">${t("remove this filter")}</button>` : "");
   if (OPPONENT) $("#op-clear").onclick = () => { OPPONENT = ""; loadHands(); };
   $("#h-more").style.display = H_OFFSET < data.total ? "" : "none";
   document.querySelectorAll("#h-rows tr").forEach(tr => tr.onclick = () => {
@@ -590,25 +620,26 @@ $("#h-more").onclick = () => loadHands(true);
 
 let UNIT = "eur", PLAY = null;
 const amt = v => UNIT === "bb" && CURRENT && CURRENT.bb ? `${(v / CURRENT.bb).toFixed(1)} bb` : `${v.toFixed(2)} €`;
-const STREET_FR = {preflop: "Préflop", flop: "Flop", turn: "Turn", river: "River", showdown: "Abattage", fin: "Résultat"};
+const STREET_NAMES = {preflop: N_("Preflop"), flop: N_("Flop"), turn: N_("Turn"), river: N_("River"), showdown: N_("Showdown"), end: N_("Result")};
+const streetName = st => STREET_NAMES[st] ? t(STREET_NAMES[st]) : st;
 async function openHand(id) {
   stopPlay();
   CURRENT = await api("hand/" + encodeURIComponent(id));
   STEP = 0;
   const hero = CURRENT.players.find(p => p.hero);
   $("#r-title").textContent = `${CURRENT.table} · ${CURRENT.stakes}`;
-  $("#r-sub").innerHTML = `${fmtDate(CURRENT.played_at)}${hero ? ` · tes cartes ${cards(hero.cards)} · résultat
+  $("#r-sub").innerHTML = `${fmtDate(CURRENT.played_at)}${hero ? ` · ${t("your cards")} ${cards(hero.cards)} · ${t("result")}
     <b class="${cls(hero.net)}">${money(hero.net)}</b>` : ""}`;
   $("#r-progress").max = CURRENT.steps.length - 1;
-  // repères de street (avec le pot au début de chaque street)
+  // street markers (with the pot at the start of each street)
   const starts = [];
   CURRENT.steps.forEach((s, i) => { if (i === 0 || s.street !== CURRENT.steps[i - 1].street) starts.push([s.street, i, s.pot]); });
-  $("#r-streets").innerHTML = starts.map(([st, i, pot]) => `<button data-i="${i}">${STREET_FR[st] || st}<small>pot ${amt(pot)}</small></button>`).join("");
+  $("#r-streets").innerHTML = starts.map(([st, i, pot]) => `<button data-i="${i}">${streetName(st)}<small>pot ${amt(pot)}</small></button>`).join("");
   document.querySelectorAll("#r-streets button").forEach(b => b.onclick = () => { stopPlay(); STEP = +b.dataset.i; drawHand(); });
-  // déroulé, groupé par street
+  // hand history, grouped by street
   $("#r-steps").innerHTML = CURRENT.steps.map((s, i) => {
     const head = i === 0 || s.street !== CURRENT.steps[i - 1].street
-      ? `<div class="st"><span>${STREET_FR[s.street] || s.street}</span><span>pot ${amt(s.pot)}</span></div>` : "";
+      ? `<div class="st"><span>${streetName(s.street)}</span><span>pot ${amt(s.pot)}</span></div>` : "";
     return head + `<div data-i="${i}">${esc(s.text)}</div>`; }).join("");
   document.querySelectorAll("#r-steps div[data-i]").forEach(d => d.onclick = () => { stopPlay(); STEP = +d.dataset.i; drawHand(); });
   drawHand();
@@ -630,8 +661,8 @@ function startPlay() {
 function stopPlay() { if (PLAY) clearInterval(PLAY); PLAY = null; $("#r-play").textContent = "▶"; }
 $("#r-speed").onchange = () => { if (PLAY) { stopPlay(); startPlay(); } };
 
-// ---- dessin de la table (SVG 1000 x 600, s'adapte à la largeur) ----
-// Table horizontale sur grand écran, verticale sur écran étroit (plus lisible)
+// ---- table drawing (SVG, adapts to the width) ----
+// Horizontal table on wide screens, vertical on narrow screens (easier to read)
 const WIDE = {W: 1000, H: 660, CX: 500, CY: 330, RX: 370, RY: 175, dx: 40, dy: 50};
 const TALL = {W: 640, H: 880, CX: 320, CY: 445, RX: 200, RY: 290, dx: 0, dy: 55};
 let W, H, CX, CY, RX, RY, G;
@@ -639,7 +670,7 @@ function setGeometry() {
   G = ($("#r-table").clientWidth || 1000) < 620 ? TALL : WIDE;
   ({W, H, CX, CY, RX, RY} = G);
 }
-function seatXY(i, n) { // 0 = héros en bas, puis sens horaire
+function seatXY(i, n) { // 0 = hero at the bottom, then clockwise
   const a = Math.PI / 2 + 2 * Math.PI * i / n;
   return [CX + (RX + G.dx) * Math.cos(a), CY + (RY + G.dy) * Math.sin(a)];
 }
@@ -649,8 +680,8 @@ const ACTION_COLORS = {fold: "#6b7280", check: "#4fa3ff", call: "#22a06b", bet: 
   post_sb: "#8b95a1", post_bb: "#8b95a1", post_other: "#8b95a1", post_dead: "#8b95a1", post_ante: "#8b95a1"};
 function svgCard(c, x, y, w, faceDown = false) {
   const h = w * 1.4;
-  if (faceDown) return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${w * 0.12}" fill="#7a2048" stroke="#ff6fa8" stroke-width="1.5"/>
-    <rect x="${x + 4}" y="${y + 4}" width="${w - 8}" height="${h - 8}" rx="${w * 0.08}" fill="none" stroke="#ff6fa8" stroke-opacity=".5"/>`;
+  if (faceDown) return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${w * 0.12}" fill="#145a51" stroke="#21b5a0" stroke-width="1.5"/>
+    <rect x="${x + 4}" y="${y + 4}" width="${w - 8}" height="${h - 8}" rx="${w * 0.08}" fill="none" stroke="#21b5a0" stroke-opacity=".5"/>`;
   const colors = {s: "#2b2b2b", h: "#c0392b", d: "#1f6fd1", c: "#2e9a4a"}, su = c.slice(-1).toLowerCase();
   return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${w * 0.12}" fill="${colors[su] || "#555"}" stroke="#ffffff" stroke-opacity=".35"/>
     <text x="${x + w / 2}" y="${y + h * 0.48}" text-anchor="middle" fill="#fff" font-size="${w * 0.48}" font-weight="700">${esc(c.slice(0, -1))}</text>
@@ -672,14 +703,14 @@ function drawHand() {
     <ellipse cx="${CX}" cy="${CY}" rx="${RX + 22}" ry="${RY + 22}" fill="#3a2a1e"/>
     <ellipse cx="${CX}" cy="${CY}" rx="${RX}" ry="${RY}" fill="${felt}"/>
     <ellipse cx="${CX}" cy="${CY}" rx="${RX - 30}" ry="${RY - 30}" fill="none" stroke="#ffffff" stroke-opacity=".06" stroke-width="2"/>`;
-  // pot central + board (5 emplacements)
+  // central pot + board (5 slots)
   const live = Object.values(st.bets).reduce((a, b) => a + b, 0);
   const ty = CY - (G === TALL ? 82 : 72);
   if (st.pot > 0) {
     g += `<text x="${CX}" y="${ty}" text-anchor="middle" fill="#ffffff" font-size="22" font-weight="700">Pot ${amt(st.pot)}</text>`;
-    if (live > 0) g += `<text x="${CX}" y="${ty + 24}" text-anchor="middle" fill="#cfd8dc" font-size="14">avec les mises en cours : ${amt(st.pot + live)}</text>`;
+    if (live > 0) g += `<text x="${CX}" y="${ty + 24}" text-anchor="middle" fill="#cfd8dc" font-size="14">${t("with the current bets: {amount}", {amount: amt(st.pot + live)})}</text>`;
   } else if (live > 0) {
-    g += `<text x="${CX}" y="${ty}" text-anchor="middle" fill="#ffffff" font-size="20" font-weight="700">Mises en cours ${amt(live)}</text>`;
+    g += `<text x="${CX}" y="${ty}" text-anchor="middle" fill="#ffffff" font-size="20" font-weight="700">${t("Current bets {amount}", {amount: amt(live)})}</text>`;
   }
   for (let i = 0; i < 5; i++) {
     const x = CX - 2.5 * 62 + i * 62 + 3, y = CY - (G === TALL ? 40 : 30);
@@ -691,14 +722,14 @@ function drawHand() {
     const vi = ((p.seat - heroSeat) % n + n) % n, [x, y] = seatXY(vi, n);
     const folded = st.folded.includes(p.name), active = st.player === p.name, won = winners[p.name] > 0;
     const showCards = p.cards.length && st.revealed.includes(p.name);
-    // cartes au-dessus du siège
+    // cards above the seat
     const cw = 44, cy = y - 92;
     if (!folded || p.hero) {
       p.cards.length || !folded ? [0, 1].forEach(k => { const c = p.cards[k];
         g += `<g opacity="${folded ? 0.35 : 1}">${svgCard(c || "", x - cw - 2 + k * (cw + 4), cy, cw, !showCards)}</g>`; }) : null;
     }
-    // siège
-    const border = won ? "#ffd84a" : active ? "#ff6fa8" : p.hero ? "#ff6fa8" : "#3a404a";
+    // seat
+    const border = won ? "#ffd84a" : active ? "#21b5a0" : p.hero ? "#21b5a0" : "#3a404a";
     g += `<g opacity="${folded ? 0.45 : 1}">
       <rect x="${x - 92}" y="${y - 30}" width="184" height="62" rx="14" fill="${active ? "#2a2f37" : "#191c21"}" stroke="${border}" stroke-width="${won || active ? 3 : 1.5}"/>
       <text x="${x}" y="${y - 6}" text-anchor="middle" fill="#f1f3f5" font-size="17" font-weight="600">${esc(p.name.length > 15 ? p.name.slice(0, 14) + "…" : p.name)}</text>
@@ -706,14 +737,14 @@ function drawHand() {
       <rect x="${x - 92}" y="${y - 44}" width="${p.position.length * 10 + 16}" height="20" rx="10" fill="#4a5361"/>
       <text x="${x - 92 + (p.position.length * 10 + 16) / 2}" y="${y - 29}" text-anchor="middle" fill="#fff" font-size="12" font-weight="700">${esc(p.position)}</text></g>`;
     if (p.button) g += `<circle cx="${x + 82}" cy="${y - 34}" r="13" fill="#fff"/><text x="${x + 82}" y="${y - 29}" text-anchor="middle" fill="#111" font-size="14" font-weight="800">D</text>`;
-    // mise devant le joueur (vers le centre)
+    // bet in front of the player (towards the centre)
     const bet = st.bets[p.name];
     const k = G === TALL ? 0.58 : 0.42;
     if (bet) g += chip(x + (CX - x) * k, y + (CY - y) * k, amt(bet));
-    // bulle d'action ou gain
+    // action or winnings bubble
     let bubble = null, color = null;
     if (active && st.label) { bubble = st.label; color = ACTION_COLORS[st.action] || "#4a5361"; }
-    if (won) { bubble = `Gagne ${amt(winners[p.name])}`; color = "#b8860b"; }
+    if (won) { bubble = t("Wins {amount}", {amount: amt(winners[p.name])}); color = "#b8860b"; }
     else if (st.kind === "win" && p.net && !folded) { bubble = money(p.net); color = p.net > 0 ? "#2e8b3e" : "#7a2e2e"; }
     if (st.descriptions && st.descriptions[p.name] && !won) { bubble = st.descriptions[p.name]; color = "#4a5361"; }
     if (bubble) { const bw = Math.max(90, bubble.length * 9.2);
@@ -721,13 +752,13 @@ function drawHand() {
         <text x="${x}" y="${y + 55}" text-anchor="middle" fill="#fff" font-size="15" font-weight="600">${esc(bubble)}</text>`; }
   }
   $("#r-table").innerHTML = `<svg id="r-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" font-family="Segoe UI, sans-serif">${g}</svg>`;
-  $("#r-now").innerHTML = `<span class="muted">${STEP + 1}/${CURRENT.steps.length} · ${STREET_FR[st.street] || st.street}</span> — <b>${esc(st.text)}</b>`;
+  $("#r-now").innerHTML = `<span class="muted">${STEP + 1}/${CURRENT.steps.length} · ${streetName(st.street)}</span> — <b>${esc(st.text)}</b>`;
   $("#r-progress").value = STEP;
   document.querySelectorAll("#r-steps div[data-i]").forEach(d => d.classList.toggle("on", +d.dataset.i === STEP));
   document.querySelectorAll("#r-streets button").forEach(b => {
     const i = +b.dataset.i, next = b.nextElementSibling ? +b.nextElementSibling.dataset.i : 1e9;
     b.classList.toggle("on", STEP >= i && STEP < next); });
-  // garde l'action en cours visible dans la liste, sans faire défiler toute la page
+  // keep the current action visible in the list without scrolling the whole page
   const box = $("#r-steps"), on = box.querySelector("div.on");
   if (on && (on.offsetTop < box.scrollTop || on.offsetTop > box.scrollTop + box.clientHeight - 30))
     box.scrollTop = on.offsetTop - box.clientHeight / 2;
@@ -741,34 +772,35 @@ function go(what) {
   drawHand();
 }
 document.addEventListener("keydown", e => {
-  if (!$("#tab-mains").classList.contains("on") || ["INPUT", "TEXTAREA", "SELECT"].includes(e.target.tagName)) return;
+  if (!$("#tab-hands").classList.contains("on") || ["INPUT", "TEXTAREA", "SELECT"].includes(e.target.tagName)) return;
   if (e.key === "ArrowRight") { stopPlay(); go("next"); }
   if (e.key === "ArrowLeft") { stopPlay(); go("prev"); }
   if (e.key === "Home") { stopPlay(); go("first"); }
   if (e.key === "End") { stopPlay(); go("last"); }
   if (e.key === " ") { e.preventDefault(); PLAY ? stopPlay() : startPlay(); }
 });
-const ACT_FR = {raise: "ouvrir", "3bet": "3-bet", "4bet": "4-bet", call: "suivre", fold: "passer", limp: "limp"};
+const ACT_NAMES = {raise: N_("open"), "3bet": "3-bet", "4bet": "4-bet", call: N_("call"), fold: N_("fold"), limp: "limp"};
+const actName = a => ACT_NAMES[a] ? t(ACT_NAMES[a]) : a;
 async function loadHandReview(id) {
   const box = $("#gr-box");
   try {
     const r = await api("gto/hand/" + encodeURIComponent(id));
-    if (!r.decisions.length) { box.style.display = ""; box.innerHTML = `<span class="muted">Comparaison GTO : situation non couverte par les ranges d'étude.</span>`; return; }
+    if (!r.decisions.length) { box.style.display = ""; box.innerHTML = `<span class="muted">${t("GTO comparison: spot not covered by the study ranges.")}</span>`; return; }
     box.style.display = "";
-    box.innerHTML = `<b>Comparaison GTO</b>` + r.decisions.map(d => {
-      const ref = d.spot === "cbet" ? `référence : mise ${d.reference.frequence} % du temps, taille ${esc(d.reference.taille)}`
-        : "référence : " + Object.entries(d.reference).filter(([, v]) => v > 0).map(([a, v]) => `${ACT_FR[a] || a} ${v} %`).join(", ");
-      const act = d.spot === "cbet" ? d.action : (ACT_FR[d.action] || d.action);
-      return `<div style="margin-top:4px"><span style="color:${GTO_COLORS[d.verdict]}">● ${esc(d.verdict)}</span> — ${esc(d.title)} :
-        tu as choisi <b>${esc(act)}</b> ; <span class="muted">${ref}${d.note ? " — " + esc(d.note) : ""}</span></div>`; }).join("");
+    box.innerHTML = `<b>${t("GTO comparison")}</b>` + r.decisions.map(d => {
+      const ref = d.spot === "cbet" ? t("reference: bets {percent} % of the time, size {sizing}", {percent: d.reference.frequency, sizing: esc(d.reference.sizing)})
+        : t("reference: {actions}", {actions: Object.entries(d.reference).filter(([, v]) => v > 0).map(([a, v]) => `${actName(a)} ${v} %`).join(", ")});
+      const act = d.spot === "cbet" ? d.action : actName(d.action);
+      return `<div style="margin-top:4px"><span style="color:${GTO_COLORS[d.verdict]}">● ${esc(t(d.verdict))}</span> — ${esc(d.title)}:
+        ${t("you chose {action}", {action: `<b>${esc(act)}</b>`})}; <span class="muted">${ref}${d.note ? " — " + esc(d.note) : ""}</span></div>`; }).join("");
   } catch (e) { box.style.display = e.status === 423 ? "none" : ""; if (e.status !== 423) box.textContent = e.message; }
 }
 let MARK = null, MARK_TAGS = [];
 async function loadMarkTags() {
   const d = await api("mark_tags"); MARK_TAGS = d.tags;
   const sel = $("#f-mark"), keep = sel.value;
-  sel.innerHTML = `<option value="">Toutes les mains</option><option value="*">★ Toutes les marquées</option>` +
-    d.tags.map(t => `<option value="${esc(t)}">${esc(t)}${d.counts[t] ? ` (${d.counts[t]})` : ""}</option>`).join("");
+  sel.innerHTML = `<option value="">${t("All hands")}</option><option value="*">★ ${t("All marked hands")}</option>` +
+    d.tags.map(tag => `<option value="${esc(tag)}">${esc(t(tag))}${d.counts[tag] ? ` (${d.counts[tag]})` : ""}</option>`).join("");
   sel.value = keep;
 }
 async function loadMark(id) {
@@ -779,17 +811,17 @@ async function loadMark(id) {
 }
 function drawMarkTags() {
   const all = [...new Set([...MARK_TAGS, ...MARK.tags])];
-  $("#mk-tags").innerHTML = all.map(t => `<button class="chip ${MARK.tags.includes(t) ? "on" : ""}" data-t="${esc(t)}">${esc(t)}</button>`).join("");
+  $("#mk-tags").innerHTML = all.map(tag => `<button class="chip ${MARK.tags.includes(tag) ? "on" : ""}" data-t="${esc(tag)}">${esc(t(tag))}</button>`).join("");
   document.querySelectorAll("#mk-tags button").forEach(b => b.onclick = () => {
-    const t = b.dataset.t; MARK.tags = MARK.tags.includes(t) ? MARK.tags.filter(x => x !== t) : [...MARK.tags, t]; drawMarkTags(); });
+    const tag = b.dataset.t; MARK.tags = MARK.tags.includes(tag) ? MARK.tags.filter(x => x !== tag) : [...MARK.tags, tag]; drawMarkTags(); });
 }
-$("#mk-add").onclick = () => { const t = $("#mk-new").value.trim().replace(/,/g, " "); if (!t || !MARK) return;
-  if (!MARK.tags.includes(t)) MARK.tags.push(t); $("#mk-new").value = ""; drawMarkTags(); };
+$("#mk-add").onclick = () => { const tag = $("#mk-new").value.trim().replace(/,/g, " "); if (!tag || !MARK) return;
+  if (!MARK.tags.includes(tag)) MARK.tags.push(tag); $("#mk-new").value = ""; drawMarkTags(); };
 $("#mk-save").onclick = async () => { if (!MARK) return;
   MARK = await api("mark", {}, {hand_id: MARK.hand_id, tags: MARK.tags, comment: $("#mk-comment").value});
-  $("#mk-msg").textContent = MARK.tags.length || MARK.comment ? "Main marquée." : "Marque retirée.";
+  $("#mk-msg").textContent = MARK.tags.length || MARK.comment ? t("Hand marked.") : t("Mark removed.");
   const row = document.querySelector(`#h-rows tr[data-id="${CSS.escape(MARK.hand_id)}"] td:last-child`);
-  if (row) row.innerHTML = MARK.tags.map(t => `<span class="chip">${esc(t)}</span>`).join("") + (MARK.comment && !MARK.tags.length ? "✎" : "");
+  if (row) row.innerHTML = MARK.tags.map(tag => `<span class="chip">${esc(t(tag))}</span>`).join("") + (MARK.comment && !MARK.tags.length ? "✎" : "");
   loadMarkTags(); };
 function download(blob, name) {
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name;
@@ -799,7 +831,7 @@ async function exportText(anon) {
   if (!CURRENT) return;
   const q = new URLSearchParams({t: T, ...(anon ? {anon: 1} : {})});
   const r = await fetch(`/api/hand_text/${encodeURIComponent(CURRENT.hand_id)}?${q}`);
-  download(await r.blob(), `main_${CURRENT.hand_id}${anon ? "_anonyme" : ""}.txt`);
+  download(await r.blob(), `hand_${CURRENT.hand_id}${anon ? "_anonymised" : ""}.txt`);
 }
 $("#x-txt").onclick = () => exportText(false);
 $("#x-anon").onclick = () => exportText(true);
@@ -808,7 +840,7 @@ $("#x-png").onclick = () => {
   const img = new Image(), blob = new Blob([new XMLSerializer().serializeToString(svg)], {type:"image/svg+xml"});
   img.onload = () => { const c = document.createElement("canvas"); c.width = 2000; c.height = 1320;
     c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
-    c.toBlob(b => download(b, `main_${CURRENT.hand_id}_etape${STEP}.png`)); };
+    c.toBlob(b => download(b, `hand_${CURRENT.hand_id}_step${STEP}.png`)); };
   img.src = URL.createObjectURL(blob);
 };
 
@@ -817,18 +849,18 @@ async function loadRanges() {
   const data = await api("ranges", {position: $("#g-pos").value, bb: $("#g-bb").value});
   const metric = $("#g-metric").value, vals = Object.values(data.cells);
   const maxN = Math.max(1, ...vals.map(c => c.n));
-  $("#g-info").textContent = `${data.hands} mains avec tes cartes connues. Survole une case pour le détail, clique pour voir ces mains.`;
+  $("#g-info").textContent = t("{count} hands with your known cards. Hover a cell for details, click to see these hands.", {count: data.hands});
   $("#g-grid").innerHTML = data.labels.flat().map(lbl => {
     const c = data.cells[lbl]; let bg = "#22262c", sub = "";
     if (c) {
-      if (metric === "bb100") { const t = Math.max(-1, Math.min(1, c.bb100 / 100)); bg = t >= 0 ? `rgba(125,220,111,${0.25 + 0.75*t})` : `rgba(255,107,107,${0.25 + 0.75*-t})`; sub = c.bb100.toFixed(0); }
+      if (metric === "bb100") { const k = Math.max(-1, Math.min(1, c.bb100 / 100)); bg = k >= 0 ? `rgba(125,220,111,${0.25 + 0.75*k})` : `rgba(255,107,107,${0.25 + 0.75*-k})`; sub = c.bb100.toFixed(0); }
       else if (metric === "n") { bg = `rgba(79,163,255,${0.15 + 0.85 * c.n / maxN})`; sub = c.n; }
       else { bg = `rgba(255,216,74,${0.1 + 0.9 * c[metric] / 100})`; sub = c[metric].toFixed(0) + "%"; }
     }
-    const tip = c ? `${lbl} : ${c.n} mains, VPIP ${c.vpip.toFixed(0)} %, PFR ${c.pfr.toFixed(0)} %, ${money(c.net)}, ${c.bb100.toFixed(1)} bb/100` : `${lbl} : aucune main`;
+    const tip = c ? `${lbl}: ${t("{count} hands", {count: c.n})}, VPIP ${c.vpip.toFixed(0)} %, PFR ${c.pfr.toFixed(0)} %, ${money(c.net)}, ${c.bb100.toFixed(1)} bb/100` : `${lbl}: ${t("no hand")}`;
     return `<div style="background:${bg}" title="${esc(tip)}" data-c="${lbl}"><b>${lbl}</b><small>${sub}</small></div>`; }).join("");
   document.querySelectorAll("#g-grid div").forEach(d => d.onclick = () => {
-    $("#f-cards").value = d.dataset.c; $("#f-pos").value = $("#g-pos").value; show("mains"); loadHands(); });
+    $("#f-cards").value = d.dataset.c; $("#f-pos").value = $("#g-pos").value; show("hands"); loadHands(); });
 }
 $("#g-go").onclick = loadRanges; $("#g-metric").onchange = loadRanges;
 
@@ -836,74 +868,74 @@ $("#g-go").onclick = loadRanges; $("#g-metric").onchange = loadRanges;
 async function loadEv() {
   try {
     const d = await api("allin_ev");
-    $("#ev-kpis").innerHTML = `<div><span>Gains réels</span><b class="${cls(d.actual)}">${money(d.actual)}</b></div>
-      <div><span>Gains à la régulière</span><b class="${cls(d.ev)}">${money(d.ev)}</b></div>
-      <div><span>Chance</span><b class="${cls(d.actual - d.ev)}">${money(d.actual - d.ev)}</b></div>
-      <div><span>All-in analysés</span><b>${d.allins.length}</b></div>`;
-    $("#ev-chart").innerHTML = lineChart([{name:"Gains réels", color:"#7ddc6f", values:d.curve_actual, width:2},
-      {name:"All-in EV", color:"#ffa94d", values:d.curve_ev}], "€");
+    $("#ev-kpis").innerHTML = `<div><span>${t("Actual winnings")}</span><b class="${cls(d.actual)}">${money(d.actual)}</b></div>
+      <div><span>${t("All-in EV")}</span><b class="${cls(d.ev)}">${money(d.ev)}</b></div>
+      <div><span>${t("Luck")}</span><b class="${cls(d.actual - d.ev)}">${money(d.actual - d.ev)}</b></div>
+      <div><span>${t("All-ins analysed")}</span><b>${d.allins.length}</b></div>`;
+    $("#ev-chart").innerHTML = lineChart([{name:t("Actual winnings"), color:"#7ddc6f", values:d.curve_actual, width:2},
+      {name:t("All-in EV"), color:"#ffa94d", values:d.curve_ev}], "€");
     $("#ev-rows").innerHTML = d.allins.slice().reverse().slice(0, 300).map(a => `<tr class="click" data-id="${esc(a.hand_id)}"><td>${fmtDate(a.played_at)}</td>
       <td>${cards(a.cards)}</td><td>${a.opponents.map(cards).join(" ")}</td><td>${cards(a.board)}</td><td class="n">${(100*a.equity).toFixed(0)} %</td>
       <td class="n ${cls(a.net)}">${money(a.net)}</td><td class="n ${cls(a.ev)}">${money(a.ev)}</td></tr>`).join("");
-    document.querySelectorAll("#ev-rows tr").forEach(tr => tr.onclick = () => { show("mains"); openHand(tr.dataset.id); });
+    document.querySelectorAll("#ev-rows tr").forEach(tr => tr.onclick = () => { show("hands"); openHand(tr.dataset.id); });
   } catch (e) { $("#ev-chart").innerHTML = `<p class="err">${esc(e.message)}</p>`; }
 }
 
 // ---------------- sessions ----------------
 async function loadSessions() {
   const d = await api("sessions"), s = d.summary;
-  $("#s-kpis").innerHTML = `<div><span>Sessions</span><b>${s.sessions}</b></div><div><span>Heures jouées</span><b>${s.hours}</b></div>
-    <div><span>Mains / heure</span><b>${s.hands_per_hour}</b></div><div><span>Sessions gagnantes</span><b>${s.winning_sessions} / ${s.sessions}</b></div>
-    <div><span>Gains</span><b class="${cls(s.net)}">${money(s.net)}</b></div>`;
-  $("#s-rows").innerHTML = d.sessions.map(r => `<tr><td>${new Date(r.start).toLocaleString("fr-FR",{dateStyle:"short",timeStyle:"short"})}</td>
+  $("#s-kpis").innerHTML = `<div><span>${t("Sessions")}</span><b>${s.sessions}</b></div><div><span>${t("Hours played")}</span><b>${s.hours}</b></div>
+    <div><span>${t("Hands / hour")}</span><b>${s.hands_per_hour}</b></div><div><span>${t("Winning sessions")}</span><b>${s.winning_sessions} / ${s.sessions}</b></div>
+    <div><span>${t("Winnings")}</span><b class="${cls(s.net)}">${money(s.net)}</b></div>`;
+  $("#s-rows").innerHTML = d.sessions.map(r => `<tr><td>${new Date(r.start).toLocaleString(LANG,{dateStyle:"short",timeStyle:"short"})}</td>
     <td class="n">${r.minutes} min</td><td class="n">${r.hands}</td><td class="n">${r.hands_per_hour}</td><td class="n">${r.tables}</td>
     <td class="n ${cls(r.net)}">${money(r.net)}</td><td class="n ${cls(r.bb100)}">${r.bb100.toFixed(1)}</td></tr>`).join("");
   $("#s-tables").innerHTML = d.by_table.map(r => `<tr><td>${esc(r.table)}</td><td class="n">${r.hands}</td><td class="n ${cls(r.net)}">${money(r.net)}</td><td class="n ${cls(r.bb100)}">${r.bb100.toFixed(1)}</td></tr>`).join("");
-  $("#s-days").innerHTML = d.by_day.map(r => `<tr><td>${r.day}</td><td class="n">${r.hands}</td><td class="n ${cls(r.net)}">${money(r.net)}</td><td class="n ${cls(r.bb100)}">${r.bb100.toFixed(1)}</td></tr>`).join("");
+  $("#s-days").innerHTML = d.by_day.map(r => `<tr><td>${esc(t(r.day))}</td><td class="n">${r.hands}</td><td class="n ${cls(r.net)}">${money(r.net)}</td><td class="n ${cls(r.bb100)}">${r.bb100.toFixed(1)}</td></tr>`).join("");
   const m = Math.max(1, ...d.by_hour.map(h => Math.abs(h.bb100)));
   const hours = Object.fromEntries(d.by_hour.map(h => [h.hour, h]));
   $("#s-hours").innerHTML = Array.from({length:24}, (_, h) => { const r = hours[h];
     const v = r ? r.bb100 : 0, hgt = r ? 8 + 92 * Math.abs(v) / m : 0;
-    return `<div title="${h} h : ${r ? `${r.hands} mains, ${v.toFixed(1)} bb/100` : "aucune main"}"><i style="height:${hgt}%;background:${v >= 0 ? "var(--pos)" : "var(--neg)"};opacity:${r ? 1 : 0}"></i>${h}</div>`; }).join("");
+    return `<div title="${h} h: ${r ? `${t("{count} hands", {count: r.hands})}, ${v.toFixed(1)} bb/100` : t("no hand")}"><i style="height:${hgt}%;background:${v >= 0 ? "var(--pos)" : "var(--neg)"};opacity:${r ? 1 : 0}"></i>${h}</div>`; }).join("");
 }
 
-// ---------------- stats perso ----------------
+// ---------------- custom stats ----------------
 async function loadCustom() {
   const d = await api("custom_stats");
   $("#cs-counters").innerHTML = d.counters.map(c => `<code title="${esc(c.description)}">${esc(c.key)}</code>`).join(" ");
   $("#cs-rows").innerHTML = d.stats.map(s => `<tr><td><code>${esc(s.key)}</code></td><td>${esc(s.label)}</td>
     <td>${esc(s.num)}${s.den ? " / " + esc(s.den) : ""}</td><td>${esc(s.kind)}</td><td class="n">${esc(s.hero_value)}</td>
-    <td><button class="b" data-edit="${esc(s.key)}">Modifier</button> <button class="b" data-del="${esc(s.key)}">Supprimer</button></td></tr>`).join("")
-    || `<tr><td colspan="6" class="muted">Aucune stat perso pour l'instant.</td></tr>`;
+    <td><button class="b" data-edit="${esc(s.key)}">${t("Edit")}</button> <button class="b" data-del="${esc(s.key)}">${t("Delete")}</button></td></tr>`).join("")
+    || `<tr><td colspan="6" class="muted">${t("No custom stat yet.")}</td></tr>`;
   document.querySelectorAll("[data-edit]").forEach(b => b.onclick = () => { const s = d.stats.find(x => x.key === b.dataset.edit);
     for (const k of ["key","label","num","den","kind"]) $("#cs-" + k).value = s[k] || ""; $("#cs-desc").value = s.description || ""; });
   document.querySelectorAll("[data-del]").forEach(b => b.onclick = async () => {
-    if (!confirm(`Supprimer la stat ${b.dataset.del} ?`)) return;
+    if (!confirm(t("Delete the stat {key}?", {key: b.dataset.del}))) return;
     await api("custom_stats/delete", {}, {key: b.dataset.del}); loadCustom(); });
 }
 const csForm = () => ({key:$("#cs-key").value.trim(), label:$("#cs-label").value.trim(), num:$("#cs-num").value.trim(),
   den:$("#cs-den").value.trim(), kind:$("#cs-kind").value, description:$("#cs-desc").value.trim()});
 $("#cs-test").onclick = async () => { try { const r = await api("custom_stats/test", {}, csForm());
-  $("#cs-msg").innerHTML = `Sur toi : <b>${esc(r.value)}</b> (${esc(r.num)} / ${esc(r.den)})`; } catch (e) { $("#cs-msg").innerHTML = `<span class="err">${esc(e.message)}</span>`; } };
+  $("#cs-msg").innerHTML = `${t("On you:")} <b>${esc(r.value)}</b> (${esc(r.num)} / ${esc(r.den)})`; } catch (e) { $("#cs-msg").innerHTML = `<span class="err">${esc(e.message)}</span>`; } };
 $("#cs-save").onclick = async () => { try { await api("custom_stats/save", {}, csForm());
-  $("#cs-msg").textContent = "Enregistrée. Recharge la configuration du HUD (menu de l'icône) pour l'utiliser."; loadCustom(); }
+  $("#cs-msg").textContent = t("Saved. Reload the HUD configuration (icon menu) to use it."); loadCustom(); }
   catch (e) { $("#cs-msg").innerHTML = `<span class="err">${esc(e.message)}</span>`; } };
 
-// ---------------- équité ----------------
+// ---------------- equity ----------------
 function eqRow(v = "") { const d = document.createElement("div"); d.className = "eqrow";
-  d.innerHTML = `<label>Joueur <input class="eq-h" value="${esc(v)}" placeholder="ex. Ah Kd (vide = aléatoire)" style="width:220px"></label><span class="eq-r" style="flex:1"></span>`;
+  d.innerHTML = `<label>${t("Player")} <input class="eq-h" value="${esc(v)}" placeholder="${esc(t("e.g. Ah Kd (empty = random)"))}" style="width:220px"></label><span class="eq-r" style="flex:1"></span>`;
   $("#eq-hands").appendChild(d); }
-eqRow("Ah Kd"); eqRow("Qs Qc");
+// (first rows are added once the translations are loaded)
 $("#eq-add").onclick = () => document.querySelectorAll(".eq-h").length < 6 && eqRow();
 $("#eq-go").onclick = async () => {
-  $("#eq-out").textContent = "Calcul…";
+  $("#eq-out").textContent = t("Computing…");
   try {
     const hands = [...document.querySelectorAll(".eq-h")].map(i => i.value.trim());
     const r = await api("equity", {}, {hands, board: $("#eq-board").value.trim()});
     document.querySelectorAll(".eq-r").forEach((el, i) => { const p = r.players[i];
       el.innerHTML = p ? `<div class="eqrow"><div class="eqbar"><i style="width:${(100*p.equity).toFixed(1)}%"></i></div>
-        <b>${(100*p.equity).toFixed(1)} %</b> <span class="muted">gagne ${(100*p.win).toFixed(1)} %, partage ${(100*p.tie).toFixed(1)} %</span></div>` : ""; });
-    $("#eq-out").innerHTML = `<p class="note">${r.method === "exact" ? "Calcul exact" : `Simulation sur ${r.trials} tirages`} (${r.boards} boards).</p>`;
+        <b>${(100*p.equity).toFixed(1)} %</b> <span class="muted">${t("wins {win} %, ties {tie} %", {win: (100*p.win).toFixed(1), tie: (100*p.tie).toFixed(1)})}</span></div>` : ""; });
+    $("#eq-out").innerHTML = `<p class="note">${r.method === "exact" ? t("Exact computation") : t("Simulation over {count} runs", {count: r.trials})} (${r.boards} boards).</p>`;
     $("#eq-block").style.display = "none";
   } catch (e) {
     if (e.status === 423) { $("#eq-block").style.display = ""; $("#eq-block").textContent = e.message; $("#eq-out").textContent = ""; }
@@ -911,48 +943,48 @@ $("#eq-go").onclick = async () => {
   }
 };
 
-// ---------------- outils ----------------
+// ---------------- tools ----------------
 async function loadBackups() {
   const d = await api("backups");
-  $("#bk-auto").textContent = d.auto ? `Sauvegarde automatique toutes les ${d.interval} h`
-    + (d.age_hours != null ? ` (dernière il y a ${d.age_hours} h).` : ".") : "Sauvegarde automatique désactivée.";
-  $("#bk-list").innerHTML = d.items.map(b => `<tr><td>${esc(b.name)}</td><td class="n">${(b.size/1e6).toFixed(1)} Mo</td><td>${fmtDate(b.date)}</td></tr>`).join("")
-    || `<tr><td class="muted">Aucune sauvegarde.</td></tr>`;
+  $("#bk-auto").textContent = d.auto ? t("Automatic backup every {hours} h", {hours: d.interval})
+    + (d.age_hours != null ? " " + t("(last one {hours} h ago).", {hours: d.age_hours}) : ".") : t("Automatic backup disabled.");
+  $("#bk-list").innerHTML = d.items.map(b => `<tr><td>${esc(b.name)}</td><td class="n">${(b.size/1e6).toFixed(1)} MB</td><td>${fmtDate(b.date)}</td></tr>`).join("")
+    || `<tr><td class="muted">${t("No backup.")}</td></tr>`;
 }
-$("#rp-go").onclick = async () => { $("#rp-out").textContent = "Création…";
-  try { const r = await api("report", {}, {}); $("#rp-out").textContent = `Rapport créé : ${r.path}`; }
+$("#rp-go").onclick = async () => { $("#rp-out").textContent = t("Creating…");
+  try { const r = await api("report", {}, {}); $("#rp-out").textContent = t("Report created: {path}", {path: r.path}); }
   catch (e) { $("#rp-out").innerHTML = `<span class="err">${esc(e.message)}</span>`; } };
-$("#bk-go").onclick = async () => { $("#bk-out").textContent = "Sauvegarde…";
-  try { const r = await api("backup", {}, {}); $("#bk-out").textContent = `Sauvegardée : ${r.path}`; loadBackups(); }
+$("#bk-go").onclick = async () => { $("#bk-out").textContent = t("Backing up…");
+  try { const r = await api("backup", {}, {}); $("#bk-out").textContent = t("Backed up: {path}", {path: r.path}); loadBackups(); }
   catch (e) { $("#bk-out").innerHTML = `<span class="err">${esc(e.message)}</span>`; } };
 
 async function loadDashboard() {
-  if (!$("#d-kpis").innerHTML) $("#d-kpis").innerHTML = `<div><span>Chargement</span><b>…</b></div>`;
+  if (!$("#d-kpis").innerHTML) $("#d-kpis").innerHTML = `<div><span>${t("Loading")}</span><b>…</b></div>`;
   const d = await api("dashboard"), k = d.kpis, ls = k.last_session;
-  $("#d-kpis").innerHTML = `<div><span>Mains</span><b>${k.hands}</b></div>
-    <div><span>Gains</span><b class="${cls(k.net)}">${money(k.net)}</b></div>
+  $("#d-kpis").innerHTML = `<div><span>${t("Hands")}</span><b>${k.hands}</b></div>
+    <div><span>${t("Winnings")}</span><b class="${cls(k.net)}">${money(k.net)}</b></div>
     <div><span>BB/100</span><b class="${cls(k.bb100)}">${k.bb100.toFixed(1)}</b></div>
-    <div><span>Avec abattage</span><b class="${cls(k.sd)}">${money(k.sd)}</b></div>
-    <div><span>Sans abattage</span><b class="${cls(k.nsd)}">${money(k.nsd)}</b></div>
-    <div><span>Dernière session</span><b class="${ls ? cls(ls.net) : ""}">${ls ? money(ls.net) : "-"}</b>
-      <span>${ls ? `${new Date(ls.start).toLocaleString("fr-FR",{dateStyle:"short",timeStyle:"short"})} · ${ls.hands} mains` : ""}</span></div>`;
-  const curve = (c, unit) => lineChart([{name:"Sans abattage", color:"#ff6b6b", values:c.nsd},
-    {name:"Avec abattage", color:"#4fa3ff", values:c.sd}, {name:"Gains", color:"#7ddc6f", values:c.total, width:2.2}], unit);
+    <div><span>${t("At showdown")}</span><b class="${cls(k.sd)}">${money(k.sd)}</b></div>
+    <div><span>${t("Without showdown")}</span><b class="${cls(k.nsd)}">${money(k.nsd)}</b></div>
+    <div><span>${t("Last session")}</span><b class="${ls ? cls(ls.net) : ""}">${ls ? money(ls.net) : "-"}</b>
+      <span>${ls ? `${new Date(ls.start).toLocaleString(LANG,{dateStyle:"short",timeStyle:"short"})} · ${t("{count} hands", {count: ls.hands})}` : ""}</span></div>`;
+  const curve = (c, unit) => lineChart([{name:t("Without showdown"), color:"#ff6b6b", values:c.nsd},
+    {name:t("At showdown"), color:"#4fa3ff", values:c.sd}, {name:t("Winnings"), color:"#7ddc6f", values:c.total, width:2.2}], unit);
   $("#d-money").innerHTML = curve(d.curves.money, "€");
   $("#d-bb").innerHTML = curve(d.curves.bb, "bb");
-  const sevColor = {forte:"var(--neg)", moyenne:"var(--yel)", faible:"var(--muted)"};
-  $("#d-leaks").innerHTML = d.leaks.map(l => `<tr><td style="color:${sevColor[l.severity]};width:80px">${l.severity}</td><td>${esc(l.message)}</td></tr>`).join("")
-    || `<tr><td class="muted">Aucune stat hors des fourchettes.</td></tr>`;
+  const sevColor = {high:"var(--neg)", medium:"var(--yel)", low:"var(--muted)"};
+  $("#d-leaks").innerHTML = d.leaks.map(l => `<tr><td style="color:${sevColor[l.severity]};width:80px">${esc(t(l.severity))}</td><td>${esc(l.message)}</td></tr>`).join("")
+    || `<tr><td class="muted">${t("No stat outside the ranges.")}</td></tr>`;
   $("#d-stats").innerHTML = d.stats.map(s => `<tr><td><b>${esc(s.label)}</b></td><td class="n" style="color:${s.color}">${esc(s.value)}</td>
     <td class="n muted">${s.kind === "pct" || s.kind === "ratio" ? `${s.num}/${s.den}` : ""}</td><td class="muted" style="white-space:normal">${esc(s.description)}</td></tr>`).join("");
   const grp = rows => rows.map(r => `<tr><td>${esc(r.name)}</td><td class="n">${r.hands}</td><td class="n ${cls(r.net)}">${money(r.net)}</td><td class="n ${cls(r.bb100)}">${r.bb100.toFixed(1)}</td></tr>`).join("");
   $("#d-pos").innerHTML = grp(d.by_position); $("#d-stake").innerHTML = grp(d.by_stake); $("#d-format").innerHTML = grp(d.by_format);
 }
 
-// ---------------- progression ----------------
+// ---------------- progress ----------------
 function sparkline(g) {
   const W = 300, H = 70, vals = g.series.map(p => p.value), real = vals.filter(v => v != null);
-  if (!real.length) return `<span class="muted">pas encore assez de mains par semaine</span>`;
+  if (!real.length) return `<span class="muted">${t("not enough hands per week yet")}</span>`;
   let lo = Math.min(...real, g.low ?? Infinity), hi = Math.max(...real, g.high ?? -Infinity);
   const pad = (hi - lo) * 0.15 || 1; lo -= pad; hi += pad;
   const x = i => 4 + (W - 8) * (vals.length > 1 ? i / (vals.length - 1) : 0.5), y = v => 4 + (H - 8) * (hi - v) / (hi - lo);
@@ -971,17 +1003,17 @@ async function loadGoals() {
     $("#gl-stat").innerHTML = d.stats.map(s => `<option value="${s.key}" title="${esc(s.description)}">${esc(s.label)} — ${esc(s.description)}</option>`).join("");
     META.positions.forEach(p => $("#gl-pos").insertAdjacentHTML("beforeend", `<option>${p}</option>`));
   }
-  const color = {"atteint":"var(--pos)", "trop bas":"var(--neg)", "trop élevé":"var(--neg)", "pas assez de mains":"var(--muted)"};
+  const color = {"reached":"var(--pos)", "too low":"var(--neg)", "too high":"var(--neg)", "not enough hands":"var(--muted)"};
   $("#gl-list").innerHTML = d.goals.map(g => `<div class="card" style="display:flex;gap:16px;align-items:center;flex-wrap:wrap">
-    <div style="min-width:240px"><b>${esc(g.label)}${g.position ? " en " + esc(g.position) : ""}</b> <span class="muted">objectif ${fmtGoal(g)}</span><br>
+    <div style="min-width:240px"><b>${esc(g.label)}${g.position ? " " + esc(t("at {position}", {position: g.position})) : ""}</b> <span class="muted">${t("goal")} ${fmtGoal(g)}</span><br>
       <span class="muted">${esc(g.description)}</span><br>
-      Global : <b>${g.value != null ? g.value.toFixed(1) : "-"}</b> · 4 dernières semaines : <b>${g.recent != null ? g.recent.toFixed(1) : "-"}</b>
-      · <b style="color:${color[g.status]}">${g.status}</b></div>
-    <div style="flex:1">${sparkline(g)}</div><button class="b" data-gdel="${g.id}">Supprimer</button></div>`).join("")
-    || `<p class="muted">Aucun objectif. Ajoute-en un ci-dessous ou reprends une suggestion.</p>`;
+      ${t("Overall:")} <b>${g.value != null ? g.value.toFixed(1) : "-"}</b> · ${t("last 4 weeks:")} <b>${g.recent != null ? g.recent.toFixed(1) : "-"}</b>
+      · <b style="color:${color[g.status]}">${esc(t(g.status))}</b></div>
+    <div style="flex:1">${sparkline(g)}</div><button class="b" data-gdel="${g.id}">${t("Delete")}</button></div>`).join("")
+    || `<p class="muted">${t("No goal. Add one below or pick a suggestion.")}</p>`;
   document.querySelectorAll("[data-gdel]").forEach(b => b.onclick = async () => { await api("goals/delete", {}, {id: +b.dataset.gdel}); loadGoals(); });
-  $("#gl-sugg").innerHTML = d.suggestions.map((s, i) => `<tr><td>${esc(s.reason)}</td><td><button class="b" data-sug="${i}">Ajouter comme objectif</button></td></tr>`).join("")
-    || `<tr><td class="muted">Aucune fuite détectée : rien à proposer.</td></tr>`;
+  $("#gl-sugg").innerHTML = d.suggestions.map((s, i) => `<tr><td>${esc(s.reason)}</td><td><button class="b" data-sug="${i}">${t("Add as a goal")}</button></td></tr>`).join("")
+    || `<tr><td class="muted">${t("No leak detected: nothing to suggest.")}</td></tr>`;
   document.querySelectorAll("[data-sug]").forEach(b => b.onclick = async () => { const s = d.suggestions[+b.dataset.sug];
     await api("goals/add", {}, {stat: s.stat, position: s.position, low: s.low, high: s.high}); loadGoals(); });
 }
@@ -991,8 +1023,8 @@ $("#gl-add").onclick = async () => {
 
 const isoDay = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
-function presetDates(p) {  // [début A, fin A, début B, fin B] (fins incluses)
-  const t = new Date(); const today = new Date(t.getFullYear(), t.getMonth(), t.getDate());
+function presetDates(p) {  // [start A, end A, start B, end B] (ends included)
+  const now = new Date(); const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   if (p === "month") { const a = new Date(today.getFullYear(), today.getMonth() - 1, 1), b = new Date(today.getFullYear(), today.getMonth(), 1); return [a, addDays(b, -1), b, today]; }
   if (p === "30") return [addDays(today, -59), addDays(today, -30), addDays(today, -29), today];
   if (p === "week") { const monday = addDays(today, -((today.getDay() + 6) % 7)); return [addDays(monday, -7), addDays(monday, -1), monday, today]; }
@@ -1004,10 +1036,10 @@ function applyPreset() { const d = presetDates($("#cp-preset").value); if (!d) r
 $("#cp-preset").onchange = () => { applyPreset(); loadCompare(); };
 async function loadCompare() {
   if (!$("#cp-as").value) applyPreset();
-  const next = v => v ? isoDay(addDays(new Date(v + "T00:00"), 1)) : "";  // date de fin incluse
+  const next = v => v ? isoDay(addDays(new Date(v + "T00:00"), 1)) : "";  // end date included
   const d = await api("compare", {a_start: $("#cp-as").value, a_end: next($("#cp-ae").value), b_start: $("#cp-bs").value, b_end: next($("#cp-be").value)});
-  $("#cp-kpis").innerHTML = `<div><span>Période A</span><b>${d.a.hands} mains</b><span class="${cls(d.a.net)}">${money(d.a.net)}</span></div>
-    <div><span>Période B</span><b>${d.b.hands} mains</b><span class="${cls(d.b.net)}">${money(d.b.net)}</span></div>`;
+  $("#cp-kpis").innerHTML = `<div><span>${t("Period A")}</span><b>${t("{count} hands", {count: d.a.hands})}</b><span class="${cls(d.a.net)}">${money(d.a.net)}</span></div>
+    <div><span>${t("Period B")}</span><b>${t("{count} hands", {count: d.b.hands})}</b><span class="${cls(d.b.net)}">${money(d.b.net)}</span></div>`;
   $("#cp-rows").innerHTML = d.rows.filter(r => r.key !== "hands" && r.key !== "net").map(r => `<tr><td><b>${esc(r.label)}</b></td>
     <td class="n">${esc(r.a)} <span class="muted">${r.a_sample ? "(" + Math.round(r.a_sample) + ")" : ""}</span></td>
     <td class="n">${esc(r.b)} <span class="muted">${r.b_sample ? "(" + Math.round(r.b_sample) + ")" : ""}</span></td>
@@ -1015,7 +1047,7 @@ async function loadCompare() {
 }
 $("#cp-go").onclick = () => { $("#cp-preset").value = "custom"; loadCompare(); };
 
-// ---------------- adversaires ----------------
+// ---------------- opponents ----------------
 let OPPS = [];
 const pct = v => v == null ? "-" : v.toFixed(0);
 async function loadOpponents() {
@@ -1030,32 +1062,36 @@ function drawOpponents() {
     <td class="n">${o.together}</td><td class="n">${pct(o.vpip)}</td><td class="n">${pct(o.pfr)}</td><td class="n">${pct(o["3bet"])}</td>
     <td class="n">${o.af == null ? "-" : o.af.toFixed(1)}</td><td class="n">${o.contested}</td>
     <td class="n ${cls(o.net_vs)}">${money(o.net_vs)}</td><td class="n ${cls(o.bb100_vs)}">${o.bb100_vs == null ? "-" : o.bb100_vs.toFixed(0)}</td></tr>`).join("")
-    || `<tr><td colspan="10" class="muted">Aucun joueur avec autant de mains en commun.</td></tr>`;
+    || `<tr><td colspan="10" class="muted">${t("No player with that many hands in common.")}</td></tr>`;
   document.querySelectorAll("#op-rows tr[data-p]").forEach(tr => tr.onclick = () => openPlayer(tr.dataset.p));
 }
 async function openPlayer(name) {
   const d = await api("player/" + encodeURIComponent(name));
   const tags = Object.entries(d.tags).map(([k, [label, color]]) =>
-    `<button class="chip ${d.tag === k ? "on" : ""}" data-tag="${k}" style="${d.tag === k ? `background:${color};border-color:${color}` : ""}">● ${esc(label)}</button>`).join("");
-  $("#op-detail").innerHTML = `<h2>Fiche : ${esc(d.player)}</h2>
-    <div class="ctrl">${tags}<button class="chip" data-tag="">aucune</button></div>
-    <textarea id="op-note" rows="3" style="width:100%" placeholder="Note sur ce joueur">${esc(d.note)}</textarea>
-    <div class="ctrl"><button class="b p" id="op-save">Enregistrer la note</button>
-      <button class="b" id="op-hands">Voir nos pots disputés</button><span id="op-msg" class="note"></span></div>
+    `<button class="chip ${d.tag === k ? "on" : ""}" data-tag="${k}" style="${d.tag === k ? `background:${color};border-color:${color}` : ""}">● ${esc(t(label))}</button>`).join("");
+  $("#op-detail").innerHTML = `<h2>${esc(t("Sheet: {player}", {player: d.player}))}</h2>
+    <div class="ctrl">${tags}<button class="chip" data-tag="">${t("none")}</button></div>
+    <textarea id="op-note" rows="3" style="width:100%" placeholder="${esc(t("Note about this player"))}">${esc(d.note)}</textarea>
+    <div class="ctrl"><button class="b p" id="op-save">${t("Save the note")}</button>
+      <button class="b" id="op-hands">${t("See our contested pots")}</button><span id="op-msg" class="note"></span></div>
     <div class="popup-box" style="background:var(--panel2);border-radius:8px;padding:8px;overflow:auto;font-size:13px">${d.popup}</div>`;
   document.querySelectorAll("#op-detail [data-tag]").forEach(b => b.onclick = async () => {
     await api("note", {}, {player: d.player, tag: b.dataset.tag}); openPlayer(d.player); loadOpponents(); });
   $("#op-save").onclick = async () => { await api("note", {}, {player: d.player, note: $("#op-note").value});
-    $("#op-msg").textContent = "Enregistrée (visible aussi sur le HUD)."; loadOpponents(); };
-  $("#op-hands").onclick = () => { OPPONENT = d.player; show("mains"); loadHands(); };
+    $("#op-msg").textContent = t("Saved (also visible on the HUD)."); loadOpponents(); };
+  $("#op-hands").onclick = () => { OPPONENT = d.player; show("hands"); loadHands(); };
 }
 $("#op-go").onclick = loadOpponents; $("#op-q").oninput = drawOpponents;
 
-// ---------------- réglages ----------------
+// ---------------- settings ----------------
 let SET = null, STATS_LIST = [];
 const statLabel = k => (STATS_LIST.find(s => s.key === k) || {label: k}).label;
 async function loadSettings() {
   const d = await api("settings"); SET = d.settings; STATS_LIST = d.stats;
+  const langSel = $("#st-language");
+  langSel.innerHTML = `<option value="auto">${t("Automatic (Windows language)")}</option>` +
+    Object.entries(LANGUAGES).map(([code, name]) => `<option value="${code}">${esc(name)}</option>`).join("");
+  langSel.value = SET.language || "auto";
   for (const k of ["hud_theme", "ui_theme", "font_size", "opacity", "min_hands_for_colors", "profile_min_hands", "shown_hands_count"]) $("#st-" + k).value = SET[k];
   $("#st-show_hero").checked = !!SET.show_hero; $("#st-show_profile").checked = SET.show_profile !== false;
   drawLines(); drawPopupStats();
@@ -1066,11 +1102,11 @@ async function loadSettings() {
 function drawLines() {
   const opts = STATS_LIST.map(s => `<option value="${s.key}">${esc(s.label)} — ${esc(s.description)}</option>`).join("");
   $("#st-lines").innerHTML = SET.hud_lines.map((line, li) => `<div class="card" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
-    <b style="width:60px">Ligne ${li + 1}</b>
+    <b style="width:60px">${t("Line {number}", {number: li + 1})}</b>
     ${line.map((k, i) => `<span class="chip">${i ? `<a href="#" data-mv="${li},${i},-1">←</a> ` : ""}${esc(statLabel(k))}
       ${i < line.length - 1 ? ` <a href="#" data-mv="${li},${i},1">→</a>` : ""} <a href="#" data-rm="${li},${i}">×</a></span>`).join("")}
-    <select data-add="${li}"><option value="">+ ajouter…</option>${opts}</select>
-    <button class="b" data-dl="${li}">Supprimer la ligne</button></div>`).join("");
+    <select data-add="${li}"><option value="">${t("+ add…")}</option>${opts}</select>
+    <button class="b" data-dl="${li}">${t("Delete the line")}</button></div>`).join("");
   document.querySelectorAll("[data-add]").forEach(sel => sel.onchange = () => { if (!sel.value) return;
     SET.hud_lines[+sel.dataset.add].push(sel.value); drawLines(); });
   document.querySelectorAll("[data-rm]").forEach(a => a.onclick = e => { e.preventDefault(); const [l, i] = a.dataset.rm.split(",").map(Number);
@@ -1089,10 +1125,10 @@ $("#st-all").onclick = () => document.querySelectorAll("#st-popup input").forEac
 $("#st-none").onclick = () => document.querySelectorAll("#st-popup input").forEach(c => c.checked = false);
 function drawColors() {
   const k = $("#st-color-stat").value, rules = SET.colors[k] || [];
-  $("#st-colors").innerHTML = rules.map((r, i) => `<tr><td>${i < rules.length - 1 ? "si la valeur est inférieure à" : "au-delà (dernière couleur)"}</td>
+  $("#st-colors").innerHTML = rules.map((r, i) => `<tr><td>${i < rules.length - 1 ? t("if the value is below") : t("beyond (last colour)")}</td>
     <td>${i < rules.length - 1 ? `<input type="number" step="0.1" value="${r[0]}" data-th="${i}" style="width:90px">` : ""}</td>
     <td><input type="color" value="${r[1]}" data-co="${i}"></td><td><button class="b" data-cr="${i}">×</button></td></tr>`).join("")
-    || `<tr><td class="muted">Pas de couleur pour cette stat (affichée en neutre).</td></tr>`;
+    || `<tr><td class="muted">${t("No colour for this stat (shown in a neutral colour).")}</td></tr>`;
   document.querySelectorAll("[data-th]").forEach(inp => inp.onchange = () => { SET.colors[k][+inp.dataset.th][0] = +inp.value; });
   document.querySelectorAll("[data-co]").forEach(inp => inp.oninput = () => { SET.colors[k][+inp.dataset.co][1] = inp.value; });
   document.querySelectorAll("[data-cr]").forEach(b => b.onclick = () => { SET.colors[k].splice(+b.dataset.cr, 1);
@@ -1101,31 +1137,35 @@ function drawColors() {
 $("#st-color-stat").onchange = drawColors;
 $("#st-color-add").onclick = () => { const k = $("#st-color-stat").value, rules = SET.colors[k] || (SET.colors[k] = []);
   const last = rules.length ? rules[rules.length - 1] : null;
-  // nouveau seuil inséré avant la couleur « au-delà »
+  // new threshold inserted before the "beyond" colour
   rules.splice(Math.max(rules.length - 1, 0), 0, [last ? Math.max(1, (rules.length > 1 ? rules[rules.length - 2][0] : 0) + 10) : 10, "#7ddc6f"]);
   if (rules.length === 1) rules.push([999, "#ff6b6b"]);
   drawColors(); };
 $("#st-color-clear").onclick = () => { delete SET.colors[$("#st-color-stat").value]; drawColors(); };
 $("#st-save").onclick = async () => {
-  // la dernière règle sert de « au-delà » : seuil très haut
+  // the last rule is the "beyond" one: very high threshold
   for (const rules of Object.values(SET.colors)) if (rules.length) rules[rules.length - 1][0] = 999999;
   const body = {hud_lines: SET.hud_lines.filter(l => l.length), colors: SET.colors,
     popup_stats: [...document.querySelectorAll("#st-popup input:checked")].map(c => c.value),
-    show_hero: $("#st-show_hero").checked, show_profile: $("#st-show_profile").checked};
+    show_hero: $("#st-show_hero").checked, show_profile: $("#st-show_profile").checked, language: $("#st-language").value};
   for (const k of ["hud_theme", "ui_theme", "font_size", "opacity", "min_hands_for_colors", "profile_min_hands", "shown_hands_count"]) body[k] = $("#st-" + k).value;
-  try { await api("settings", {}, body); $("#st-msg").textContent = "Enregistré : le HUD se met à jour dans 2 secondes.";
-    applyTheme(body.ui_theme); } catch (e) { $("#st-msg").innerHTML = `<span class="err">${esc(e.message)}</span>`; }
+  const langChanged = body.language !== (SET.language || "auto");
+  try { await api("settings", {}, body); SET.language = body.language;
+    $("#st-msg").textContent = langChanged ? t("Saved. The page reloads in the new language; restart openTracker for the HUD and menu.")
+      : t("Saved: the HUD updates within 2 seconds.");
+    applyTheme(body.ui_theme); if (langChanged) setTimeout(() => location.reload(), 1500);
+  } catch (e) { $("#st-msg").innerHTML = `<span class="err">${esc(e.message)}</span>`; }
 };
-function applyTheme(t) { document.documentElement.dataset.theme = t === "clair" ? "clair" : "sombre"; }
+function applyTheme(theme) { document.documentElement.dataset.theme = theme === "light" || theme === "clair" ? "light" : "dark"; }
 
-// ---------------- étude : ranges préflop ----------------
+// ---------------- study: preflop ranges ----------------
 const LOCK_VIEWS = {gto: "gto", pf: "postflop", gr: "gtoreview"};
 function showLock(prefix, err) {
   const locked = err && err.status === 423;
   $(`#${prefix}-lock`).style.display = locked ? "" : "none";
   if (locked) {
-    $(`#${prefix}-lock`).textContent = err.message + " La page se débloquera toute seule dès que la table sera fermée.";
-    // on réessaie tant que la vue est affichée ; sinon elle sera rechargée au prochain affichage
+    $(`#${prefix}-lock`).textContent = err.message + " " + t("The page unlocks by itself as soon as the table is closed.");
+    // retry while the view is shown; otherwise it is reloaded the next time it is shown
     const view = LOCK_VIEWS[prefix];
     delete loaded[view];
     setTimeout(() => { if (CURRENT_VIEW === view && !loaded[view]) { loaded[view] = true; LOADERS[view](); } }, 4000);
@@ -1150,7 +1190,7 @@ async function loadGtoSpot() {
   $("#gto-title b").textContent = g.title;
   $("#gto-note").textContent = g.note;
   $("#gto-legend").innerHTML = g.actions.map(a => `<span class="legend-box" style="background:${a.color}"></span>${esc(a.label)} ${g.percent[a.key]} %`).join("")
-    + `<span class="legend-box" style="background:var(--panel2);border:1px solid var(--line)"></span>Passer`;
+    + `<span class="legend-box" style="background:var(--panel2);border:1px solid var(--line)"></span>${t("Fold")}`;
   const colors = Object.fromEntries(g.actions.map(a => [a.key, a.color]));
   const labels = [];
   for (let i = 0; i < 13; i++) for (let j = 0; j < 13; j++) { const R = "AKQJT98765432", a = R[i], b = R[j];
@@ -1160,95 +1200,102 @@ async function loadGtoSpot() {
     const f = g.cells[lbl] || {}; let pos = 0, stops = [];
     for (const [act, fr] of Object.entries(f)) { stops.push(`${colors[act]} ${pos * 100}% ${(pos + fr) * 100}%`); pos += fr; }
     if (pos < 1) stops.push(`var(--panel2) ${pos * 100}% 100%`);
-    const tip = Object.entries(f).map(([a, fr]) => `${g.actions.find(x => x.key === a).label} ${Math.round(fr * 100)} %`).join(", ") || "Passer";
-    const h = hero[lbl] != null ? `<small class="hero" title="Tes ouvertures">${hero[lbl]}%</small>` : "";
+    const tip = Object.entries(f).map(([a, fr]) => `${g.actions.find(x => x.key === a).label} ${Math.round(fr * 100)} %`).join(", ") || t("Fold");
+    const h = hero[lbl] != null ? `<small class="hero" title="${esc(t("Your opens"))}">${hero[lbl]}%</small>` : "";
     return `<div class="gto-cell" style="background:linear-gradient(90deg, ${stops.join(", ")});color:${pos > 0.5 ? "#fff" : "var(--text)"}"
-      title="${lbl} : ${esc(tip)}${hero[lbl] != null ? ` — toi : ${hero[lbl]} % (${g.hero.samples[lbl]} fois)` : ""}"><b>${lbl}</b>${h}</div>`; }).join("");
+      title="${lbl}: ${esc(tip)}${hero[lbl] != null ? ` — ${esc(t("you: {percent} % ({count} times)", {percent: hero[lbl], count: g.hero.samples[lbl]}))}` : ""}"><b>${lbl}</b>${h}</div>`; }).join("");
   if (g.hero) {
-    const list = (items, title) => `<h2 style="margin-top:12px">${title}</h2>` + (items.length ? `<table><thead><tr><th>Main</th><th class="n">Toi</th>
-      <th class="n">Référence</th><th class="n">Occasions</th></tr></thead><tbody>${items.map(i => `<tr><td><b>${i.hand}</b></td><td class="n">${i.hero} %</td>
-      <td class="n">${i.ref} %</td><td class="n">${i.sample}</td></tr>`).join("")}</tbody></table>` : `<p class="muted">Rien de marquant.</p>`);
-    $("#gto-hero").innerHTML = `<section><h2>Toi, en ${esc(g.hero.position)} (tables ${g.hero.format}-max)</h2>
-      <p>Tu ouvres <b>${g.hero.open_percent} %</b> de tes mains contre <b>${g.percent.raise} %</b> pour la référence.
-      Le petit chiffre en bas à droite de chaque case est ton pourcentage d'ouverture avec cette main.</p>
-      ${list(g.hero.too_loose, "Tu ouvres plus souvent que la référence")}${list(g.hero.too_tight, "Tu ouvres moins souvent que la référence")}</section>`;
+    const list = (items, title) => `<h2 style="margin-top:12px">${title}</h2>` + (items.length ? `<table><thead><tr><th>${t("Hand")}</th><th class="n">${t("You")}</th>
+      <th class="n">${t("Reference")}</th><th class="n">${t("Spots")}</th></tr></thead><tbody>${items.map(i => `<tr><td><b>${i.hand}</b></td><td class="n">${i.hero} %</td>
+      <td class="n">${i.ref} %</td><td class="n">${i.sample}</td></tr>`).join("")}</tbody></table>` : `<p class="muted">${t("Nothing notable.")}</p>`);
+    $("#gto-hero").innerHTML = `<section><h2>${esc(t("You, at {position} ({format}-max tables)", {position: g.hero.position, format: g.hero.format}))}</h2>
+      <p>${t("You open {hero} of your hands, against {ref} for the reference.", {hero: `<b>${g.hero.open_percent} %</b>`, ref: `<b>${g.percent.raise} %</b>`})}
+      ${t("The small number in the bottom right corner of each cell is your opening percentage with that hand.")}</p>
+      ${list(g.hero.too_loose, t("You open more often than the reference"))}${list(g.hero.too_tight, t("You open less often than the reference"))}</section>`;
   } else {
-    $("#gto-hero").innerHTML = g.id.startsWith("rfi_") ? `<section><p class="muted">Pas de mains à comparer à cette position pour ce format de table.</p></section>` : "";
+    $("#gto-hero").innerHTML = g.id.startsWith("rfi_") ? `<section><p class="muted">${t("No hands to compare at this position for this table format.")}</p></section>` : "";
   }
 }
 $("#gto-spot").onchange = loadGtoSpot; $("#gto-format").onchange = loadGtoSpot;
 
-// ---------------- étude : postflop ----------------
+// ---------------- study: postflop ----------------
 async function loadPostflop() {
   let d;
   try { d = await api("gto/postflop", {board: $("#pf-board").value}); showLock("pf"); }
   catch (e) { if (showLock("pf", e)) { $("#pf-out").innerHTML = ""; return; } $("#pf-out").innerHTML = `<p class="err">${esc(e.message)}</p>`; return; }
-  const t = d.texture;
-  $("#pf-out").innerHTML = `<div class="row"><section class="grow"><h2>Board ${cards(t.flop)} : ${esc(t.kind)}</h2>
-      <p class="muted">${t.tags.length ? esc(t.tags.join(", ")) : "peu de tirages"}</p>
-      <table><thead><tr><th>Situation</th><th>C-bet (fréquence)</th><th>Taille</th></tr></thead><tbody>
-      ${d.cbet.map(c => `<tr><td>${esc(c.spot)}</td><td><span class="bar" style="width:${c.frequency}px"></span> ${c.frequency} %</td><td><b>${esc(c.sizing)}</b> du pot</td></tr>`).join("")}
+  const tex = d.texture;
+  $("#pf-out").innerHTML = `<div class="row"><section class="grow"><h2>Board ${cards(tex.flop)}: ${esc(tex.kind_label)}</h2>
+      <p class="muted">${tex.tag_labels.length ? esc(tex.tag_labels.join(", ")) : t("few draws")}</p>
+      <table><thead><tr><th>${t("Spot")}</th><th>${t("C-bet (frequency)")}</th><th>${t("Size")}</th></tr></thead><tbody>
+      ${d.cbet.map(c => `<tr><td>${esc(c.spot)}</td><td><span class="bar" style="width:${c.frequency}px"></span> ${c.frequency} %</td><td>${t("{size} of the pot", {size: `<b>${esc(c.sizing)}</b>`})}</td></tr>`).join("")}
       </tbody></table><p>${esc(d.why)}</p></section>
-    <section class="grow"><h2>Défense minimale face à une mise</h2>
-      <p class="note">Part de ta range à continuer (suivre ou relancer) pour que l'adversaire ne gagne pas à bluffer avec n'importe quoi.</p>
-      <table><thead><tr><th>Mise</th><th class="n">Défendre au moins</th></tr></thead><tbody>
+    <section class="grow"><h2>${t("Minimum defence against a bet")}</h2>
+      <p class="note">${t("Share of your range to continue with (call or raise) so that the opponent cannot profit by bluffing with any two cards.")}</p>
+      <table><thead><tr><th>${t("Bet")}</th><th class="n">${t("Defend at least")}</th></tr></thead><tbody>
       ${d.defense.map(x => `<tr><td>${esc(x.bet)}</td><td class="n">${x.mdf} %</td></tr>`).join("")}</tbody></table></section></div>
-    <section><h2>Repères généraux</h2><table><tbody>${d.rules.map(r => `<tr><td style="width:180px"><b>${esc(r.theme)}</b></td>
+    <section><h2>${t("General guidelines")}</h2><table><tbody>${d.rules.map(r => `<tr><td style="width:180px"><b>${esc(r.theme)}</b></td>
       <td style="white-space:normal">${esc(r.rule)}</td></tr>`).join("")}</tbody></table></section>`;
 }
 $("#pf-go").onclick = loadPostflop;
 document.querySelectorAll("[data-ex]").forEach(b => b.onclick = () => { $("#pf-board").value = b.dataset.ex; loadPostflop(); });
 
 async function loadGtoReview() {
-  $("#gr-kpis").innerHTML = `<div><span>Calcul</span><b>en cours…</b></div>`;
+  $("#gr-kpis").innerHTML = `<div><span>${t("Computing…")}</span><b>…</b></div>`;
   let d;
   try { d = await api("gto/review_summary"); showLock("gr"); $("#gr-body").style.display = ""; }
   catch (e) { if (showLock("gr", e)) { $("#gr-body").style.display = "none"; return; } throw e; }
-  const t = d.totals;
-  $("#gr-kpis").innerHTML = `<div><span>Décisions comparées</span><b>${t.decisions}</b></div>
-    <div><span>Conformes</span><b class="pos">${d.conforme_pct ?? "-"} %</b></div>
-    <div><span>Trop large</span><b class="neg">${t["trop large"]}</b></div>
-    <div><span>Trop serré</span><b style="color:var(--blue)">${t["trop serré"]}</b></div>
-    <div><span>Autre / tendance</span><b style="color:var(--yel)">${t["action différente"] + t["écart de tendance"]}</b></div>`;
+  const tot = d.totals;
+  $("#gr-kpis").innerHTML = `<div><span>${t("Decisions compared")}</span><b>${tot.decisions}</b></div>
+    <div><span>${t("In line")}</span><b class="pos">${d.ok_pct ?? "-"} %</b></div>
+    <div><span>${t("Too loose")}</span><b class="neg">${tot["too loose"]}</b></div>
+    <div><span>${t("Too tight")}</span><b style="color:var(--blue)">${tot["too tight"]}</b></div>
+    <div><span>${t("Other / trend")}</span><b style="color:var(--yel)">${tot["different action"] + tot["trend gap"]}</b></div>`;
   $("#gr-rows").innerHTML = d.spots.map(sp => `<tr><td>${esc(sp.title)}</td><td class="n">${sp.decisions}</td>
-    <td class="n">${sp.conforme_pct ?? "-"} %</td><td class="n">${sp["trop large"]}</td><td class="n">${sp["trop serré"]}</td>
-    <td class="n">${sp["action différente"] + sp["écart de tendance"]}</td>
+    <td class="n">${sp.ok_pct ?? "-"} %</td><td class="n">${sp["too loose"]}</td><td class="n">${sp["too tight"]}</td>
+    <td class="n">${sp["different action"] + sp["trend gap"]}</td>
     <td style="white-space:normal">${sp.top_deviations.map(x => `<a href="#" class="chip" data-h="${x.hand}" style="color:${GTO_COLORS[x.verdict]};text-decoration:none">${x.hand} ×${x.count}</a>`).join("")}</td></tr>`).join("");
   document.querySelectorAll("#gr-rows [data-h]").forEach(a => a.onclick = e => { e.preventDefault();
-    $("#f-cards").value = a.dataset.h; $("#f-gto").value = "ecart"; show("mains"); loadHands(); });
+    $("#f-cards").value = a.dataset.h; $("#f-gto").value = "deviation"; show("hands"); loadHands(); });
 }
 
-const LOADERS = {bord: loadDashboard, gtoreview: loadGtoReview, gto: loadGtoSpots, postflop: loadPostflop, reglages: loadSettings, adversaires: loadOpponents, progres: async () => { await loadGoals(); loadCompare(); }, mains: async () => { await loadMarkTags(); loadHands(); }, ranges: loadRanges, ev: loadEv, sessions: loadSessions, stats: loadCustom,
-  equite: () => {}, outils: loadBackups};
+const LOADERS = {dashboard: loadDashboard, gtoreview: loadGtoReview, gto: loadGtoSpots, postflop: loadPostflop, settings: loadSettings, opponents: loadOpponents, progress: async () => { await loadGoals(); loadCompare(); }, hands: async () => { await loadMarkTags(); loadHands(); }, ranges: loadRanges, ev: loadEv, sessions: loadSessions, stats: loadCustom,
+  equity: () => {}, tools: loadBackups};
 
-// ---------------- mise à jour automatique ----------------
+// ---------------- automatic refresh ----------------
 async function checkUpdates() {
   try {
     const m = await api("meta");
     if (m.hands !== META.hands) {
       META = m;
-      $("#who").textContent = `${m.hero || "?"} · ${m.hands} mains · mis à jour à ${new Date().toLocaleTimeString("fr-FR", {hour:"2-digit", minute:"2-digit"})}`;
+      $("#who").textContent = `${m.hero || "?"} · ${t("{count} hands", {count: m.hands})} · ${t("updated at {time}", {time: new Date().toLocaleTimeString(LANG, {hour:"2-digit", minute:"2-digit"})})}`;
       const current = CURRENT_VIEW;
       for (const k of Object.keys(loaded)) if (k !== current) delete loaded[k];
-      // l'onglet ouvert est rechargé sans perdre la main affichée dans le rejoueur
-      if (current === "mains") { const keep = CURRENT && CURRENT.hand_id; await loadHands(); if (keep) openHand(keep); }
-      else if (LOADERS[current] && current !== "equite" && current !== "stats") LOADERS[current]();
+      // the open view is reloaded without losing the hand shown in the replayer
+      if (current === "hands") { const keep = CURRENT && CURRENT.hand_id; await loadHands(); if (keep) openHand(keep); }
+      else if (LOADERS[current] && current !== "equity" && current !== "stats") LOADERS[current]();
     }
-  } catch (e) { /* openTracker fermé : on réessaiera */ }
+  } catch (e) { /* openTracker closed: try again later */ }
 }
 
-// ---------------- démarrage ----------------
+// ---------------- startup ----------------
 (async () => {
   try {
+    try {
+      const i = await api("i18n");
+      I18N = i.catalog || {}; LANG = i.language || "en"; LANGUAGES = i.languages || {};
+      document.documentElement.lang = LANG;
+      translateStatic();
+    } catch (e) { /* no translations: English */ }
+    eqRow("Ah Kd"); eqRow("Qs Qc");
     META = await api("meta");
     applyTheme(META.ui_theme);
-    $("#who").textContent = `${META.hero || "?"} · ${META.hands} mains en base`;
+    $("#who").textContent = `${META.hero || "?"} · ${t("{count} hands in the database", {count: META.hands})}`;
     for (const sel of ["#f-pos", "#g-pos"]) META.positions.forEach(p => $(sel).insertAdjacentHTML("beforeend", `<option>${p}</option>`));
     for (const sel of ["#f-bb", "#g-bb"]) META.stakes.forEach(b => $(sel).insertAdjacentHTML("beforeend", `<option value="${b}">bb ${b} €</option>`));
-    show(location.hash.slice(1) || "bord");
+    show(location.hash.slice(1) || "dashboard");
     setInterval(checkUpdates, 8000);
-  } catch (e) { document.querySelector("main").innerHTML = `<section><p class="err">Impossible de joindre openTracker : ${esc(e.message)}.
-    Relance l'analyse depuis le menu de l'icône.</p></section>`; }
+  } catch (e) { document.querySelector("main").innerHTML = `<section><p class="err">${esc(t("Cannot reach openTracker: {error}.", {error: e.message}))}
+    ${t("Open the analysis again from the icon menu.")}</p></section>`; }
 })();
 </script>
 </body>
