@@ -29,6 +29,18 @@ DEFAULT_LANGUAGE = "en"
 LANGUAGE_NAMES = {
     "en": "English",
     "fr": "Français",
+    "es": "Español",
+    "de": "Deutsch",
+    "it": "Italiano",
+    "pt": "Português",
+    "nl": "Nederlands",
+    "pl": "Polski",
+    "ru": "Русский",
+    "tr": "Türkçe",
+    "sv": "Svenska",
+    "ja": "日本語",
+    "zh": "简体中文",
+    "ko": "한국어",
 }
 
 _catalog: dict[str, str] = {}

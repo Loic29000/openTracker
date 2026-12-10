@@ -75,8 +75,9 @@ GPL. Everyone runs their own copy at home.
 - Dark and light themes, font size and opacity, all from the tray icon.
 - Daily automatic database backup, desktop and Start menu shortcuts, start with Windows.
 - An anonymised diagnostic report you can attach to a public bug report.
-- English by default, French included, more languages on the way. The language follows Windows
-  and can be changed from the tray menu or the **Settings** tab.
+- 14 languages: English (default), French, Spanish, German, Italian, Portuguese, Dutch, Polish,
+  Russian, Turkish, Swedish, Japanese, Simplified Chinese and Korean. The language follows
+  Windows and can be changed from the tray menu or the **Settings** tab.
 
 ## Quick start
 
@@ -139,7 +140,7 @@ when the file changes.
 
 | Key | What it does | Default |
 |---|---|---|
-| `language` | `auto` (Windows language), `en` or `fr` | `auto` |
+| `language` | `auto` (Windows language), `en`, `fr`, `es`, `de`, `it`, `pt`, `nl`, `pl`, `ru`, `tr`, `sv`, `ja`, `zh` or `ko` | `auto` |
 | `hud_lines` | The stats on each line of a panel | VPIP/PFR/3Bet/AF/hands, … |
 | `popup_stats` | The stats in the detailed popup | 27 stats |
 | `colors` | Colour thresholds per stat | 6-max cash ranges |
@@ -230,8 +231,8 @@ Stats by street (`bet_f`, `fvb_t`…), fold versus bet size (`fv_small`, `fv_med
 
 | Release | Theme |
 |---|---|
-| v1.0.0 | First public release: HUD, analysis app, study tools, English and French |
-| next | **12 languages** in the app |
+| v1.0.0 | First public release: HUD, analysis app, study tools, 14 languages |
+| next | Translations reviewed by native speakers (help welcome, see [CONTRIBUTING](CONTRIBUTING.md)) |
 | later | Ideas from the community: tell us in the [issues](https://github.com/loic29000/openTracker/issues/new/choose) |
 
 ## Winamax rules and responsible gaming

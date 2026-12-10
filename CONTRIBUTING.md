@@ -46,11 +46,18 @@ sources. `build_exe.bat` builds `dist\openTracker\openTracker.exe` with PyInstal
 Translations are JSON files in `opentracker/locales/`, one per language, mapping each English
 string to its translation. English is the source and needs no file.
 
+Available today: `fr`, `es`, `de`, `it`, `pt` (Brazilian), `nl`, `pl`, `ru`, `tr`, `sv`, `ja`,
+`zh` (Simplified) and `ko`. Apart from French, the first versions were machine-assisted: if you
+are a native speaker and something sounds wrong or unnatural, a pull request that fixes the
+JSON file is very welcome, even for a single string.
+
+To add a new language:
+
 1. Copy `opentracker/locales/fr.json` to `opentracker/locales/<code>.json` (a two-letter
-   ISO 639-1 code such as `es`, `de`, `it`), and translate every value. Keep the keys exactly as
+   ISO 639-1 code such as `uk`, `cs`, `fi`), and translate every value. Keep the keys exactly as
    they are, and keep placeholders such as `{hands}` or `{percent}` untouched.
 2. Add the language's own name to `LANGUAGE_NAMES` in `opentracker/i18n.py`
-   (for example `"es": "Español"`).
+   (for example `"uk": "Українська"`).
 3. Check it:
 
    ```bat
