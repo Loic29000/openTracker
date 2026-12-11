@@ -102,7 +102,11 @@ GPL. Everyone runs their own copy at home.
 - Reference preflop ranges, postflop texture guides and a review of your cash-game hands against
   them (the ranges assume deep stacks, so tournament hands are left out of the review).
 - An equity calculator, and an ICM and risk premium calculator for sit and go, Expresso and final
-  tables. The study tools are **refused while a Winamax table is open**.
+  tables.
+- A push/fold solver: the Nash equilibrium of short-stack play, from 2 to 9 players and 1 to 25 big
+  blinds, as a 13 x 13 chart with the EV of each hand. And a trainer that deals random short-stack
+  spots and scores your choices against it. The study tools are **refused while a Winamax table is
+  open**.
 
 **Everyday comfort**
 
@@ -288,6 +292,7 @@ Stats by street (`bet_f`, `fvb_t`…), fold versus bet size (`fv_small`, `fv_med
 | v1.2.0 | Automatic updates |
 | v1.2.1 | Yellow dot on Settings when a new version is out |
 | v1.3.0 | Tournament results (ROI, ITM), money between you and each opponent, HUD display options, session in progress, ICM calculator |
+| v1.4.0 | Push/fold solver and trainer |
 | next | Translations reviewed by native speakers (help welcome, see [CONTRIBUTING](CONTRIBUTING.md)) |
 | later | Ideas from the community: tell us in the [issues](https://github.com/loic29000/openTracker/issues/new/choose) |
 

@@ -48,6 +48,7 @@ is closed:
 - the reference preflop ranges, the postflop guidelines and the review of your decisions against
   them;
 - the equity calculator, and the ICM and risk premium calculator;
+- the push/fold solver and the push/fold trainer;
 - the GTO verdicts in the hand list;
 - the decision figures in the replayer (pot odds, size of a bet as a share of the pot, minimum
   defence, SPR).

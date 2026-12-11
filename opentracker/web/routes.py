@@ -682,6 +682,38 @@ def install(app: AnalysisApp) -> None:
         set_custom_stats(specs)
         return "json", {"deleted": key}
 
+    @app.route("GET /api/equity/pushfold")
+    def pushfold_chart(app, _id, query, _body):
+        """Push/fold equilibrium chart of one seat: study material, refused
+        while a Winamax table is open."""
+        from opentracker.pushfold import MAX_PLAYERS, chart
+        _study_allowed(app)
+        try:
+            players = int(query.get("players") or 9)
+            stack = float(query.get("stack") or 10)
+            ante = float(query.get("ante") or 0) / 100
+            seat = int(query.get("seat") or 0)
+            against = query.get("against")
+            against = int(against) if against not in (None, "") else None
+            if not 2 <= players <= MAX_PLAYERS:
+                raise ValueError
+            return "json", chart(players, stack, ante, seat, against)
+        except ValueError:
+            raise ApiError(HTTPStatus.BAD_REQUEST,
+                           _("Choose 2 to 9 players, a stack from 1 to 25 bb, an ante from 0 to 50 % and a seat that can act."))
+
+    @app.route("GET /api/equity/trainer")
+    def pushfold_trainer(app, _id, query, _body):
+        """A random push/fold question: study material, refused while a
+        Winamax table is open."""
+        from opentracker.pushfold import trainer_spot
+        _study_allowed(app)
+        try:
+            return "json", trainer_spot(query.get("game") or "sng", query.get("level") or "medium",
+                                        query.get("situation") or "both")
+        except ValueError:
+            raise ApiError(HTTPStatus.BAD_REQUEST, _("Unknown trainer setting."))
+
     @app.route("POST /api/equity/icm")
     def icm_calc(app, _id, query, body):
         """ICM and risk premium of a tournament spot: study material, refused

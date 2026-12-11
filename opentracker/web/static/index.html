@@ -186,6 +186,10 @@ tbody tr.sel td:first-child { box-shadow:inset 3px 0 0 var(--acc); }
   align-items:center; justify-content:center; background:var(--surface-2); color:#111; cursor:default; line-height:1.1; }
 .grid13 div small { font-size:9.5px; opacity:.8; }
 .gto-cell { position:relative; }
+.trn-hand { font-size:34px; margin:10px 0; }
+.trn-bar { height:4px; background:var(--surface-3); border-radius:2px; overflow:hidden; margin:6px 0 10px; }
+.trn-bar div { height:100%; background:var(--acc); width:100%; }
+#trn-actions .b { min-width:110px; font-size:16px; }
 .gto-cell small.hero { position:absolute; right:3px; bottom:2px; font-size:9px; opacity:.9; }
 .c-s { color:var(--text); } .c-h { color:#ff453a; } .c-d { color:#0a84ff; } .c-c { color:#30d158; }
 :root[data-theme="light"] .c-h { color:#d70015; } :root[data-theme="light"] .c-d { color:#0062cc; } :root[data-theme="light"] .c-c { color:#248a3d; }
@@ -598,6 +602,56 @@ tbody tr.sel td:first-child { box-shadow:inset 3px 0 0 var(--acc); }
 </div>
 
 <!-- ======================= Equity ======================= -->
+<div class="tab" id="tab-pushfold">
+  <div id="pfs-lock" class="card warn" style="display:none"></div>
+  <section id="pfs-body">
+    <h2>Push or fold (away from the tables only)</h2>
+    <p class="note">The Nash equilibrium of short-stack play: when the action is folded to you, go all-in or fold; facing an
+      all-in, call or fold. Everyone has the effective stack, the first caller plays the all-in alone, and results are in chips
+      (no ICM). Each hand shows how often the equilibrium plays it and what it earns compared with folding, in big blinds.
+      Study material: refused while a Winamax table is open.</p>
+    <div class="filters">
+      <label>Players <select id="pfs-players"></select></label>
+      <label>Effective stack (bb) <input id="pfs-stack" type="number" min="1" max="25" step="0.5" value="10" style="width:80px"></label>
+      <label>Ante (% of the big blind) <select id="pfs-ante"><option value="0">0</option><option value="10">10</option>
+        <option value="12.5" selected>12.5</option><option value="15">15</option><option value="20">20</option><option value="25">25</option></select></label>
+      <label>Situation <select id="pfs-kind"><option value="push">Folded to me: push or fold</option><option value="call">Facing an all-in: call or fold</option></select></label>
+      <label>My seat <select id="pfs-seat"></select></label>
+      <label id="pfs-against-l">All-in from <select id="pfs-against"></select></label>
+      <button class="b p" id="pfs-go">Compute</button>
+    </div>
+    <p class="note" id="pfs-wait" hidden>Computing the equilibrium of this table: a few seconds the first time, then instant.</p>
+    <div id="pfs-sum" class="kpis"></div>
+    <div class="grid13" id="pfs-grid"></div>
+    <p class="note">Hover a hand for its frequency and its EV. A hand close to 0 bb hardly matters either way.</p>
+  </section>
+</div>
+
+<div class="tab" id="tab-trainer">
+  <div id="trn-lock" class="card warn" style="display:none"></div>
+  <section id="trn-body">
+    <h2>Push/fold trainer (away from the tables only)</h2>
+    <p class="note">Short-stack spots drawn at random: decide, then see what your choice is worth against players who
+      play the equilibrium. Keys: P or C to push or call, F to fold, Enter for the next spot. Refused while a Winamax table is open.</p>
+    <div class="filters">
+      <label>Game <select id="trn-game"><option value="hu">Heads-up</option><option value="expresso">Expresso (3 players)</option>
+        <option value="sng" selected>Sit and go (6 players)</option><option value="mtt">Tournament (9 players)</option></select></label>
+      <label>Level <select id="trn-level"><option value="easy">Easy</option><option value="medium" selected>Medium</option><option value="hard">Hard</option></select></label>
+      <label>Situation <select id="trn-situation"><option value="both">Both</option><option value="push">Push or fold</option><option value="call">Call or fold</option></select></label>
+      <label>Timer <select id="trn-timer"><option value="0">Off</option><option value="15">15 s</option><option value="8">8 s</option><option value="4">4 s</option></select></label>
+      <button class="b p" id="trn-next">Start</button>
+    </div>
+    <div id="trn-score" class="note"></div>
+    <div id="trn-card" class="card" hidden>
+      <div id="trn-spot"></div>
+      <div id="trn-hand" class="trn-hand"></div>
+      <div class="trn-bar" id="trn-bar" hidden><div></div></div>
+      <div class="ctrl" id="trn-actions"></div>
+      <div id="trn-out"></div>
+    </div>
+  </section>
+</div>
+
 <div class="tab" id="tab-equity">
   <section id="eq-section">
     <h2>Equity calculator (away from the tables only)</h2>
@@ -795,7 +849,8 @@ const GROUPS = {
   hands: [["hands", N_("Hand review")], ["calendar", N_("Calendar")], ["sessions", N_("Sessions")], ["ev", N_("All-in EV")]],
   progress: [["progress", N_("Goals and periods")], ["field", N_("Me vs the field")], ["ranges", N_("My starting hands")]],
   opponents: [["opponents", N_("Opponents")]],
-  study: [["gtoreview", N_("My decisions")], ["gto", N_("Preflop ranges")], ["postflop", N_("Postflop strategy")], ["equity", N_("Equity")]],
+  study: [["gtoreview", N_("My decisions")], ["gto", N_("Preflop ranges")], ["postflop", N_("Postflop strategy")], ["equity", N_("Equity")],
+    ["pushfold", N_("Push or fold")], ["trainer", N_("Trainer")]],
   settings: [["settings", N_("HUD")], ["autonotes", N_("Automatic notes")], ["stats", N_("Custom stats")], ["tools", N_("Tools")]],
 };
 // Former (French) view names, still accepted in links
@@ -1853,7 +1908,7 @@ $("#st-save").onclick = async () => {
 function applyTheme(theme) { document.documentElement.dataset.theme = theme === "light" || theme === "clair" ? "light" : "dark"; }
 
 // ---------------- study: preflop ranges ----------------
-const LOCK_VIEWS = {gto: "gto", pf: "postflop", gr: "gtoreview"};
+const LOCK_VIEWS = {gto: "gto", pf: "postflop", gr: "gtoreview", pfs: "pushfold", trn: "trainer"};
 function showLock(prefix, err) {
   const locked = err && err.status === 423;
   $(`#${prefix}-lock`).style.display = locked ? "" : "none";
@@ -1952,7 +2007,124 @@ async function loadGtoReview() {
     $("#f-cards").value = a.dataset.h; $("#f-gto").value = "deviation"; show("hands"); loadHands(); });
 }
 
-const LOADERS = {dashboard: loadDashboard, gtoreview: loadGtoReview, gto: loadGtoSpots, postflop: loadPostflop, settings: loadSettings, opponents: loadOpponents, progress: async () => { await loadGoals(); loadCompare(); }, hands: async () => { await loadMarkTags(); loadHands(); }, ranges: loadRanges, ev: loadEv, sessions: async () => { await loadGuard(); loadSessions(); }, stats: loadCustom,
+// ---------------- push or fold ----------------
+const PF_PLAYERS = [2, 3, 4, 5, 6, 7, 8, 9];
+function pfPositions(n) {
+  const late = ["UTG", "UTG+1", "UTG+2", "LJ", "HJ", "CO"];
+  return n === 2 ? ["SB", "BB"] : [...late.slice(late.length - (n - 3)), "BTN", "SB", "BB"];
+}
+function pfSeats() {
+  const n = +$("#pfs-players").value, names = pfPositions(n), call = $("#pfs-kind").value === "call";
+  const keep = $("#pfs-seat").value, keepA = $("#pfs-against").value;
+  $("#pfs-seat").innerHTML = names.map((p, i) => (call ? i > 0 : i < n - 1) ? `<option value="${i}">${p}</option>` : "").join("");
+  if ([...$("#pfs-seat").options].some(o => o.value === keep)) $("#pfs-seat").value = keep;
+  else $("#pfs-seat").value = call ? n - 1 : 0;
+  const seat = +$("#pfs-seat").value;
+  $("#pfs-against").innerHTML = names.map((p, i) => i < seat ? `<option value="${i}">${p}</option>` : "").join("");
+  if ([...$("#pfs-against").options].some(o => o.value === keepA)) $("#pfs-against").value = keepA;
+  else $("#pfs-against").value = Math.max(0, seat - 1);
+  $("#pfs-against-l").style.display = call ? "" : "none";
+}
+async function loadPushfold() {
+  if (!$("#pfs-players").options.length) {
+    $("#pfs-players").innerHTML = PF_PLAYERS.map(n => `<option value="${n}" ${n === 6 ? "selected" : ""}>${n}</option>`).join("");
+    pfSeats();
+  }
+  await drawPushfold();
+}
+async function drawPushfold() {
+  const call = $("#pfs-kind").value === "call";
+  $("#pfs-wait").hidden = false;
+  let c;
+  try {
+    c = await api("equity/pushfold", {players: $("#pfs-players").value, stack: $("#pfs-stack").value, ante: $("#pfs-ante").value,
+      seat: $("#pfs-seat").value, ...(call ? {against: $("#pfs-against").value} : {})});
+    showLock("pfs"); $("#pfs-body").style.display = "";
+  } catch (e) {
+    $("#pfs-wait").hidden = true;
+    if (showLock("pfs", e)) { $("#pfs-body").style.display = "none"; return; }
+    $("#pfs-sum").innerHTML = `<p class="err">${esc(e.message)}</p>`; return;
+  } finally { $("#pfs-wait").hidden = true; }
+  const act = call ? t("Call") : t("Push");
+  $("#pfs-sum").innerHTML = `<div><span>${call ? t("{seat} calls with", {seat: c.seat}) : t("{seat} pushes", {seat: c.seat})}</span><b>${c.range.toFixed(1)} %</b><span>${t("of hands")}</span></div>`
+    + (c.fold_equity != null ? `<div><span>${t("Fold equity")}</span><b>${c.fold_equity.toFixed(0)} %</b><span>${t("everyone folds behind")}</span></div>` : "");
+  $("#pfs-grid").innerHTML = c.cells.map(x => {
+    const on = x.freq, bg = on >= 0.999 ? "var(--acc)" : on <= 0.001 ? "var(--surface-2)"
+      : `linear-gradient(90deg, var(--acc) ${on * 100}%, var(--surface-2) ${on * 100}%)`;
+    const ev = `${x.ev >= 0 ? "+" : ""}${x.ev.toFixed(2)}`;
+    return `<div style="background:${bg};color:${on > 0.5 ? "var(--on-acc)" : "var(--text)"}"
+      title="${esc(`${x.hand}: ${act} ${Math.round(on * 100)} % · EV ${ev} bb`)}"><b>${x.hand}</b><small>${ev}</small></div>`; }).join("");
+}
+$("#pfs-players").onchange = () => { pfSeats(); drawPushfold(); };
+$("#pfs-kind").onchange = () => { pfSeats(); drawPushfold(); };
+$("#pfs-seat").onchange = () => { pfSeats(); drawPushfold(); };
+for (const id of ["#pfs-against", "#pfs-ante"]) $(id).onchange = drawPushfold;
+$("#pfs-go").onclick = drawPushfold;
+
+// ---------------- trainer ----------------
+const TRN = {spot: null, done: false, right: 0, total: 0, lost: 0, timer: null};
+function trnScore() {
+  $("#trn-score").textContent = TRN.total ? t("{right}/{total} right ({pct} %) · EV given away: {lost} bb", {right: TRN.right,
+    total: TRN.total, pct: Math.round(100 * TRN.right / TRN.total), lost: TRN.lost.toFixed(2)}) : "";
+}
+async function trnNext() {
+  clearInterval(TRN.timer);
+  let s;
+  $("#trn-next").disabled = true;
+  try {
+    s = await api("equity/trainer", {game: $("#trn-game").value, level: $("#trn-level").value, situation: $("#trn-situation").value});
+    showLock("trn"); $("#trn-body").style.display = "";
+  } catch (e) {
+    if (showLock("trn", e)) { $("#trn-body").style.display = "none"; return; }
+    $("#trn-out").innerHTML = `<p class="err">${esc(e.message)}</p>`; return;
+  } finally { $("#trn-next").disabled = false; }
+  TRN.spot = s; TRN.done = false;
+  $("#trn-next").textContent = t("Next spot");
+  $("#trn-card").hidden = false;
+  const table = t("{players} players · {stack} bb each · ante {ante} % of the big blind", {players: s.players, stack: s.stack, ante: +(s.ante * 100).toFixed(1)});
+  $("#trn-spot").innerHTML = `<p class="note">${esc(table)}</p><b>${esc(s.kind === "push"
+    ? t("Everyone folds to you in the {seat}.", {seat: s.seat})
+    : t("The {against} goes all-in, everyone else folds. You are in the {seat}.", {against: s.against, seat: s.seat}))}</b>`;
+  $("#trn-hand").innerHTML = cards(s.cards);
+  const go = s.kind === "push" ? "push" : "call";
+  $("#trn-actions").innerHTML = `<button class="b p" data-a="${go}">${go === "push" ? t("Push") : t("Call")}</button><button class="b" data-a="fold">${t("Fold")}</button>`;
+  document.querySelectorAll("#trn-actions [data-a]").forEach(b => b.onclick = () => trnAnswer(b.dataset.a));
+  $("#trn-out").innerHTML = "";
+  const secs = +$("#trn-timer").value;
+  $("#trn-bar").hidden = !secs;
+  if (secs) {
+    const start = Date.now(), bar = $("#trn-bar div");
+    bar.style.width = "100%";
+    TRN.timer = setInterval(() => { const left = 1 - (Date.now() - start) / (secs * 1000);
+      bar.style.width = `${Math.max(0, left) * 100}%`; if (left <= 0) trnAnswer(null); }, 100);
+  }
+}
+function trnAnswer(choice) {
+  const s = TRN.spot;
+  if (!s || TRN.done) return;
+  clearInterval(TRN.timer); TRN.done = true;
+  const go = s.kind === "push" ? "push" : "call";
+  const name = a => a === "fold" ? t("fold") : a === "push" ? t("push") : t("call");
+  const right = choice === s.best;
+  const cost = choice === null ? Math.abs(s.ev) : right ? 0 : Math.abs(s.ev);
+  TRN.total++; if (right) TRN.right++; TRN.lost += cost;
+  const ev = `${s.ev >= 0 ? "+" : ""}${s.ev.toFixed(2)} bb`;
+  const verdict = choice === null ? t("Too slow.") : right ? t("Right.") : t("Not quite.");
+  $("#trn-out").innerHTML = `<p><b class="${right ? "pos" : "neg"}">${esc(verdict)}</b> ${esc(t("The equilibrium plays: {action}.", {action: name(s.best)}))}</p>
+    <p class="note">${esc(t("{hand}: {action} earns {ev} compared with folding.", {hand: s.hand, action: name(go), ev}))}
+    ${cost > 0 ? esc(t("Your choice gives away {cost} bb.", {cost: cost.toFixed(2)})) : ""}</p>`;
+  trnScore();
+}
+$("#trn-next").onclick = trnNext;
+document.addEventListener("keydown", e => {
+  if (CURRENT_VIEW !== "trainer" || ["INPUT", "SELECT", "TEXTAREA"].includes(document.activeElement.tagName)) return;
+  const k = e.key.toLowerCase();
+  if (k === "enter") { e.preventDefault(); trnNext(); }
+  else if (TRN.spot && !TRN.done && (k === "p" || k === "c")) trnAnswer(TRN.spot.kind === "push" ? "push" : "call");
+  else if (TRN.spot && !TRN.done && k === "f") trnAnswer("fold");
+});
+
+const LOADERS = {dashboard: loadDashboard, pushfold: loadPushfold, trainer: async () => { showLock("trn"); trnScore(); }, gtoreview: loadGtoReview, gto: loadGtoSpots, postflop: loadPostflop, settings: loadSettings, opponents: loadOpponents, progress: async () => { await loadGoals(); loadCompare(); }, hands: async () => { await loadMarkTags(); loadHands(); }, ranges: loadRanges, ev: loadEv, sessions: async () => { await loadGuard(); loadSessions(); }, stats: loadCustom,
   equity: () => {}, tools: async () => { await loadBackups(); loadShare(); loadUpdates(); },
   calendar: loadCalendar, field: loadField, autonotes: loadAutoNotes};
 
