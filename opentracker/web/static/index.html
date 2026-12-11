@@ -185,6 +185,7 @@ tbody tr.sel td:first-child { box-shadow:inset 3px 0 0 var(--acc); }
 .grid13 div { aspect-ratio:1/0.8; border-radius:6px; font-size:11px; display:flex; flex-direction:column;
   align-items:center; justify-content:center; background:var(--surface-2); color:#111; cursor:default; line-height:1.1; }
 .grid13 div small { font-size:9.5px; opacity:.8; }
+.grid13 div.hl { outline:3px solid var(--text); outline-offset:-3px; }
 .gto-cell { position:relative; }
 .trn-hand { font-size:34px; margin:10px 0; }
 .trn-bar { height:4px; background:var(--surface-3); border-radius:2px; overflow:hidden; margin:6px 0 10px; }
@@ -649,6 +650,11 @@ tbody tr.sel td:first-child { box-shadow:inset 3px 0 0 var(--acc); }
       yours. Results are in chips, bounties included, without ICM.</p>
     <p class="note" id="pfs-wait" hidden>Computing the equilibrium of this table: a few seconds the first time, then instant.</p>
     <div id="pfs-sum" class="kpis"></div>
+    <div class="filters" id="pfs-range-row" style="display:none">
+      <label style="flex:1;min-width:0">Range, hands played at least half the time
+        <input id="pfs-range" type="text" readonly style="width:100%"></label>
+      <button class="b" id="pfs-copy">Copy</button>
+    </div>
     <div class="grid13" id="pfs-grid"></div>
     <p class="note" id="pfs-hover">Hover a hand for its frequency and its EV. A hand close to 0 bb hardly matters either way.</p>
   </section>
@@ -700,6 +706,7 @@ tbody tr.sel td:first-child { box-shadow:inset 3px 0 0 var(--acc); }
       <div class="ctrl" id="trn-actions"></div>
       <div id="trn-out"></div>
     </div>
+    <div id="trn-mistakes" class="card" hidden></div>
   </section>
 </div>
 
@@ -2145,8 +2152,60 @@ async function drawPushfold() {
     const on = x.freq, bg = on >= 0.999 ? "var(--acc)" : on <= 0.001 ? "var(--surface-2)"
       : `linear-gradient(90deg, var(--acc) ${on * 100}%, var(--surface-2) ${on * 100}%)`;
     const ev = `${x.ev >= 0 ? "+" : ""}${x.ev.toFixed(2)}`;
-    return `<div style="background:${bg};color:${on > 0.5 ? "var(--on-acc)" : "var(--text)"}"
+    return `<div class="${x.hand === PF.hl ? "hl" : ""}" style="background:${bg};color:${on > 0.5 ? "var(--on-acc)" : "var(--text)"}"
       title="${esc(`${x.hand}: ${act} ${Math.round(on * 100)} % · EV ${ev} ${unit}`)}"><b>${x.hand}</b><small>${ev}</small></div>`; }).join("");
+  const range = rangeText(c.cells);
+  $("#pfs-range").value = range;
+  $("#pfs-range-row").style.display = range ? "" : "none";
+}
+const PF = {hl: ""};
+// a range in the usual short notation: 22+, A2s+, KTo-K8o...
+function rangeText(cells) {
+  const on = new Set(cells.filter(x => x.freq >= 0.5).map(x => x.hand)), R = "AKQJT98765432", out = [];
+  const runs = idx => idx.reduce((acc, i) => { const last = acc[acc.length - 1];
+    if (last && last[1] === i - 1) last[1] = i; else acc.push([i, i]); return acc; }, []);
+  for (const [a, b] of runs([...R].map((r, i) => i).filter(i => on.has(R[i] + R[i]))))
+    out.push(a === 0 && b > a ? `${R[b]}${R[b]}+` : a === b ? R[a] + R[a] : `${R[a]}${R[a]}-${R[b]}${R[b]}`);
+  for (const suit of ["s", "o"])
+    for (let i = 0; i < 12; i++) {
+      const name = j => R[i] + R[j] + suit;
+      for (const [a, b] of runs([...R].map((r, j) => j).filter(j => j > i && on.has(name(j)))))
+        out.push(a === i + 1 && b > a ? `${name(b)}+` : a === b ? name(a) : `${name(a)}-${name(b)}`);
+    }
+  return out.join(", ");
+}
+$("#pfs-copy").onclick = async () => {
+  $("#pfs-range").select();
+  try { await navigator.clipboard.writeText($("#pfs-range").value); } catch (e) { document.execCommand("copy"); }
+  $("#pfs-copy").textContent = t("Copied");
+  setTimeout(() => { $("#pfs-copy").textContent = t("Copy"); }, 1500);
+};
+// a trainer spot opened in the solver, its hand highlighted
+function pfFromSpot(s) {
+  clearInterval(TRN.timer);
+  if (!$("#pfs-players").options.length)
+    $("#pfs-players").innerHTML = PF_PLAYERS.map(n => `<option value="${n}">${n}</option>`).join("");
+  const icm = s.unit === "icm";
+  $("#pfs-model").value = icm ? "icm" : s.bounties ? "bounty" : "chips";
+  $("#pfs-players").value = s.players;
+  $("#pfs-kind").value = s.kind;
+  const ante = String(+(s.ante * 100).toFixed(1));
+  if (![...$("#pfs-ante").options].some(o => o.value === ante)) $("#pfs-ante").add(new Option(ante, ante));
+  $("#pfs-ante").value = ante;
+  $("#pfs-pko").value = s.bounties ? (s.progressive ? "1" : "0") : "none";
+  pfSeats();
+  $("#pfs-seat").value = s.positions.indexOf(s.seat);
+  pfSeats();
+  if (s.kind === "call") $("#pfs-against").value = s.positions.indexOf(s.against);
+  $("#pfs-stack").value = s.stack;
+  const fill = (id, values) => [...$(id).querySelectorAll("input")].forEach((i, k) => { i.value = values[k]; });
+  if (s.stacks) fill("#pfs-stacks", s.stacks);
+  if (icm) $("#pfs-payouts").value = s.prizes.map(p => +p.toFixed(2)).join(", ");
+  if (s.bounties) fill(icm ? "#pfs-icm-bounties" : "#pfs-bounties", s.bounties);
+  PF.hl = s.hand;
+  loaded.pushfold = true;
+  show("pushfold");
+  drawPushfold();
 }
 $("#pfs-players").onchange = () => { pfSeats(); drawPushfold(); };
 $("#pfs-kind").onchange = () => { pfSeats(); drawPushfold(); };
@@ -2157,6 +2216,7 @@ for (const id of ["#pfs-against", "#pfs-ante"]) $(id).onchange = drawPushfold;
 $("#pfs-go").onclick = drawPushfold;
 // a random table in the chosen mode, bounty type (fixed or PKO) included
 function pfRandom() {
+  PF.hl = "";
   const pick = list => list[Math.floor(Math.random() * list.length)];
   const between = (lo, hi) => Math.round((lo + Math.random() * (hi - lo)) * 2) / 2;
   const model = $("#pfs-model").value, icm = model === "icm", ko = model === "bounty";
@@ -2185,7 +2245,15 @@ $("#pfs-rand").onclick = pfRandom;
 // ---------------- trainer ----------------
 const TRN = {spot: null, done: false, right: 0, total: 0, lost: 0, lostIcm: 0, timer: null, next: null, nextKey: ""};
 const trnMix = () => $("#trn-model").value === "random";
-function trnReset() { TRN.right = TRN.total = TRN.lost = TRN.lostIcm = 0; trnScore(); }
+function trnReset() { TRN.right = TRN.total = TRN.lost = TRN.lostIcm = 0; TRN.mistakes = []; trnScore(); trnMistakes(); }
+function trnMistakes() {
+  const list = TRN.mistakes || [];
+  $("#trn-mistakes").hidden = !list.length;
+  $("#trn-mistakes").innerHTML = `<h3>${esc(t("Your mistakes this session"))}</h3>` + list.map((m, k) =>
+    `<p>${esc(`${m.spot.hand} · ${m.spot.seat} · ${m.spot.kind === "push" ? t("Push or fold") : t("Call or fold")} · −${trnUnit(m.cost.toFixed(2), m.spot.unit === "icm")}`)}
+      <button class="b" data-m="${k}">${esc(t("See it in the solver"))}</button></p>`).join("");
+  document.querySelectorAll("#trn-mistakes [data-m]").forEach(b => b.onclick = () => pfFromSpot(list[+b.dataset.m].spot));
+}
 const trnIcm = () => $("#trn-model").value.startsWith("icm");
 const trnUnit = (v, icm) => icm ? t("{value} % of the prize pool", {value: v}) : `${v} bb`;
 function trnScore() {
@@ -2295,13 +2363,16 @@ function trnAnswer(choice) {
   const right = choice === s.best;
   const cost = choice === null ? Math.abs(s.ev) : right ? 0 : Math.abs(s.ev);
   TRN.total++; if (right) TRN.right++;
+  if (cost > 0) { TRN.mistakes = [{spot: s, cost}, ...(TRN.mistakes || [])].slice(0, 30); trnMistakes(); }
   if (s.unit === "icm") TRN.lostIcm += cost; else TRN.lost += cost;
   const icm = s.unit === "icm", ev = trnUnit(`${s.ev >= 0 ? "+" : ""}${s.ev.toFixed(2)}`, icm);
   const verdict = choice === null ? t("Too slow.") : right ? t("Right.") : t("Not quite.");
   $("#trn-out").innerHTML = `<p><b class="${right ? "pos" : "neg"}">${esc(verdict)}</b> ${esc(t("The equilibrium plays: {action}.", {action: name(s.best)}))}</p>
     <p class="note">${esc(t("{hand}: {action} earns {ev} compared with folding.", {hand: s.hand, action: name(go), ev}))}
     ${cost > 0 ? esc(icm ? t("Your choice gives away {cost} % of the prize pool.", {cost: cost.toFixed(2)})
-      : t("Your choice gives away {cost} bb.", {cost: cost.toFixed(2)})) : ""}</p>`;
+      : t("Your choice gives away {cost} bb.", {cost: cost.toFixed(2)})) : ""}</p>
+    <p><button class="b" id="trn-solver">${esc(t("See it in the solver"))}</button></p>`;
+  $("#trn-solver").onclick = () => pfFromSpot(s);
   trnScore();
 }
 $("#trn-next").onclick = trnNext;
