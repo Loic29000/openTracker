@@ -120,10 +120,14 @@ GPL. Everyone runs their own copy at home.
 > [!NOTE]
 > The first time, Windows SmartScreen may say "Windows protected your PC" because the program
 > isn't signed: *More info* → *Run anyway*. All the source is here, and each release is built by
-> GitHub Actions from a tag ([workflow](.github/workflows/release.yml)).
+> GitHub Actions from this repository ([workflow](.github/workflows/release.yml)), with its notes
+> kept in [docs/releases](docs/releases).
 
-To update, download the new release and replace the program folder. Your data (database,
-settings, notes) lives elsewhere and is kept.
+To update, turn on **Automatic updates** in **Settings › Tools**: a new version is downloaded
+from this project's GitHub releases, checked against the SHA-256 fingerprint GitHub publishes,
+and installed the next time openTracker starts (or right away with **Install now and restart**,
+once your tables are closed). You can also download the new release yourself and replace the
+program folder. Either way your data (database, settings, notes) lives elsewhere and is kept.
 
 **Coming from Fleur?** That was this project's old name. Quit Fleur (tray icon → Quit), then
 start openTracker: your database, settings, notes, backups and shortcuts (including start with
@@ -182,6 +186,7 @@ when the file changes.
 | `session_guard` | Session limits: `enabled`, `loss_eur`, `loss_bb`, `win_eur`, `win_bb`, `drawdown_bb`, `minutes`, `hands` | off |
 | `day_start_hour` | Hour a playing day starts, for the calendar | `5` |
 | `check_updates` | Daily check for a new version: `null` (not asked), `true` or `false` | `null` |
+| `auto_update` | Download new versions and install them at the next start (Windows program) | `false` |
 | `game_formats` | Formats to import: `cash`, `expresso`, `sng`, `mtt` | all four |
 | `auto_backup`, `backup_interval_hours`, `backup_keep` | Automatic backup | on, 24, 10 |
 | `font_size`, `opacity`, `history_dirs`, `database` | Appearance and paths | |
@@ -220,6 +225,7 @@ Winamax client ──writes──▶ hand history files
 | `%APPDATA%\openTracker\config.json` | Your settings |
 | `%APPDATA%\openTracker\config.before-import.json` | Your settings before the last HUD import |
 | `%APPDATA%\openTracker\update_check.json` | When the optional update check last ran |
+| `%APPDATA%\openTracker\updates\` | A downloaded update waiting to be installed, and the last install log |
 | `%APPDATA%\openTracker\layouts.json` | Panel positions |
 | `%APPDATA%\openTracker\opentracker.log` | The log |
 | `%APPDATA%\openTracker\diagnostic\` | Hands that couldn't be read or don't add up |
@@ -265,6 +271,8 @@ Stats by street (`bet_f`, `fvb_t`…), fold versus bet size (`fv_small`, `fv_med
 | Release | Theme |
 |---|---|
 | v1.0.0 | First public release: HUD, analysis app, study tools, 14 languages |
+| v1.1.0 | Every game format (Expresso, sit and go, tournaments), session limits, automatic notes, calendar |
+| v1.2.0 | Automatic updates |
 | next | Translations reviewed by native speakers (help welcome, see [CONTRIBUTING](CONTRIBUTING.md)) |
 | later | Ideas from the community: tell us in the [issues](https://github.com/loic29000/openTracker/issues/new/choose) |
 
@@ -300,7 +308,7 @@ Code sessions.
 - **Tests hold the logic in place.** The parser, the stats and the analysis are covered by tests
   that run on Windows and Linux on every push and pull request.
 - **The app doesn't need an AI.** Nothing in openTracker calls an AI service. The only internet
-  request is the optional update check.
+  requests are the optional update check and, if you turn them on, the automatic updates.
 
 ## Support
 

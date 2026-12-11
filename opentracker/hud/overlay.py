@@ -805,6 +805,16 @@ def run_hud(db: Database, watcher: HistoryWatcher, cfg: dict, layouts_path: Path
     if notify_running_instance():
         log.info("openTracker is already running: opening its window instead")
         return 0
+    # A downloaded update installs before anything else starts
+    from opentracker import updates
+    ready = updates.pending() if not updates.can_self_update() else None
+    if ready:
+        try:
+            if updates.launch_install(ready):
+                log.info("installing openTracker %s", ready["version"])
+                return 0
+        except Exception:
+            log.exception("could not start the update")
     manager = HudManager(db, watcher, cfg, layouts_path)
     tray = Tray(app, manager, history_dirs or [])
 

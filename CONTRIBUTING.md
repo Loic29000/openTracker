@@ -81,15 +81,16 @@ software won't be accepted: they would break Winamax's rules and put users' acco
 
 ## Release a version (maintainer)
 
-Update `__version__` in `opentracker/__init__.py`, then:
+A release is prepared in a pull request and published when it is merged:
 
-```bash
-git tag v1.0.0
-git push origin v1.0.0
-```
+1. Set the default `__version__` in `opentracker/__init__.py` (e.g. `"1.3.0"`).
+2. Add the release notes in `docs/releases/v1.3.0.md` (English, then French).
+3. Merge into `main`. The *Windows release* workflow runs the tests, builds `openTracker.exe`
+   with that version number and publishes release `v1.3.0` with those notes and
+   `openTracker-v1.3.0-windows.zip`.
 
-The *Windows release* workflow runs the tests, builds `openTracker.exe` and publishes
-`openTracker-v1.0.0-windows.zip` in the Releases.
+Editing `docs/releases/vX.Y.Z.md` on `main` later updates the notes of that release. A tag
+pushed by hand (`git push origin v1.3.0`) still builds and attaches the archive.
 
 ## License
 

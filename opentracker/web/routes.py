@@ -103,7 +103,7 @@ def _dashboard(app: AnalysisApp, hero: str) -> dict:
 SETTINGS_KEYS = ("hud_lines", "popup_stats", "colors", "font_size", "opacity", "hud_theme", "ui_theme",
                  "language", "show_hero", "show_profile", "min_hands_for_colors", "profile_min_hands", "shown_hands_count",
                  "session_guard", "day_start_hour", "check_updates", "show_auto_notes", "auto_notes",
-                 "game_formats", "stats_filter")
+                 "game_formats", "stats_filter", "auto_update")
 FILTER_CHOICES = {"game": ("same", "family", "all"), "seats": ("all", "same", "hu_apart"), "stakes": ("all", "same")}
 
 
@@ -149,7 +149,7 @@ def validate_settings(body: dict) -> dict:
             from opentracker.i18n import available_languages
             if value != "auto" and value not in available_languages():
                 raise ValueError(_("unknown language: {code}", code=value))
-        elif key in ("show_hero", "show_profile", "show_auto_notes"):
+        elif key in ("show_hero", "show_profile", "show_auto_notes", "auto_update"):
             value = bool(value)
         elif key == "check_updates":
             value = None if value is None else bool(value)
@@ -495,6 +495,31 @@ def install(app: AnalysisApp) -> None:
     def updates_check(app, _id, query, _body):
         from opentracker.updates import check
         return "json", check(app.cfg, force=True)
+
+    @app.route("POST /api/updates/download")
+    def updates_download(app, _id, query, _body):
+        """Downloads the latest release in the background (Windows program)."""
+        from opentracker import updates as up
+        reason = up.can_self_update()
+        if reason:
+            raise ApiError(HTTPStatus.CONFLICT, _("This copy of openTracker can't update itself."))
+        version, asset = up.latest_asset()
+        if not up.is_newer(version) or not asset:
+            raise ApiError(HTTPStatus.CONFLICT, _("No newer version to download."))
+        up.DOWNLOADER.start(version, asset)
+        return "json", up.check(app.cfg)
+
+    @app.route("POST /api/updates/install")
+    def updates_install(app, _id, query, _body):
+        """Installs the downloaded version now: openTracker closes and restarts."""
+        from opentracker import updates as up
+        if app.table_open():
+            raise ApiError(HTTPStatus.LOCKED, _("Close your Winamax tables first: the HUD would disappear mid-hand."))
+        info = up.pending()
+        if not info or up.can_self_update() or app.on_install is None:
+            raise ApiError(HTTPStatus.CONFLICT, _("No update is ready to install."))
+        app.on_install(info)
+        return "json", {"installing": info["version"]}
 
     @app.route("POST /api/updates/open")
     def updates_open(app, _id, query, _body):

@@ -8,7 +8,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from PySide6.QtCore import QTimer, QUrl
+from PySide6.QtCore import QObject, QTimer, QUrl, Signal
 from PySide6.QtGui import QAction, QActionGroup, QDesktopServices, QIcon, QPixmap
 from PySide6.QtWidgets import QApplication, QMenu, QSystemTrayIcon
 
@@ -24,6 +24,12 @@ GAME_CHOICES = [("same", N_("Same game format as the table")),
 FILTER_DEFAULTS = {"seats": "all", "stakes": "all", "game": "same"}
 
 log = logging.getLogger("opentracker")
+
+
+class _UpdateBridge(QObject):
+    """Brings update events from background threads back to the Qt thread."""
+    downloaded = Signal(dict)
+    install = Signal(dict)
 
 
 def asset_path(name: str) -> Path:
@@ -98,6 +104,8 @@ class Tray:
         self._add(_("Open the configuration folder"), lambda: open_folder(app_dir()))
         self._add(_("Open the hand history folder"), self.open_history)
         self._add(_("Create a diagnostic report"), self.create_report)
+        self.install_action = self._add("", lambda: self.install_update(None))
+        self.install_action.setVisible(False)
         self.menu.addSeparator()
         self._add(_("Quit openTracker"), self.quit)
 
@@ -137,6 +145,9 @@ class Tray:
         # Optional update check (off until the user says yes in the app)
         self._update_result: dict | None = None
         self._update_notified = ""
+        self._updates = _UpdateBridge()
+        self._updates.downloaded.connect(self._update_downloaded)
+        self._updates.install.connect(self.install_update)
         self.update_timer = QTimer()
         self.update_timer.timeout.connect(self.check_updates)
         self.update_timer.start(6 * 3600 * 1000)
@@ -348,19 +359,65 @@ class Tray:
         """Runs the (optional) check in the background, never blocking the HUD."""
         import threading
         from opentracker.updates import check
-        if self.manager.cfg.get("check_updates") is not True:
+        from opentracker import updates
+        cfg = self.manager.cfg
+        if cfg.get("check_updates") is not True and cfg.get("auto_update") is not True:
             return
+        self._show_install_action(updates.pending())
 
         def work():
             try:
-                self._update_result = check(self.manager.cfg)
+                self._update_result = r = check(dict(cfg, check_updates=True))
+                if r.get("newer") and cfg.get("auto_update") is True and not r.get("can_install") \
+                        and updates.pending() is None:
+                    version, asset = updates.latest_asset()
+                    updates.DOWNLOADER.start(version, asset, on_done=self._updates.downloaded.emit)
             except Exception:
                 log.exception("update check")
         threading.Thread(target=work, daemon=True).start()
         QTimer.singleShot(15 * 1000, self._announce_update)
 
+    def _show_install_action(self, info: dict | None) -> None:
+        self.install_action.setVisible(bool(info))
+        if info:
+            self.install_action.setText(_("Install openTracker {version} and restart",
+                                          version=info["version"].lstrip("v")))
+
+    def _update_downloaded(self, result: dict) -> None:
+        from opentracker import updates
+        if result.get("status") != "ready":
+            log.warning("update download failed: %s", result.get("error"))
+            return
+        self._update_notified = result["version"]
+        self._show_install_action(updates.pending())
+        self.notify(_("openTracker {version} is ready", version=result["version"].lstrip("v")),
+                    _("It installs the next time openTracker starts. To install it now, use the icon menu "
+                      "or Settings › Tools."))
+
+    def install_update(self, info: dict | None) -> None:
+        """Closes openTracker, installs the downloaded version and starts it again."""
+        from opentracker import updates
+        from opentracker.hud import win32
+        info = info or updates.pending()
+        if not info:
+            return
+        if self.manager.tables or win32.winamax_table_open():
+            self.notify(_("Update not installed"), _("Close your Winamax tables first: the HUD would disappear mid-hand."),
+                        warning=True)
+            return
+        try:
+            started = updates.launch_install(info)
+        except Exception:
+            log.exception("could not start the update")
+            started = False
+        if started:
+            log.info("installing openTracker %s", info["version"])
+            self.quit()
+
     def _announce_update(self) -> None:
         r = self._update_result
+        if self.manager.cfg.get("auto_update") is True and r and not r.get("can_install"):
+            return  # the download notifies by itself
         if r and r.get("newer") and r.get("latest") != self._update_notified:
             self._update_notified = r["latest"]
             self.notify(_("openTracker {version} is available", version=r["latest"].lstrip("v")),
@@ -389,6 +446,7 @@ class Tray:
                     self.manager.db.path, self.manager.cfg,
                     table_open=lambda: bool(self.manager.tables) or win32.winamax_table_open(),
                 ).start()
+                self._analysis.app.on_install = self._updates.install.emit
             from opentracker.gui.analysis_window import open_window
             window = getattr(self, "_analysis_window", None)
             if window is not None:
