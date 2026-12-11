@@ -772,6 +772,20 @@ def install(app: AnalysisApp) -> None:
         except ValueError:
             raise ApiError(HTTPStatus.BAD_REQUEST, _("Unknown trainer setting."))
 
+    @app.route("GET /api/bookmarks")
+    def bookmarks_view(app, _id, _query, _body):
+        from opentracker import bookmarks
+        return "json", bookmarks.load()
+
+    @app.route("POST /api/bookmarks")
+    def bookmarks_save(app, _id, _query, body):
+        """Replaces the bookmarks of the analysis pages."""
+        from opentracker import bookmarks
+        try:
+            return "json", bookmarks.save((body or {}).get("items"))
+        except ValueError:
+            raise ApiError(HTTPStatus.BAD_REQUEST, _("Invalid bookmarks."))
+
     @app.route("POST /api/equity/trainer/result")
     def trainer_result(app, _id, _query, body):
         """Count one trainer answer in the history kept between sessions."""

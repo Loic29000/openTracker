@@ -98,6 +98,10 @@ GPL. Everyone runs their own copy at home.
 - Leak detection against indicative 6-max cash-game ranges, goals and progress tracking, and a
   list of your regular opponents.
 - Custom stats written as formulas over the counters, usable in the HUD and the popup.
+- Navigation like a desktop app: a side menu grouped by theme, back and forward buttons that also
+  follow the mouse and browser buttons, a path of where you are, **Go to…** (Ctrl K) to jump to
+  any page by typing a few letters, quick-access tiles on the home page, and bookmarks that keep a
+  page together with its room and game format.
 
 <p align="center">
   <img src="docs/replayer.jpg" alt="The hand replayer: a top-down poker table with the board, the players' panels, bets and the action of the current step" width="760">
@@ -323,6 +327,7 @@ Stats by street (`bet_f`, `fvb_t`…), fold versus bet size (`fv_small`, `fv_med
 | v1.19.0 | Trainer: replay your mistakes, history kept between sessions |
 | v1.20.0 | PokerStars and GGPoker hand histories, each room analysed apart |
 | v1.21.0 | iPoker, partypoker / PMU, 888poker and WPN hands, the HUD on every room, tournament results everywhere |
+| v1.22.0 | A polished interface: side menu, back and forward, Go to… (Ctrl K), bookmarks, quick access |
 | next | Translations reviewed by native speakers (help welcome, see [CONTRIBUTING](CONTRIBUTING.md)) |
 | later | Ideas from the community: tell us in the [issues](https://github.com/loic29000/openTracker/issues/new/choose) |
 

@@ -36,23 +36,96 @@ body { margin:0; background:var(--bg); color:var(--text);
   font:15px/1.4 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable Text", "Segoe UI", Inter, system-ui, sans-serif;
   letter-spacing:-.005em; -webkit-font-smoothing:antialiased; }
 
-/* ---------- top bar ---------- */
-header { position:sticky; top:0; z-index:5; display:flex; align-items:center; gap:22px; padding:12px 28px;
+/* ---------- layout: side menu + content ---------- */
+body { display:grid; grid-template-columns:244px minmax(0, 1fr); min-height:100vh; }
+#side { position:sticky; top:0; height:100vh; overflow-y:auto; display:flex; flex-direction:column; gap:18px;
+  padding:16px 12px 18px; background:var(--bg-el); border-right:.5px solid var(--sep-soft); scrollbar-width:thin; z-index:6; }
+.side-brand h1 { margin:2px 8px 0; font-size:19px; font-weight:600; letter-spacing:-.02em; display:flex; align-items:center; gap:9px; white-space:nowrap; }
+.side-brand h1 svg { width:26px; height:26px; flex:none; }
+.side-brand .brand::before { content:"open"; }
+.side-brand .brand::after { content:"Tracker"; color:var(--acc-ink); }
+#nav { display:flex; flex-direction:column; gap:2px; }
+#nav button { position:relative; display:flex; align-items:center; gap:11px; width:100%; background:none; border:0; color:var(--muted);
+  padding:8px 10px; border-radius:10px; cursor:pointer; font:inherit; font-size:14px; text-align:left;
+  transition:background var(--fast) var(--ease), color var(--fast) var(--ease); }
+#nav button:hover { color:var(--text); background:color-mix(in srgb, var(--surface-2) 60%, transparent); }
+#nav .ng-h svg { width:19px; height:19px; flex:none; }
+#nav .ng-h .chev { width:14px; height:14px; margin-left:auto; opacity:.5; transition:transform var(--med) var(--ease); }
+#nav .ng.open .ng-h { color:var(--text); font-weight:500; }
+#nav .ng.open .ng-h .chev { transform:rotate(90deg); }
+#nav .ng-h.on { background:var(--surface-2); color:var(--text); }
+#nav .ng-items { display:none; flex-direction:column; gap:1px; margin:2px 0 6px 20px; padding-left:10px; border-left:1px solid var(--sep-soft); }
+#nav .ng.open .ng-items { display:flex; animation:fade var(--med) var(--ease); }
+#nav .ng-items button { padding:6px 10px; font-size:13.5px; }
+#nav .ng-items button.on { background:var(--acc-soft); color:var(--acc-ink); font-weight:500; }
+.side-sec { display:flex; flex-direction:column; gap:4px; }
+.side-title { display:flex; align-items:center; justify-content:space-between; margin:0 10px 2px; color:var(--faint);
+  font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:.06em; }
+#bookmarks .bm { display:flex; align-items:center; border-radius:10px; transition:background var(--fast) var(--ease); }
+#bookmarks .bm:hover { background:color-mix(in srgb, var(--surface-2) 60%, transparent); }
+#bookmarks .bm > button:first-child { flex:1; min-width:0; display:flex; align-items:center; gap:9px; background:none; border:0; color:var(--muted);
+  padding:7px 10px; font:inherit; font-size:13.5px; text-align:left; cursor:pointer; }
+#bookmarks .bm > button:first-child span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+#bookmarks .bm > button:first-child:hover { color:var(--text); }
+#bookmarks .bm svg { width:15px; height:15px; flex:none; color:var(--yel); }
+#bookmarks .bm .x { visibility:hidden; background:none; border:0; color:var(--faint); cursor:pointer; padding:4px 8px; font-size:15px; border-radius:8px; }
+#bookmarks .bm:hover .x, #bookmarks .bm .x:focus-visible { visibility:visible; }
+#bookmarks .bm .x:hover { color:var(--neg); }
+#bookmarks .empty { margin:0 10px; color:var(--faint); font-size:12.5px; line-height:1.4; }
+.has-update::after { content:""; position:absolute; top:6px; right:6px; width:8px; height:8px; border-radius:50%;
+  background:#ffcc00; box-shadow:0 0 0 2px var(--surface); pointer-events:none; }
+#subnav button { position:relative; }
+
+.content { min-width:0; }
+.topbar { position:sticky; top:0; z-index:5; display:flex; align-items:center; gap:6px; padding:9px 28px; min-height:54px;
   background:var(--bg-el); backdrop-filter:saturate(180%) blur(20px); -webkit-backdrop-filter:saturate(180%) blur(20px);
   border-bottom:.5px solid var(--sep-soft); }
-header h1 { margin:0; font-size:19px; font-weight:600; letter-spacing:-.02em; display:flex; align-items:center; gap:9px; white-space:nowrap; }
-header h1 svg { width:26px; height:26px; flex:none; }
-header h1 .brand::before { content:"open"; }
-header h1 .brand::after { content:"Tracker"; color:var(--acc-ink); }
-nav { display:flex; gap:2px; padding:3px; background:var(--surface); border-radius:var(--r); overflow-x:auto; scrollbar-width:none; }
-nav::-webkit-scrollbar { display:none; }
-nav button { background:none; border:0; color:var(--muted); padding:7px 15px; border-radius:9px; cursor:pointer;
-  font:inherit; font-size:14px; white-space:nowrap; transition:background var(--fast) var(--ease), color var(--fast) var(--ease); }
-nav button:hover { color:var(--text); }
-nav button.on { background:var(--surface-3); color:var(--text); font-weight:500; }
-nav button, #subnav button { position:relative; }
-.has-update::after { content:""; position:absolute; top:4px; right:4px; width:8px; height:8px; border-radius:50%;
-  background:#ffcc00; box-shadow:0 0 0 2px var(--surface); pointer-events:none; }
+.ib { display:inline-grid; place-items:center; width:34px; height:34px; flex:none; background:none; border:0; border-radius:10px;
+  color:var(--muted); cursor:pointer; transition:background var(--fast) var(--ease), color var(--fast) var(--ease); }
+.ib:hover:not(:disabled) { background:var(--surface-2); color:var(--text); }
+.ib:disabled { opacity:.3; cursor:default; }
+.ib svg { width:19px; height:19px; }
+.ib.on { color:var(--yel); }
+#menu-btn { display:none; }
+#crumbs { display:flex; align-items:center; gap:7px; min-width:0; margin-left:6px; font-size:14px; color:var(--muted); white-space:nowrap; overflow:hidden; }
+#crumbs b { color:var(--text); font-weight:500; overflow:hidden; text-overflow:ellipsis; }
+#crumbs .sep { color:var(--faint); }
+#crumbs button { background:none; border:0; padding:0; font:inherit; color:inherit; cursor:pointer; }
+#crumbs button:hover { color:var(--text); }
+.grow-x { flex:1; }
+.goto { display:inline-flex; align-items:center; gap:9px; background:var(--surface); border:0; border-radius:10px; color:var(--muted);
+  padding:7px 9px 7px 12px; font:inherit; font-size:13.5px; cursor:pointer; min-width:190px; transition:background var(--fast) var(--ease); }
+.goto:hover { background:var(--surface-2); color:var(--text); }
+.goto svg { width:15px; height:15px; }
+.goto span { flex:1; text-align:left; }
+kbd { font:11px/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; padding:3px 6px; border-radius:6px; background:var(--surface-2);
+  color:var(--muted); border:.5px solid var(--sep-soft); }
+#scrim { position:fixed; inset:0; background:rgba(0,0,0,.45); z-index:5; }
+/* "Go to" palette */
+#goto { position:fixed; inset:0; z-index:20; background:rgba(0,0,0,.42); display:flex; justify-content:center; align-items:flex-start; padding:12vh 16px 16px; }
+#goto[hidden] { display:none; }
+.goto-box { width:min(560px, 100%); background:var(--surface); border-radius:var(--r-lg); box-shadow:0 24px 60px rgba(0,0,0,.45);
+  overflow:hidden; animation:fade var(--med) var(--ease); border:.5px solid var(--sep-soft); }
+.goto-box input { width:100%; border-radius:0; background:transparent; padding:15px 18px; font-size:16px; border-bottom:.5px solid var(--sep-soft); }
+.goto-box input:hover { background:transparent; }
+.goto-box input:focus-visible { outline:none; }
+#goto-list { max-height:min(60vh, 420px); overflow-y:auto; padding:6px; }
+#goto-list button { display:flex; align-items:center; gap:10px; width:100%; background:none; border:0; border-radius:10px; padding:9px 12px;
+  color:var(--text); font:inherit; font-size:14px; text-align:left; cursor:pointer; }
+#goto-list button small { color:var(--muted); margin-left:auto; font-size:12px; }
+#goto-list button svg { width:16px; height:16px; color:var(--muted); flex:none; }
+#goto-list button.sel { background:var(--acc-soft); }
+#goto-list .none { padding:14px; color:var(--muted); font-size:14px; }
+/* quick access on the home page */
+.quick { display:grid; grid-template-columns:repeat(auto-fill, minmax(210px, 1fr)); gap:10px; margin-bottom:16px; }
+.quick button { display:flex; align-items:flex-start; gap:12px; background:var(--surface); border:0; border-radius:var(--r-lg); padding:14px 15px;
+  color:var(--text); font:inherit; text-align:left; cursor:pointer; transition:background var(--fast) var(--ease), transform var(--fast) var(--ease); }
+.quick button:hover { background:var(--surface-2); }
+.quick button:active { transform:scale(.98); }
+.quick .qi { display:grid; place-items:center; width:36px; height:36px; flex:none; border-radius:10px; background:var(--acc-soft); color:var(--acc-ink); }
+.quick .qi svg { width:19px; height:19px; }
+.quick b { display:block; font-size:14.5px; font-weight:600; letter-spacing:-.01em; }
+.quick small { display:block; margin-top:2px; color:var(--muted); font-size:12.5px; line-height:1.35; }
 
 /* ---------- page head ---------- */
 main { max-width:1320px; margin:0 auto; padding:26px 28px 60px; }
@@ -62,6 +135,7 @@ main { max-width:1320px; margin:0 auto; padding:26px 28px 60px; }
 .picks { display:flex; gap:12px; flex-wrap:wrap; min-width:0; max-width:100%; }
 .fmt-pick { display:flex; flex-direction:column; gap:4px; font-size:12px; color:var(--muted); min-width:0; max-width:100%; }
 .fmt-pick select { min-width:190px; max-width:100%; }
+@media (min-width: 981px) { #subnav { display:none !important; } }
 #subnav { display:inline-flex; gap:2px; padding:3px; margin:0 0 18px; background:var(--surface); border-radius:var(--r);
   max-width:100%; overflow-x:auto; scrollbar-width:none; }
 #subnav::-webkit-scrollbar { display:none; }
@@ -98,7 +172,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
 button.b { background:var(--surface-2); color:var(--text); border:0; border-radius:10px; padding:8px 15px; cursor:pointer;
   font:inherit; font-size:14px; font-weight:500; transition:transform var(--fast) var(--ease), background var(--fast) var(--ease); }
 button.b:hover { background:var(--surface-3); }
-button.b:active, button.chip:active, nav button:active, #subnav button:active { transform:scale(.97); }
+button.b:active, button.chip:active, #nav button:active, #subnav button:active { transform:scale(.97); }
 button.p, button.b.p { background:var(--acc); color:var(--on-acc); }
 button.p:hover, button.b.p:hover { background:color-mix(in srgb, var(--acc) 86%, #fff); }
 .filters { display:flex; gap:12px; flex-wrap:wrap; align-items:flex-end; margin-bottom:14px; }
@@ -231,7 +305,13 @@ tbody tr.sel td:first-child { box-shadow:inset 3px 0 0 var(--acc); }
 
 /* ---------- narrow screens / small windows ---------- */
 @media (max-width: 980px) {
-  header { padding:10px 14px; gap:12px; }
+  body { display:block; }
+  #side { position:fixed; left:0; top:0; bottom:0; width:270px; max-width:86vw; transform:translateX(-105%);
+    transition:transform var(--med) var(--ease); box-shadow:none; background:var(--surface); }
+  body.menu-open #side { transform:none; box-shadow:0 0 40px rgba(0,0,0,.5); }
+  #menu-btn { display:inline-grid; }
+  .topbar { padding:8px 10px; }
+  .goto { min-width:0; } .goto span, .goto kbd { display:none; }
   main { padding:18px 14px 40px; }
   .page-head h1 { font-size:30px; }
   #who { font-size:15px; }
@@ -250,8 +330,7 @@ tbody tr.sel td:first-child { box-shadow:inset 3px 0 0 var(--acc); }
   .page-head { flex-wrap:wrap; }
   .fmt-pick, .fmt-pick select { min-width:0; width:100%; }
   .picks { width:100%; }
-  header h1 span { display:none; }
-  nav button { padding:6px 10px; font-size:13px; }
+  .hist { display:none; }
   .kpis { grid-template-columns:1fr 1fr; gap:8px; }
   .kpis b { font-size:22px; }
   .grid13 { gap:1px; }
@@ -269,16 +348,20 @@ tbody tr.sel td:first-child { box-shadow:inset 3px 0 0 var(--acc); }
 </style>
 </head>
 <body>
-<header>
-  <h1 aria-label="openTracker"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="var(--acc)"/><circle cx="32" cy="32" r="20" fill="#16181c"/><g fill="#fff"><rect x="29" y="3" width="6" height="8" rx="2"/><rect x="29" y="53" width="6" height="8" rx="2"/><rect x="3" y="29" width="8" height="6" rx="2"/><rect x="53" y="29" width="8" height="6" rx="2"/><rect x="9" y="11" width="7" height="6" rx="2" transform="rotate(45 12.5 14)"/><rect x="48" y="11" width="7" height="6" rx="2" transform="rotate(-45 51.5 14)"/><rect x="9" y="47" width="7" height="6" rx="2" transform="rotate(-45 12.5 50)"/><rect x="48" y="47" width="7" height="6" rx="2" transform="rotate(45 51.5 50)"/></g><path d="M22 40l8-8 5 5 9-11" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="brand"></span></h1>
-  <nav id="nav">
-    <button data-group="home">Home</button>
-    <button data-group="hands">My hands</button>
-    <button data-group="progress">Progress</button>
-    <button data-group="opponents">Opponents</button>
-    <button data-group="study">Study</button>
-    <button data-group="settings">Settings</button>
-  </nav>
+<aside id="side">
+  <div class="side-brand"><h1 aria-label="openTracker"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="var(--acc)"/><circle cx="32" cy="32" r="20" fill="#16181c"/><g fill="#fff"><rect x="29" y="3" width="6" height="8" rx="2"/><rect x="29" y="53" width="6" height="8" rx="2"/><rect x="3" y="29" width="8" height="6" rx="2"/><rect x="53" y="29" width="8" height="6" rx="2"/><rect x="9" y="11" width="7" height="6" rx="2" transform="rotate(45 12.5 14)"/><rect x="48" y="11" width="7" height="6" rx="2" transform="rotate(-45 51.5 14)"/><rect x="9" y="47" width="7" height="6" rx="2" transform="rotate(-45 12.5 50)"/><rect x="48" y="47" width="7" height="6" rx="2" transform="rotate(45 51.5 50)"/></g><path d="M22 40l8-8 5 5 9-11" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="brand"></span></h1></div>
+  <nav id="nav" aria-label="Menu"></nav>
+  <div class="side-sec"><div class="side-title"><span>Bookmarks</span></div><div id="bookmarks"></div></div>
+</aside>
+<div id="scrim" hidden></div>
+<div class="content">
+<header class="topbar">
+  <button class="ib" id="menu-btn" title="Menu" aria-label="Menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  <span class="hist"><button class="ib" id="nav-back" title="Back" aria-label="Back" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><button class="ib" id="nav-fwd" title="Forward" aria-label="Forward" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button></span>
+  <div id="crumbs"></div>
+  <span class="grow-x"></span>
+  <button class="ib" id="bm-add" title="Bookmark this view" aria-label="Bookmark this view"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8-4.3-4.1 5.9-.9z"/></svg></button>
+  <button class="goto" id="goto-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg><span>Go to…</span><kbd>Ctrl K</kbd></button>
 </header>
 <main>
 <div class="page-head"><div><h1 id="page-title">Home</h1><div id="who"></div></div>
@@ -289,6 +372,7 @@ tbody tr.sel td:first-child { box-shadow:inset 3px 0 0 var(--acc); }
 <!-- ======================= Dashboard ======================= -->
 <div class="tab on" id="tab-dashboard">
   <div id="d-update"></div>
+  <div class="quick" id="d-quick" aria-label="Quick access"></div>
   <section id="d-live" hidden><h2>Session in progress</h2>
     <p class="note" id="dl-when"></p><div class="kpis" id="dl-kpis" style="margin-bottom:0"></div></section>
   <div class="kpis" id="d-kpis"></div>
@@ -790,7 +874,7 @@ tbody tr.sel td:first-child { box-shadow:inset 3px 0 0 var(--acc); }
           <option value="same">Same stakes or buy-in as the table</option></select></label></div>
     </div>
   </section>
-  <section><h2>Poker rooms</h2>
+  <section id="st-rooms"><h2>Poker rooms</h2>
     <p class="note">Besides Winamax, openTracker reads the hand histories of PokerStars, GGPoker, iPoker, partypoker / PMU,
       888poker and WPN, in English. Turn on saving your hand histories (and your tournament summaries) in each client's
       settings: the usual folders are found by themselves, add the others in the folders above. GGPoker: download your
@@ -864,6 +948,8 @@ tbody tr.sel td:first-child { box-shadow:inset 3px 0 0 var(--acc); }
 </div>
 
 </main>
+</div>
+<div id="goto" hidden role="dialog" aria-label="Go to…"><div class="goto-box"><input id="goto-q" placeholder="Go to…" autocomplete="off" aria-label="Go to…"><div id="goto-list"></div></div></div>
 <script>
 const T = new URLSearchParams(location.search).get("t");
 const $ = s => document.querySelector(s);
@@ -920,7 +1006,7 @@ function translateStatic(root = document.body) {
 
 // ---------------- navigation ----------------
 const loaded = {};
-// 6 sections, each with its own views (sub-tabs)
+// 6 sections, each with its own views
 const GROUPS = {
   home: [["dashboard", N_("Dashboard")]],
   hands: [["hands", N_("Hand review")], ["calendar", N_("Calendar")], ["sessions", N_("Sessions")], ["ev", N_("All-in EV")]],
@@ -930,34 +1016,197 @@ const GROUPS = {
     ["pushfold", N_("Push or fold")], ["trainer", N_("Trainer")]],
   settings: [["settings", N_("HUD")], ["autonotes", N_("Automatic notes")], ["stats", N_("Custom stats")], ["tools", N_("Tools")]],
 };
+const GROUP_LABELS = {home: N_("Home"), hands: N_("My hands"), progress: N_("Progress"), opponents: N_("Opponents"),
+  study: N_("Study"), settings: N_("Settings")};
+const svgIcon = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const ICONS = {
+  home: svgIcon('<path d="M4 11l8-6.5 8 6.5"/><path d="M6 9.5V19h4.5v-5h3v5H18V9.5"/>'),
+  hands: svgIcon('<rect x="3.5" y="6" width="10" height="14" rx="2" transform="rotate(-10 8.5 13)"/><rect x="10.5" y="4" width="10" height="14" rx="2" transform="rotate(8 15.5 11)"/>'),
+  progress: svgIcon('<path d="M4 19h16"/><path d="M5 15l4.5-4.5 3.5 3 6-6.5"/><path d="M15 7h4v4"/>'),
+  opponents: svgIcon('<circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="17" cy="9.5" r="2.5"/><path d="M15.8 14.2c2.4.2 4 1.8 4.6 4.3"/>'),
+  study: svgIcon('<path d="M3 8.5L12 4l9 4.5-9 4.5z"/><path d="M7 10.6V15c1.3 1.4 3 2 5 2s3.7-.6 5-2v-4.4"/><path d="M21 8.5V14"/>'),
+  settings: svgIcon('<circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/>'),
+  rooms: svgIcon('<path d="M4 7.5h6l2 2h8v9H4z"/><path d="M4 7.5V5.5h6"/>'),
+  star: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8-4.3-4.1 5.9-.9z"/></svg>',
+  chev: '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>',
+};
 // Former (French) view names, still accepted in links
 const VIEW_ALIASES = {bord: "dashboard", mains: "hands", progres: "progress", adversaires: "opponents",
   equite: "equity", reglages: "settings", outils: "tools"};
 const groupOf = view => Object.keys(GROUPS).find(g => GROUPS[g].some(([v]) => v === view)) || "home";
+const viewLabel = view => t((GROUPS[groupOf(view)].find(([v]) => v === view) || [, ""])[1]);
 let CURRENT_VIEW = "dashboard";
 const lastView = {};
-function show(tab) {
+// back / forward between the views, like a browser
+let NAV_IDX = 0, NAV_MAX = 0;
+function buildNav() {
+  $("#nav").innerHTML = Object.entries(GROUPS).map(([g, views]) => `<div class="ng" data-g="${g}">
+    <button class="ng-h" data-group="${g}">${ICONS[g]}<span>${esc(t(GROUP_LABELS[g]))}</span>${views.length > 1 ? ICONS.chev : ""}</button>
+    ${views.length > 1 ? `<div class="ng-items">${views.map(([v, label]) => `<button data-view="${v}">${esc(t(label))}</button>`).join("")}</div>` : ""}</div>`).join("");
+  document.querySelectorAll("#nav [data-group]").forEach(b => b.onclick = () => {
+    const g = b.dataset.group, box = b.closest(".ng");
+    // a click on the open section folds it; otherwise go to its last view
+    if (box.classList.contains("open") && groupOf(CURRENT_VIEW) === g && GROUPS[g].length > 1) { box.classList.remove("open"); return; }
+    show(lastView[g] || GROUPS[g][0][0]); closeMenu(); });
+  document.querySelectorAll("#nav [data-view]").forEach(b => b.onclick = () => { show(b.dataset.view); closeMenu(); });
+}
+function show(tab, fromHistory = false) {
   tab = VIEW_ALIASES[tab] || tab;
   if (!document.getElementById("tab-" + tab)) tab = "dashboard";
+  const changed = tab !== CURRENT_VIEW;
   CURRENT_VIEW = tab;
   const group = groupOf(tab);
   lastView[group] = tab;
-  document.querySelectorAll("#nav button").forEach(b => b.classList.toggle("on", b.dataset.group === group));
-  $("#page-title").textContent = document.querySelector(`#nav button[data-group="${group}"]`).textContent;
+  document.querySelectorAll("#nav .ng").forEach(el => el.classList.toggle("open", el.dataset.g === group));
+  document.querySelectorAll("#nav [data-group]").forEach(b => b.classList.toggle("on", b.dataset.group === group && GROUPS[group].length === 1));
+  document.querySelectorAll("#nav [data-view]").forEach(b => b.classList.toggle("on", b.dataset.view === tab));
+  $("#page-title").textContent = t(GROUP_LABELS[group]);
   const views = GROUPS[group];
+  $("#crumbs").innerHTML = views.length > 1
+    ? `<button data-go="${views[0][0]}">${esc(t(GROUP_LABELS[group]))}</button><span class="sep">›</span><b>${esc(viewLabel(tab))}</b>`
+    : `<b>${esc(t(GROUP_LABELS[group]))}</b>`;
+  $("#crumbs [data-go]")?.addEventListener("click", () => show(lastView[group] || views[0][0]));
   $("#subnav").innerHTML = views.length > 1 ? views.map(([v, label]) =>
     `<button data-view="${v}" class="${v === tab ? "on" : ""}">${esc(t(label))}</button>`).join("") : "";
   document.querySelectorAll("#subnav button").forEach(b => b.onclick = () => show(b.dataset.view));
   markUpdateDot();
+  markBookmark();
   document.querySelectorAll(".tab").forEach(el => el.classList.toggle("on", el.id === "tab-" + tab));
   // study views are reloaded each time they are shown (locked while playing)
   if (["gto", "postflop", "gtoreview"].includes(tab)) delete loaded[tab];
   if (!loaded[tab] && LOADERS[tab]) { loaded[tab] = true; LOADERS[tab](); }
   if (tab === "hands" && CURRENT) setTimeout(drawHand, 0);
-  history.replaceState(null, "", location.search + "#" + tab);
+  if (fromHistory || !changed) history.replaceState({i: NAV_IDX}, "", location.search + "#" + tab);
+  else { NAV_IDX += 1; NAV_MAX = NAV_IDX; history.pushState({i: NAV_IDX}, "", location.search + "#" + tab); }
+  $("#nav-back").disabled = NAV_IDX <= 0;
+  $("#nav-fwd").disabled = NAV_IDX >= NAV_MAX;
+  if (changed && !fromHistory) window.scrollTo({top: 0});
 }
-document.querySelectorAll("#nav button").forEach(b => b.onclick = () => {
-  const g = b.dataset.group; show(lastView[g] || GROUPS[g][0][0]); });
+window.addEventListener("popstate", e => {
+  NAV_IDX = (e.state && e.state.i) || 0;
+  show(location.hash.slice(1) || "dashboard", true);
+});
+$("#nav-back").onclick = () => history.back();
+$("#nav-fwd").onclick = () => history.forward();
+
+// side menu on narrow windows
+function closeMenu() { document.body.classList.remove("menu-open"); $("#scrim").hidden = true; }
+$("#menu-btn").onclick = () => { document.body.classList.add("menu-open"); $("#scrim").hidden = false; };
+$("#scrim").onclick = closeMenu;
+
+// ---------------- bookmarks ----------------
+let BOOKMARKS = [];
+const bmMatch = b => b.view === CURRENT_VIEW && (b.room || "") === (META.room || "") && (b.fmt || "") === (META.format || "");
+function bookmarkName() {
+  const parts = [viewLabel(CURRENT_VIEW) || t(GROUP_LABELS[groupOf(CURRENT_VIEW)])];
+  if (Object.keys(META.rooms || {}).length > 1) parts.push(ROOM_LABELS[META.room] || META.room);
+  if (Object.keys(META.formats || {}).length > 1) parts.push(FORMAT_LABELS()[META.format] || META.format);
+  return parts.join(" · ");
+}
+function drawBookmarks() {
+  $("#bookmarks").innerHTML = BOOKMARKS.length ? BOOKMARKS.map((b, i) => `<div class="bm">
+      <button data-i="${i}" title="${esc(b.name)}">${ICONS.star}<span>${esc(b.name)}</span></button>
+      <button class="x" data-del="${i}" title="${esc(t("Remove this bookmark"))}" aria-label="${esc(t("Remove this bookmark"))}">×</button></div>`).join("")
+    : `<p class="empty">${esc(t("No bookmarks yet: star a view to find it here."))}</p>`;
+  document.querySelectorAll("#bookmarks [data-i]").forEach(el => el.onclick = () => { openBookmark(BOOKMARKS[+el.dataset.i]); closeMenu(); });
+  document.querySelectorAll("#bookmarks [data-del]").forEach(el => el.onclick = () => {
+    BOOKMARKS.splice(+el.dataset.del, 1); saveBookmarks(); });
+  markBookmark();
+}
+function markBookmark() {
+  const on = BOOKMARKS.some(bmMatch), btn = $("#bm-add");
+  btn.classList.toggle("on", on);
+  btn.querySelector("svg").setAttribute("fill", on ? "currentColor" : "none");
+  btn.title = on ? t("Remove this bookmark") : t("Bookmark this view");
+  btn.setAttribute("aria-label", btn.title);
+}
+async function saveBookmarks() {
+  try { BOOKMARKS = await api("bookmarks", {}, {items: BOOKMARKS}); } catch (e) { /* kept for this page */ }
+  drawBookmarks();
+}
+function openBookmark(b) {
+  if ((b.room || "") !== (META.room || "") || (b.fmt || "") !== (META.format || "")) {
+    // another room or format: the page is reloaded on it, like the menus at the top do
+    try { localStorage.setItem("ot-room", b.room || ""); localStorage.setItem("ot-fmt", b.fmt || ""); } catch (e) { /* private window */ }
+    location.hash = b.view; location.reload();
+    return;
+  }
+  show(b.view);
+}
+$("#bm-add").onclick = () => {
+  const i = BOOKMARKS.findIndex(bmMatch);
+  if (i >= 0) BOOKMARKS.splice(i, 1);
+  else BOOKMARKS.push({name: bookmarkName(), view: CURRENT_VIEW, room: META.room || "", fmt: META.format || ""});
+  saveBookmarks();
+};
+async function loadBookmarks() {
+  try { BOOKMARKS = await api("bookmarks"); } catch (e) { BOOKMARKS = []; }
+  drawBookmarks();
+}
+
+// ---------------- "Go to" (Ctrl+K) ----------------
+const fold = s => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+let GOTO_SEL = 0, GOTO_ITEMS = [];
+function gotoEntries() {
+  const views = Object.entries(GROUPS).flatMap(([g, list]) => list.map(([v, label]) =>
+    ({label: list.length > 1 ? t(label) : t(GROUP_LABELS[g]), where: list.length > 1 ? t(GROUP_LABELS[g]) : "", icon: ICONS[g], go: () => show(v)})));
+  const marks = BOOKMARKS.map(b => ({label: b.name, where: t("Bookmarks"), icon: ICONS.star, go: () => openBookmark(b)}));
+  return [...marks, ...views];
+}
+function drawGoto() {
+  const q = fold($("#goto-q").value.trim());
+  GOTO_ITEMS = gotoEntries().filter(e => !q || fold(e.label + " " + e.where).includes(q));
+  GOTO_SEL = Math.min(GOTO_SEL, Math.max(GOTO_ITEMS.length - 1, 0));
+  $("#goto-list").innerHTML = GOTO_ITEMS.length ? GOTO_ITEMS.map((e, i) =>
+    `<button data-i="${i}" class="${i === GOTO_SEL ? "sel" : ""}">${e.icon}<span>${esc(e.label)}</span><small>${esc(e.where)}</small></button>`).join("")
+    : `<div class="none">${esc(t("Nothing matches."))}</div>`;
+  document.querySelectorAll("#goto-list [data-i]").forEach(b => {
+    b.onclick = () => pickGoto(+b.dataset.i);
+    b.onmousemove = () => { if (GOTO_SEL !== +b.dataset.i) { GOTO_SEL = +b.dataset.i; markGoto(); } };
+  });
+}
+function markGoto() {
+  document.querySelectorAll("#goto-list [data-i]").forEach(b => b.classList.toggle("sel", +b.dataset.i === GOTO_SEL));
+  document.querySelector("#goto-list .sel")?.scrollIntoView({block: "nearest"});
+}
+function pickGoto(i) { const e = GOTO_ITEMS[i]; closeGoto(); if (e) { e.go(); closeMenu(); } }
+function openGoto() { $("#goto").hidden = false; $("#goto-q").value = ""; GOTO_SEL = 0; drawGoto(); $("#goto-q").focus(); }
+function closeGoto() { $("#goto").hidden = true; }
+$("#goto-btn").onclick = openGoto;
+$("#goto").onclick = e => { if (e.target.id === "goto") closeGoto(); };
+$("#goto-q").oninput = () => { GOTO_SEL = 0; drawGoto(); };
+$("#goto-q").onkeydown = e => {
+  if (e.key === "ArrowDown") { e.preventDefault(); GOTO_SEL = Math.min(GOTO_SEL + 1, GOTO_ITEMS.length - 1); markGoto(); }
+  else if (e.key === "ArrowUp") { e.preventDefault(); GOTO_SEL = Math.max(GOTO_SEL - 1, 0); markGoto(); }
+  else if (e.key === "Enter") { e.preventDefault(); pickGoto(GOTO_SEL); }
+  else if (e.key === "Escape") closeGoto();
+};
+document.addEventListener("keydown", e => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); $("#goto").hidden ? openGoto() : closeGoto(); }
+  else if (e.key === "Escape" && !$("#goto").hidden) closeGoto();
+  else if (e.key === "Escape" && document.body.classList.contains("menu-open")) closeMenu();
+});
+
+// ---------------- quick access (home page) ----------------
+const QUICK = [
+  ["hands", "hands", N_("Hand review"), N_("Replay and filter your hands.")],
+  ["hands", "sessions", N_("Sessions"), N_("Your sessions and their results.")],
+  ["progress", "progress", N_("Goals and periods"), N_("How your results move over time.")],
+  ["opponents", "opponents", N_("Opponents"), N_("The profile of every player you met.")],
+  ["study", "trainer", N_("Trainer"), N_("Practise push or fold spots.")],
+  ["settings", "settings", N_("HUD"), N_("Panels, stats and colours at the tables.")],
+  ["rooms", "settings", N_("Poker rooms"), N_("Hand history folders and imported rooms.")],
+  ["settings", "tools", N_("Tools"), N_("Updates, backups and diagnostics.")],
+];
+function drawQuick() {
+  $("#d-quick").innerHTML = QUICK.map(([icon, view, label, desc], i) =>
+    `<button data-q="${i}"><span class="qi">${ICONS[icon]}</span><span><b>${esc(t(label))}</b><small>${esc(t(desc))}</small></span></button>`).join("");
+  document.querySelectorAll("#d-quick [data-q]").forEach(b => b.onclick = () => {
+    const [icon, view] = QUICK[+b.dataset.q];
+    show(view);
+    if (icon === "rooms") setTimeout(() => $("#st-rooms").scrollIntoView({behavior: "smooth", block: "start"}), 60);
+  });
+}
 
 // ---------------- charts ----------------
 function lineChart(series, unit) {
@@ -1592,7 +1841,7 @@ let UP_TIMER = null;
 let UPDATE_DOT = false;
 function markUpdateDot() {
   const tip = UPDATE_DOT ? t("A new version of openTracker is available") : "";
-  document.querySelectorAll('#nav button[data-group="settings"], #subnav button[data-view="tools"]').forEach(b => {
+  document.querySelectorAll('#nav button[data-group="settings"], #nav button[data-view="tools"], #subnav button[data-view="tools"]').forEach(b => {
     b.classList.toggle("has-update", UPDATE_DOT);
     if (tip) b.title = tip; else b.removeAttribute("title");
   });
@@ -2523,9 +2772,12 @@ $("#fmt").onchange = () => {
     applyTheme(META.ui_theme);
     $("#who").textContent = `${META.hero || "?"} · ${t("{count} hands in the database", {count: META.hands})}`;
     applyFormat();
+    buildNav(); drawQuick();
+    history.replaceState({i: 0}, "", location.search + location.hash);
+    loadBookmarks();
     for (const sel of ["#f-pos", "#g-pos"]) META.positions.forEach(p => $(sel).insertAdjacentHTML("beforeend", `<option>${p}</option>`));
     for (const sel of ["#f-bb", "#g-bb", "#fd-bb"]) META.stakes.forEach(b => $(sel).insertAdjacentHTML("beforeend", `<option value="${b}">bb ${b} ${esc(cur())}</option>`));
-    show(location.hash.slice(1) || "dashboard");
+    show(location.hash.slice(1) || "dashboard", true);
     setInterval(checkUpdates, 8000);
     refreshUpdateDot(); setInterval(refreshUpdateDot, 30 * 60 * 1000);
   } catch (e) { document.querySelector("main").innerHTML = `<section><p class="err">${esc(t("Cannot reach openTracker: {error}.", {error: e.message}))}
