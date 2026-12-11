@@ -61,8 +61,14 @@ The HUD's figures come from whatever is in the database. openTracker imports the
 of your own Winamax account. Winamax forbids datamining and the use of hands you didn't play
 (bought or shared databases): don't import them.
 
-## The update check
+## Updates
 
-If you turn it on (it is off until you answer the question on the Home page), openTracker asks
-GitHub once a day for the number of the latest release. The request carries no identifier and
-nothing about your hands. Nothing is downloaded or installed: you choose when to update.
+If you turn the check on (it is off until you answer the question on the Home page), openTracker
+asks GitHub once a day for the number of the latest release. The request carries no identifier and
+nothing about your hands.
+
+Automatic updates are a separate switch in **Settings › Tools**, off by default. When it is on, a
+new release is downloaded only from this project's GitHub releases, and only kept if its SHA-256
+matches the fingerprint GitHub publishes for it. It is installed when openTracker starts, or when
+you click **Install now and restart**, which is refused while a Winamax table is open so the HUD
+never disappears mid-hand. The update replaces the program files only; your data is not touched.

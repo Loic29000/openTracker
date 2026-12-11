@@ -99,6 +99,19 @@ button.p, button.b.p { background:var(--acc); color:var(--on-acc); }
 button.p:hover, button.b.p:hover { background:color-mix(in srgb, var(--acc) 86%, #fff); }
 .filters { display:flex; gap:12px; flex-wrap:wrap; align-items:flex-end; margin-bottom:14px; }
 .ctrl { display:flex; gap:8px; margin:10px 0; flex-wrap:wrap; align-items:center; }
+/* update bar: button, switch, version */
+.upbar { display:flex; align-items:center; gap:18px; flex-wrap:wrap; }
+.switch { display:inline-flex; flex-direction:row; align-items:center; gap:10px; cursor:pointer; color:var(--text); font-size:14px; }
+.switch input { position:absolute; opacity:0; width:1px; height:1px; }
+.switch .knob { width:40px; height:24px; border-radius:12px; background:var(--surface-3); position:relative; flex:none;
+  transition:background var(--fast) var(--ease); }
+.switch .knob::after { content:""; position:absolute; top:3px; left:3px; width:18px; height:18px; border-radius:50%;
+  background:#fff; transition:transform var(--fast) var(--ease); }
+.switch input:checked + .knob { background:var(--acc); }
+.switch input:checked + .knob::after { transform:translateX(16px); }
+.switch input:focus-visible + .knob { outline:2px solid var(--acc); outline-offset:2px; }
+.switch input:disabled + .knob { opacity:.45; }
+.upbar progress { width:180px; accent-color:var(--acc); }
 .seg { display:inline-flex; padding:2px; background:var(--surface-2); border-radius:9px; }
 .seg button { background:none; border:0; color:var(--muted); padding:5px 13px; border-radius:7px; cursor:pointer; font:inherit; font-size:13px; }
 .seg button.on { background:var(--surface-3); color:var(--text); font-weight:500; }
@@ -661,12 +674,19 @@ tbody tr.sel td:first-child { box-shadow:inset 3px 0 0 var(--acc); }
       <button class="b" id="hs-import">Import a HUD file</button><input type="file" id="hs-file" accept=".json,application/json" style="display:none">
       <span id="hs-msg" class="note"></span></div>
   </section>
-  <section><h2>New versions</h2>
-    <p class="note">If you agree, openTracker asks GitHub once a day for the number of the latest release. Nothing about you
-      or your hands is sent, and nothing is downloaded: you choose when to update.</p>
-    <label style="flex-direction:row;gap:8px;align-items:center"><input type="checkbox" id="up-on"> Check for new versions once a day</label>
-    <div class="ctrl"><button class="b" id="up-check">Check now</button><button class="b" id="up-open">Open the releases page</button>
-      <span id="up-out" class="note"></span></div>
+  <section><h2>Updates</h2>
+    <p class="note">openTracker asks GitHub for the latest release number: nothing about you or your hands is sent.
+      With automatic updates on, a new version is downloaded from the project's GitHub releases, checked against the
+      fingerprint GitHub publishes, and installed the next time openTracker starts. Your data is never touched.</p>
+    <div class="card upbar">
+      <button class="b p" id="up-check">Check for updates</button>
+      <label class="switch"><input type="checkbox" id="up-auto"><span class="knob"></span><span id="up-auto-label"></span></label>
+      <span class="muted" id="up-current"></span>
+    </div>
+    <div class="ctrl upbar"><span id="up-out" class="note"></span><progress id="up-progress" max="1" value="0" hidden></progress>
+      <button class="b p" id="up-download" hidden>Download</button><button class="b p" id="up-install" hidden></button>
+      <button class="b" id="up-open">Open the releases page</button></div>
+    <label style="flex-direction:row;gap:8px;align-items:center"><input type="checkbox" id="up-on"> Tell me when a new version is out (checked once a day)</label>
   </section>
   <section><h2>Hand export</h2><p class="note">In the hand review, open a hand then use "Export as text"
     (Winamax format, can be imported again), "Anonymised text" (nicknames replaced) or "Export as image" (PNG of the replayer).</p></section>
@@ -1363,17 +1383,58 @@ $("#hs-file").onchange = async () => { const f = $("#hs-file").files[0]; if (!f)
 
 // ---------------- updates ----------------
 function updateText(u) {
+  const d = u.download || {};
+  if (d.status === "ready") return t("openTracker {version} is downloaded: it installs the next time openTracker starts.", {version: esc(d.version.replace(/^v/, ""))});
+  if (d.status === "downloading") return t("Downloading openTracker {version}…", {version: esc(d.version.replace(/^v/, ""))});
+  if (d.status === "error") return t("The download failed ({error}). Try again later.", {error: esc(d.error || "")});
   if (u.newer) return t("openTracker {version} is available (you have {current}).", {version: esc(u.latest.replace(/^v/, "")), current: esc(u.current)});
   if (u.error) return t("Could not reach GitHub. Try again later.");
   if (u.checked_at) return t("You have the latest version ({current}).", {current: esc(u.current)});
   return "";
 }
-async function loadUpdates() {
-  const u = await api("updates"); $("#up-on").checked = u.enabled; $("#up-out").textContent = updateText(u);
+let UP_TIMER = null;
+function drawUpdates(u) {
+  const d = u.download || {}, can = !u.can_install;
+  $("#up-on").checked = u.enabled;
+  $("#up-auto").checked = u.auto && can; $("#up-auto").disabled = !can;
+  $("#up-auto-label").textContent = $("#up-auto").checked ? t("Automatic updates: ON") : t("Automatic updates: OFF");
+  $("#up-current").textContent = t("Current version: v{version}", {version: u.current});
+  $("#up-out").textContent = updateText(u) || (can ? "" : u.can_install === "source"
+    ? t("Running from the source code: update with git pull.")
+    : t("Automatic updates need the Windows program in a folder you can write to."));
+  const bar = $("#up-progress");
+  bar.hidden = d.status !== "downloading";
+  if (d.status === "downloading") { bar.max = d.total || 1; bar.value = d.done || 0; }
+  $("#up-download").hidden = !(can && u.newer && !["downloading", "ready"].includes(d.status));
+  $("#up-install").hidden = d.status !== "ready";
+  if (d.status === "ready") $("#up-install").textContent = t("Install now and restart");
+  clearTimeout(UP_TIMER);
+  if (d.status === "downloading") UP_TIMER = setTimeout(loadUpdates, 1000);
 }
-$("#up-on").onchange = async () => { await api("settings", {}, {check_updates: $("#up-on").checked}); if ($("#up-on").checked) loadUpdates(); };
+async function loadUpdates() { drawUpdates(await api("updates")); }
+$("#up-on").onchange = async () => { await api("settings", {}, {check_updates: $("#up-on").checked}); loadUpdates(); };
+// with automatic updates on, a newer version found by a check is downloaded right away
+async function checkAndFetch() {
+  const u = await api("updates/check", {}, {});
+  if (u.auto && u.newer && !u.can_install && !["downloading", "ready"].includes((u.download || {}).status)) {
+    try { await api("updates/download", {}, {}); } catch (e) { /* no published file yet: the text says a version exists */ }
+  }
+  await loadUpdates();
+}
+$("#up-auto").onchange = async () => {
+  const on = $("#up-auto").checked;
+  try {
+    await api("settings", {}, on ? {auto_update: true, check_updates: true} : {auto_update: false});
+    if (on) { $("#up-out").textContent = t("Checking…"); await checkAndFetch(); } else await loadUpdates();
+  } catch (e) { $("#up-out").textContent = e.message; loadUpdates().catch(() => {}); }
+};
 $("#up-check").onclick = async () => { $("#up-out").textContent = t("Checking…");
-  const u = await api("updates/check", {}, {}); $("#up-out").textContent = updateText(u); };
+  try { await checkAndFetch(); } catch (e) { $("#up-out").textContent = e.message; } };
+$("#up-download").onclick = async () => { try { drawUpdates(await api("updates/download", {}, {})); } catch (e) { $("#up-out").textContent = e.message; } };
+$("#up-install").onclick = async () => {
+  try { await api("updates/install", {}, {}); $("#up-out").textContent = t("openTracker is closing to install the update; it starts again by itself.");
+    $("#up-install").hidden = true;
+  } catch (e) { $("#up-out").textContent = e.message; } };
 $("#up-open").onclick = () => api("updates/open", {}, {});
 async function loadUpdateCard() {
   let u; try { u = await api("updates"); } catch (e) { return; }
@@ -1384,10 +1445,11 @@ async function loadUpdateCard() {
       <button class="b p" id="up-yes">${t("Yes, once a day")}</button><button class="b" id="up-no">${t("No thanks")}</button></div>`;
     const answer = async v => { await api("settings", {}, {check_updates: v}); box.innerHTML = ""; if (v) loadUpdateCard(); };
     $("#up-yes").onclick = () => answer(true); $("#up-no").onclick = () => answer(false);
-  } else if (u.newer) {
+  } else if (u.newer || (u.download || {}).status === "ready") {
+    const self = !u.can_install;
     box.innerHTML = `<div class="card" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><b style="flex:1">${updateText(u)}</b>
-      <button class="b p" id="up-get">${t("Open the releases page")}</button></div>`;
-    $("#up-get").onclick = () => api("updates/open", {}, {});
+      <button class="b p" id="up-get">${self ? t("Update") : t("Open the releases page")}</button></div>`;
+    $("#up-get").onclick = () => self ? show("tools") : api("updates/open", {}, {});
   } else box.innerHTML = "";
 }
 

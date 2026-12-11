@@ -28,6 +28,13 @@ jobs:
           cache: pip
       - run: pip install -r requirements-dev.txt
       - run: python -m pytest -q
+      - name: Version number from the tag
+        if: github.ref_type == 'tag'
+        shell: pwsh
+        run: |
+          $version = $env:GITHUB_REF_NAME.TrimStart('v')
+          Set-Content -Path opentracker\_build.py -Value "VERSION = `"$version`"" -Encoding ascii
+          python -c "import opentracker; print(opentracker.__version__)"
       - name: Build openTracker.exe
         shell: cmd
         run: |

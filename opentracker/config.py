@@ -166,6 +166,9 @@ DEFAULT_CONFIG: dict = {
     # Check once a day whether a new release exists: null = not asked yet,
     # true / false = your answer. Never downloads anything.
     "check_updates": None,
+    # Windows program: download a new release from GitHub (checked against its
+    # published SHA-256) and install it the next time openTracker starts
+    "auto_update": False,
     # Minimum number of hands before stats are coloured
     "min_hands_for_colors": 10,
     "font_size": 9,

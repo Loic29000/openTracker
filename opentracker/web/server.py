@@ -37,6 +37,8 @@ class AnalysisApp:
         self.cfg = cfg
         # function telling whether a Winamax table is open (calculator blocked)
         self.table_open = table_open or (lambda: False)
+        # set by the tray: installs a downloaded update (closes and restarts openTracker)
+        self.on_install = None
         self._local = threading.local()
         self.routes = {}
 
