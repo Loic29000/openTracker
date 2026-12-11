@@ -59,8 +59,8 @@ main { max-width:1320px; margin:0 auto; padding:26px 28px 60px; }
 .page-head { display:flex; align-items:flex-end; justify-content:space-between; gap:16px; margin:4px 0 18px; }
 .page-head h1 { margin:0; font-size:34px; line-height:1.06; font-weight:700; letter-spacing:-.028em; }
 #who { margin-top:6px; color:var(--muted); font-size:17px; letter-spacing:-.01em; }
-.fmt-pick { display:flex; flex-direction:column; gap:4px; font-size:12px; color:var(--muted); }
-.fmt-pick select { min-width:190px; }
+.fmt-pick { display:flex; flex-direction:column; gap:4px; font-size:12px; color:var(--muted); min-width:0; max-width:100%; }
+.fmt-pick select { min-width:190px; max-width:100%; }
 #subnav { display:inline-flex; gap:2px; padding:3px; margin:0 0 18px; background:var(--surface); border-radius:var(--r);
   max-width:100%; overflow-x:auto; scrollbar-width:none; }
 #subnav::-webkit-scrollbar { display:none; }
@@ -206,6 +206,7 @@ tbody tr.sel td:first-child { box-shadow:inset 3px 0 0 var(--acc); }
 .rp-ctrl { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-top:10px; }
 .rp-ctrl .icon { min-width:42px; font-size:14px; }
 .rp-streets { display:flex; gap:2px; flex-wrap:wrap; margin-top:10px; padding:3px; background:var(--surface-2); border-radius:var(--r); }
+.rp-opts { margin-top:8px; gap:6px 16px; font-size:13px; }
 .rp-streets button { flex:1; min-width:70px; background:none; border:0; color:var(--muted); border-radius:9px; padding:6px;
   cursor:pointer; font:inherit; font-size:13px; transition:background var(--fast) var(--ease); }
 .rp-streets button.on { color:var(--text); background:var(--surface-3); font-weight:500; }
@@ -240,6 +241,8 @@ tbody tr.sel td:first-child { box-shadow:inset 3px 0 0 var(--acc); }
   th, td { padding:7px 7px; }
 }
 @media (max-width: 620px) {
+  .page-head { flex-wrap:wrap; }
+  .fmt-pick, .fmt-pick select { min-width:0; width:100%; }
   header h1 span { display:none; }
   nav button { padding:6px 10px; font-size:13px; }
   .kpis { grid-template-columns:1fr 1fr; gap:8px; }
@@ -278,7 +281,19 @@ tbody tr.sel td:first-child { box-shadow:inset 3px 0 0 var(--acc); }
 <!-- ======================= Dashboard ======================= -->
 <div class="tab on" id="tab-dashboard">
   <div id="d-update"></div>
+  <section id="d-live" hidden><h2>Session in progress</h2>
+    <p class="note" id="dl-when"></p><div class="kpis" id="dl-kpis" style="margin-bottom:0"></div></section>
   <div class="kpis" id="d-kpis"></div>
+  <div id="d-tourn" hidden>
+    <section><h2>Tournament results (€)</h2>
+      <p class="note">Read from the summary files Winamax writes when a tournament ends: buy-ins, places and prizes. Tickets won are not given a value.</p>
+      <div class="kpis" id="dt-kpis"></div>
+      <div id="dt-curve"></div></section>
+    <div class="row">
+      <section class="grow"><h2>By buy-in</h2><table><thead><tr><th>Buy-in</th><th class="n">Tournaments</th><th class="n">Net</th><th class="n">ROI</th><th class="n">ITM</th></tr></thead><tbody id="dt-buyin"></tbody></table></section>
+      <section class="grow" style="flex-basis:520px"><h2>Latest tournaments</h2><div class="scroll" style="max-height:360px"><table><thead><tr><th>Date</th><th>Tournament</th><th class="n">Buy-in</th><th class="n">Place</th><th class="n">Prize</th><th class="n">Net</th></tr></thead><tbody id="dt-rows"></tbody></table></div></section>
+    </div>
+  </div>
   <section><h2 data-cur>Winnings graph (€)</h2><div id="d-money"></div></section>
   <section><h2>Winnings graph (big blinds)</h2><div id="d-bb"></div></section>
   <div class="row">
@@ -336,6 +351,10 @@ tbody tr.sel td:first-child { box-shadow:inset 3px 0 0 var(--acc); }
         <select id="r-speed" title="Speed"><option value="1400">Slow</option><option value="900" selected>Normal</option><option value="450">Fast</option></select>
       </div>
       <div class="rp-streets" id="r-streets"></div>
+      <div class="filters rp-opts">
+        <label style="flex-direction:row;gap:6px;align-items:center" title="Autoplay goes on with the next hand of the list"><input type="checkbox" id="r-chain"> Play the next hand</label>
+        <label style="flex-direction:row;gap:6px;align-items:center" title="Hands open on their result instead of the first action"><input type="checkbox" id="r-atend"> Open hands on the result</label>
+      </div>
       <div class="ctrl rp-export">
         <button class="b" id="x-txt">Export as text</button><button class="b" id="x-anon">Anonymised text</button>
         <button class="b" id="x-png">Export as image</button>
@@ -485,8 +504,9 @@ tbody tr.sel td:first-child { box-shadow:inset 3px 0 0 var(--acc); }
       <div class="filters"><label>Hands together (min.) <input id="op-min" type="number" value="50" min="1" style="width:90px"></label>
         <label>Search <input id="op-q" placeholder="nickname"></label><button class="b p" id="op-go">Show</button></div>
       <p class="note">"Against them" = pots where you both put money in voluntarily: your winnings and BB/100 in those pots.</p>
+      <p class="note">"Between you" = what you took from them minus what they took from you, in every pot, blinds included. In a pot with several players, each winner is paid by each loser in proportion to what the loser put in.</p>
       <div class="scroll"><table><thead><tr><th>Player</th><th>Profile</th><th class="n">Together</th><th class="n">VPIP</th><th class="n">PFR</th>
-        <th class="n">3B</th><th class="n">AF</th><th class="n">Contested pots</th><th class="n">Against them</th><th class="n">BB/100</th></tr></thead>
+        <th class="n">3B</th><th class="n">AF</th><th class="n">Contested pots</th><th class="n">Against them</th><th class="n">BB/100</th><th class="n">Between you</th></tr></thead>
         <tbody id="op-rows"></tbody></table></div>
     </section>
     <section class="grow" style="flex-basis:420px" id="op-detail"><h2>Player sheet</h2><p class="muted">Click a player.</p></section>
@@ -589,6 +609,18 @@ tbody tr.sel td:first-child { box-shadow:inset 3px 0 0 var(--acc); }
       <button class="b" id="eq-add">+ Player</button><button class="b p" id="eq-go">Compute</button></div>
     <div id="eq-out"></div>
   </section>
+  <section id="icm-section">
+    <h2>ICM and risk premium (away from the tables only)</h2>
+    <p class="note">For sit and go, Expresso and final tables. Enter each player's stack and the prizes, best place first.
+      The table shows each player's expected prize and, for every pair, the equity the row player needs to call an all-in
+      from the column player when nothing else is in the pot (chips alone would say 50 %). Refused while a Winamax table is open.</p>
+    <div class="row">
+      <label class="grow">Stacks, one per line (2 to 9) <textarea id="icm-stacks" rows="6" placeholder="1500&#10;1000&#10;500"></textarea></label>
+      <label class="grow">Prizes, best place first <textarea id="icm-payouts" rows="6" placeholder="50&#10;30&#10;20"></textarea></label>
+    </div>
+    <div class="ctrl"><button class="b p" id="icm-go">Compute</button></div>
+    <div id="icm-out"></div>
+  </section>
 </div>
 
 <!-- ======================= Settings ======================= -->
@@ -616,6 +648,15 @@ tbody tr.sel td:first-child { box-shadow:inset 3px 0 0 var(--acc); }
         <label>Hands shown in the popup <input id="st-shown_hands_count" type="number" min="0" max="30"></label>
         <label style="flex-direction:row;gap:8px;align-items:center"><input type="checkbox" id="st-show_hero"> Panel on my seat</label>
         <label style="flex-direction:row;gap:8px;align-items:center"><input type="checkbox" id="st-show_profile"> Automatic profile badge</label>
+      </div></section>
+    <section class="grow"><h2>HUD display</h2>
+      <div class="filters" style="flex-direction:column;align-items:stretch">
+        <label style="flex-direction:row;gap:8px;align-items:center"><input type="checkbox" id="st-hud_active_table_only"> Only on the table in front (the other tables keep no panels)</label>
+        <label style="flex-direction:row;gap:8px;align-items:center"><input type="checkbox" id="st-hud_hover_only"> Faint panels, shown when the mouse is over them</label>
+        <label style="flex-direction:row;gap:8px;align-items:center"><input type="checkbox" id="st-hud_stat_tooltips"> Name, sample and description of each stat when hovering a panel</label>
+        <label style="flex-direction:row;gap:8px;align-items:center"><input type="checkbox" id="st-hud_keep_on_screen"> Keep panels inside the screen</label>
+        <label>Hide a stat seen fewer times than <input id="st-hud_min_cases" type="number" min="0" max="100" style="width:80px"></label>
+        <p class="note">0 shows every stat. A hidden stat shows "–" until it has been seen often enough, so a 100 % out of 2 cases doesn't mislead you.</p>
       </div></section>
   </div>
   <section><h2>Game formats</h2>
@@ -858,6 +899,7 @@ async function openHand(id) {
   stopPlay();
   CURRENT = await api("hand/" + encodeURIComponent(id));
   STEP = 0;
+  const atEnd = $("#r-atend").checked;
   const hero = CURRENT.players.find(p => p.hero);
   $("#r-title").textContent = `${CURRENT.table} · ${CURRENT.stakes}`;
   $("#r-sub").innerHTML = `${fmtDate(CURRENT.played_at)}${hero ? ` · ${t("your cards")} ${cards(hero.cards)} · ${t("result")}
@@ -874,6 +916,7 @@ async function openHand(id) {
       ? `<div class="st"><span>${streetName(s.street)}</span><span>pot ${amt(s.pot)}</span></div>` : "";
     return head + `<div data-i="${i}">${esc(s.text)}</div>`; }).join("");
   document.querySelectorAll("#r-steps div[data-i]").forEach(d => d.onclick = () => { stopPlay(); STEP = +d.dataset.i; drawHand(); });
+  if (atEnd) STEP = CURRENT.steps.length - 1;
   drawHand();
   loadMark(CURRENT.hand_id);
   loadHandReview(CURRENT.hand_id);
@@ -888,7 +931,23 @@ function startPlay() {
   if (!CURRENT) return;
   if (STEP >= CURRENT.steps.length - 1) STEP = 0;
   $("#r-play").textContent = "⏸";
-  PLAY = setInterval(() => { if (STEP >= CURRENT.steps.length - 1) return stopPlay(); STEP++; drawHand(); }, +$("#r-speed").value);
+  PLAY = setInterval(() => {
+    if (STEP >= CURRENT.steps.length - 1) { stopPlay(); if ($("#r-chain").checked) playNextHand(); return; }
+    STEP++; drawHand(); }, +$("#r-speed").value);
+}
+// "Play the next hand": once a hand is over, the next one of the list starts from its first action
+async function playNextHand() {
+  const next = document.querySelector("#h-rows tr.sel")?.nextElementSibling;
+  if (!next || !next.dataset.id) return;
+  document.querySelectorAll("#h-rows tr.sel").forEach(x => x.classList.remove("sel")); next.classList.add("sel");
+  next.scrollIntoView({block: "nearest"});
+  await new Promise(r => setTimeout(r, +$("#r-speed").value));
+  await openHand(next.dataset.id);
+  STEP = 0; drawHand(); startPlay();
+}
+for (const id of ["r-chain", "r-atend"]) {
+  try { $("#" + id).checked = localStorage.getItem("ot-" + id) === "1"; } catch (e) { /* storage off */ }
+  $("#" + id).onchange = () => { try { localStorage.setItem("ot-" + id, $("#" + id).checked ? "1" : "0"); } catch (e) { /* storage off */ } };
 }
 function stopPlay() { if (PLAY) clearInterval(PLAY); PLAY = null; $("#r-play").textContent = "▶"; }
 $("#r-speed").onchange = () => { if (PLAY) { stopPlay(); startPlay(); } };
@@ -1501,6 +1560,20 @@ function eqRow(v = "") { const d = document.createElement("div"); d.className = 
   $("#eq-hands").appendChild(d); }
 // (first rows are added once the translations are loaded)
 $("#eq-add").onclick = () => document.querySelectorAll(".eq-h").length < 6 && eqRow();
+const numbers = text => text.split(/[\n;]+/).map(v => v.trim().replace(",", ".")).filter(Boolean).map(Number);
+$("#icm-go").onclick = async () => {
+  const out = $("#icm-out");
+  try {
+    const stacks = numbers($("#icm-stacks").value), payouts = numbers($("#icm-payouts").value);
+    const r = await api("equity/icm", {}, {stacks, payouts});
+    const head = stacks.map((_, j) => `<th class="n">${t("vs {player}", {player: j + 1})}</th>`).join("");
+    const rows = stacks.map((s, i) => `<tr><td>${t("Player {n}", {n: i + 1})}</td><td class="n">${s.toLocaleString(LANG)}</td>
+      <td class="n">${r.equities[i].toFixed(2)}</td>${r.needed[i].map((v, j) => v == null ? `<td class="n muted">-</td>`
+        : `<td class="n" title="${esc(t("Risk premium: {pct} %", {pct: r.premium[i][j].toFixed(1)}))}">${v.toFixed(1)} %</td>`).join("")}</tr>`).join("");
+    out.innerHTML = `<div class="scroll"><table><thead><tr><th></th><th class="n">${t("Stack")}</th><th class="n">${t("ICM equity")}</th>${head}</tr></thead>
+      <tbody>${rows}</tbody></table></div><p class="note">${t("Hover a percentage to see the risk premium (what you need on top of 50 %).")}</p>`;
+  } catch (e) { out.innerHTML = `<p class="err">${esc(e.message)}</p>`; }
+};
 $("#eq-go").onclick = async () => {
   $("#eq-out").textContent = t("Computing…");
   try {
@@ -1554,6 +1627,38 @@ async function loadDashboard() {
     <td class="n muted">${s.kind === "pct" || s.kind === "ratio" ? `${s.num}/${s.den}` : ""}</td><td class="muted" style="white-space:normal">${esc(s.description)}</td></tr>`).join("");
   const grp = rows => rows.map(r => `<tr><td>${esc(r.name)}</td><td class="n">${r.hands}</td><td class="n ${cls(r.net)}">${money(r.net)}</td><td class="n ${cls(r.bb100)}">${r.bb100.toFixed(1)}</td></tr>`).join("");
   $("#d-pos").innerHTML = grp(d.by_position); $("#d-stake").innerHTML = grp(d.by_stake); $("#d-format").innerHTML = grp(d.by_format);
+  drawTournaments(d.tournaments);
+  drawLive(d.live);
+}
+function drawLive(l) {
+  $("#d-live").hidden = !l;
+  if (!l) return;
+  $("#dl-when").textContent = t("Started at {time} · {minutes} min · {tables} table(s) · updates by itself after each hand", {
+    time: new Date(l.start).toLocaleTimeString(LANG, {hour: "2-digit", minute: "2-digit"}), minutes: l.minutes, tables: l.tables});
+  $("#dl-kpis").innerHTML = `<div><span>${t("Hands")}</span><b>${l.hands}</b><span>${t("{pct} % won", {pct: l.won.toFixed(0)})}</span></div>
+    <div><span>${t("Winnings")}</span><b class="${cls(l.net)}">${money(l.net)}</b><span>${l.net_bb >= 0 ? "+" : ""}${l.net_bb.toFixed(1)} bb</span></div>
+    <div><span>BB/100</span><b class="${cls(l.bb100)}">${l.bb100.toFixed(1)}</b></div>
+    <div><span>${t("At showdown")}</span><b class="${cls(l.sd)}">${money(l.sd)}</b></div>
+    <div><span>${t("Without showdown")}</span><b class="${cls(l.nsd)}">${money(l.nsd)}</b></div>`;
+}
+const euro = v => v == null ? "-" : `${(v ?? 0).toFixed(2)} €`;
+const signedEuro = v => `${v >= 0 ? "+" : ""}${(v ?? 0).toFixed(2)} €`;
+const pctOr = v => v == null ? "-" : `${v.toFixed(1)} %`;
+function drawTournaments(tr) {
+  $("#d-tourn").hidden = !tr;
+  if (!tr) return;
+  $("#dt-kpis").innerHTML = `<div><span>${t("Tournaments")}</span><b>${tr.count}</b></div>
+    <div><span>${t("Net")}</span><b class="${cls(tr.net)}">${signedEuro(tr.net)}</b><span>${t("{cost} paid, {prize} won", {cost: euro(tr.cost), prize: euro(tr.prize)})}</span></div>
+    <div><span>ROI</span><b class="${cls(tr.roi)}">${pctOr(tr.roi)}</b></div>
+    <div><span>ITM</span><b>${pctOr(tr.itm)}</b><span>${t("{count} won", {count: tr.wins})}</span></div>
+    <div><span>${t("Average finish")}</span><b>${tr.avg_finish == null ? "-" : t("top {pct} %", {pct: tr.avg_finish.toFixed(0)})}</b></div>`;
+  $("#dt-curve").innerHTML = tr.curve.length > 1 ? lineChart([{name: t("Net"), color: "#30d158", values: tr.curve, width: 2.2}], "€") : "";
+  $("#dt-buyin").innerHTML = tr.by_buyin.map(g => `<tr><td>${euro(g.buyin)}</td><td class="n">${g.count}</td><td class="n ${cls(g.net)}">${signedEuro(g.net)}</td>
+    <td class="n ${cls(g.roi)}">${pctOr(g.roi)}</td><td class="n">${pctOr(g.itm)}</td></tr>`).join("");
+  $("#dt-rows").innerHTML = tr.recent.map(r => `<tr><td>${r.started_at ? new Date(r.started_at + "Z").toLocaleString(LANG, {dateStyle: "short", timeStyle: "short"}) : ""}</td>
+    <td>${esc(r.name)} <span class="muted">${esc(FORMAT_LABELS()[r.format] || r.format)}</span></td><td class="n">${euro(r.cost)}</td>
+    <td class="n">${r.rank}${r.entrants ? ` / ${r.entrants}` : ""}</td><td class="n">${euro(r.prize)}${r.ticket ? " + " + t("ticket") : ""}</td>
+    <td class="n ${cls(r.net)}">${signedEuro(r.net)}</td></tr>`).join("");
 }
 
 // ---------------- progress ----------------
@@ -1636,8 +1741,9 @@ function drawOpponents() {
     <td>${o.profile ? `<span class="chip" style="background:${esc(o.profile_color)};color:#111">${esc(o.profile)}</span>` : ""}</td>
     <td class="n">${o.together}</td><td class="n">${pct(o.vpip)}</td><td class="n">${pct(o.pfr)}</td><td class="n">${pct(o["3bet"])}</td>
     <td class="n">${o.af == null ? "-" : o.af.toFixed(1)}</td><td class="n">${o.contested}</td>
-    <td class="n ${cls(o.net_vs)}">${money(o.net_vs)}</td><td class="n ${cls(o.bb100_vs)}">${o.bb100_vs == null ? "-" : o.bb100_vs.toFixed(0)}</td></tr>`).join("")
-    || `<tr><td colspan="10" class="muted">${t("No player with that many hands in common.")}</td></tr>`;
+    <td class="n ${cls(o.net_vs)}">${money(o.net_vs)}</td><td class="n ${cls(o.bb100_vs)}">${o.bb100_vs == null ? "-" : o.bb100_vs.toFixed(0)}</td>
+    <td class="n ${cls(o.between)}" title="${o.between_bb >= 0 ? "+" : ""}${o.between_bb.toFixed(1)} bb">${money(o.between)}</td></tr>`).join("")
+    || `<tr><td colspan="11" class="muted">${t("No player with that many hands in common.")}</td></tr>`;
   document.querySelectorAll("#op-rows tr[data-p]").forEach(tr => tr.onclick = () => openPlayer(tr.dataset.p));
 }
 async function openPlayer(name) {
@@ -1668,7 +1774,10 @@ async function loadSettings() {
     Object.entries(LANGUAGES).map(([code, name]) => `<option value="${code}">${esc(name)}</option>`).join("");
   langSel.value = SET.language || "auto";
   for (const k of ["hud_theme", "ui_theme", "font_size", "opacity", "min_hands_for_colors", "profile_min_hands", "shown_hands_count"]) $("#st-" + k).value = SET[k];
-  $("#st-show_hero").checked = !!SET.show_hero; $("#st-show_profile").checked = SET.show_profile !== false;
+  $("#st-show_hero").checked = !!SET.show_hero; 
+  for (const k of ["hud_active_table_only", "hud_hover_only", "hud_stat_tooltips"]) $("#st-" + k).checked = !!SET[k];
+  $("#st-hud_keep_on_screen").checked = SET.hud_keep_on_screen !== false; $("#st-hud_min_cases").value = SET.hud_min_cases || 0;
+  $("#st-show_profile").checked = SET.show_profile !== false;
   const formats = SET.game_formats || Object.keys(FORMAT_LABELS());
   $("#st-formats").innerHTML = Object.entries(FORMAT_LABELS()).map(([f, label]) => `<label style="flex-direction:row;gap:8px;align-items:center">
     <input type="checkbox" value="${f}" ${formats.includes(f) ? "checked" : ""}> ${esc(label)}</label>`).join("");
@@ -1727,7 +1836,10 @@ $("#st-save").onclick = async () => {
   for (const rules of Object.values(SET.colors)) if (rules.length) rules[rules.length - 1][0] = 999999;
   const body = {hud_lines: SET.hud_lines.filter(l => l.length), colors: SET.colors,
     popup_stats: [...document.querySelectorAll("#st-popup input:checked")].map(c => c.value),
-    show_hero: $("#st-show_hero").checked, show_profile: $("#st-show_profile").checked, language: $("#st-language").value,
+    show_hero: $("#st-show_hero").checked, hud_active_table_only: $("#st-hud_active_table_only").checked,
+    hud_hover_only: $("#st-hud_hover_only").checked, hud_stat_tooltips: $("#st-hud_stat_tooltips").checked,
+    hud_keep_on_screen: $("#st-hud_keep_on_screen").checked, hud_min_cases: +$("#st-hud_min_cases").value || 0,
+    show_profile: $("#st-show_profile").checked, language: $("#st-language").value,
     game_formats: [...document.querySelectorAll("#st-formats input:checked")].map(c => c.value),
     stats_filter: {game: $("#st-f-game").value, seats: $("#st-f-seats").value, stakes: $("#st-f-stakes").value}};
   for (const k of ["hud_theme", "ui_theme", "font_size", "opacity", "min_hands_for_colors", "profile_min_hands", "shown_hands_count"]) body[k] = $("#st-" + k).value;

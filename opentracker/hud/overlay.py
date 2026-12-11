@@ -27,6 +27,7 @@ log = logging.getLogger("opentracker")
 TABLE_TIMEOUT_S = 15 * 60
 WINDOW_GONE_GRACE_S = 10
 WINDOW_SEARCH_INTERVAL_S = 1.0
+HOVER_IDLE_OPACITY = 0.15  # panels with "show on hover", while the mouse is elsewhere
 
 
 def stats_filter_args(cfg: dict, hand: Hand) -> dict:
@@ -125,6 +126,26 @@ def render_auto_notes(found: list[dict], compact: bool = False) -> str:
                     for n in found)
 
 
+def too_few_cases(kind: str, sv: StatValue, cfg: dict) -> bool:
+    """A percentage or ratio seen too few times to mean anything (option)."""
+    least = cfg.get("hud_min_cases") or 0
+    return kind in ("pct", "ratio") and least > 0 and sv.den < least
+
+
+def stat_tooltip(player: str, totals: dict[str, float], cfg: dict) -> list[str]:
+    """One line per stat of the panel: name, value, sample and description."""
+    stats = compute_all(totals)
+    lines = []
+    for key in dict.fromkeys(k for line in cfg["hud_lines"] for k in line):
+        sd = STAT_BY_KEY.get(key)
+        if not sd:
+            continue
+        sv = stats[key]
+        sample = f" ({sv.num:g}/{sv.den:g})" if sd.kind in ("pct", "ratio") else ""
+        lines.append(f"{_(sd.label)}: {sv.format(sd.kind)}{sample}, {_(sd.description)}")
+    return lines
+
+
 def render_lines(player: str, totals: dict[str, float], cfg: dict, note: PlayerNote | None = None) -> str:
     stats = compute_all(totals)
     hands = totals.get("hands", 0)
@@ -140,6 +161,9 @@ def render_lines(player: str, totals: dict[str, float], cfg: dict, note: PlayerN
             text = sv.format(sd.kind)
             if sd.kind == "count":
                 text = f"({text})"
+            elif too_few_cases(sd.kind, sv, cfg):
+                parts.append(f"<span style='color:{theme_color(SEP, cfg)}'>–</span>")
+                continue
             parts.append(f"<span style='color:{color_for(key, sv, hands, cfg)}'>{text}</span>")
         rows.append(f"<span style='color:{theme_color(SEP, cfg)}'> / </span>".join(parts))
     return "<br>".join(rows)
@@ -394,11 +418,30 @@ class HudPanel(QWidget):
         self.label.setText(render_lines(player, totals, self.cfg, note))
         tips = [note.note.strip()] if note and note.note.strip() else []
         tips += [n["label"] for n in auto_notes_for(totals, self.cfg)]
+        if self.cfg.get("hud_stat_tooltips"):
+            tips += stat_tooltip(player, totals, self.cfg)
         self.setToolTip(html.escape("\n".join(tips)))
+        self.apply_opacity()
         self.adjustSize()
         if self._popup and self._popup.isVisible():
             self._popup.set_html(self.popup_html())
             self._popup.place(self.frameGeometry())
+
+    def apply_opacity(self, hovered: bool = False) -> None:
+        """With "show on hover", panels stay faint until the mouse is over them."""
+        opacity = self.cfg.get("opacity", 0.85)
+        if self.cfg.get("hud_hover_only") and not hovered:
+            opacity = HOVER_IDLE_OPACITY
+        if abs(self.windowOpacity() - opacity) > 0.01:
+            self.setWindowOpacity(opacity)
+
+    def enterEvent(self, event):
+        self.apply_opacity(hovered=True)
+        super().enterEvent(event)
+
+    def leaveEvent(self, event):
+        self.apply_opacity()
+        super().leaveEvent(event)
 
     def popup_html(self) -> str:
         db = self.table.manager.db
@@ -566,6 +609,13 @@ class TableHud:
                 return
             self.window_missing_since = None if self.hwnd else (self.window_missing_since or time.time())
 
+        if self.cfg.get("hud_active_table_only") and self.hwnd and self.manager.active_hwnd \
+                and self.manager.active_hwnd != self.hwnd:
+            for p in self.panels.values():
+                if p.isVisible():
+                    p.hide()
+            return
+
         area = self.table_area()
         if area is None:
             # No window found: a floating HUD that can be moved
@@ -579,6 +629,8 @@ class TableHud:
                 continue
             rx, ry = self.manager.layouts.position(self.max_seats, panel.visual)
             target = QPoint(int(x0 + rx * w), int(y0 + ry * h))
+            if self.cfg.get("hud_keep_on_screen", True):
+                target = keep_on_screen(target, panel.size())
             if panel.pos() != target:
                 panel.move(target)
             if not panel.isVisible():
@@ -608,6 +660,23 @@ class TableHud:
         for p in self.panels.values():
             p.close_all()
         self.panels.clear()
+
+
+def clamp_rect(x: int, y: int, w: int, h: int, screen: tuple[int, int, int, int]) -> tuple[int, int]:
+    """Moves a w×h box at (x, y) the least needed to be inside the screen."""
+    sx, sy, sw, sh = screen
+    x = max(sx, min(x, sx + sw - w))
+    y = max(sy, min(y, sy + sh - h))
+    return x, y
+
+
+def keep_on_screen(target: QPoint, size) -> QPoint:
+    screen = QGuiApplication.screenAt(target) or QGuiApplication.primaryScreen()
+    if screen is None:
+        return target
+    g = screen.availableGeometry()
+    x, y = clamp_rect(target.x(), target.y(), size.width(), size.height(), (g.x(), g.y(), g.width(), g.height()))
+    return QPoint(x, y)
 
 
 def fit_table(x: float, y: float, w: float, h: float, ratio: float) -> tuple[float, float, float, float]:
@@ -649,6 +718,7 @@ class HudManager(QObject):
         self.diagnostics = diagnostics or watcher.diagnostics or Diagnostics()
         self.hidden = False
         self.session_hands = 0
+        self.active_hwnd: int | None = None  # table in front, for "active table only"
 
         self.poll_timer = QTimer(self)
         self.poll_timer.timeout.connect(self.poll)
@@ -764,6 +834,13 @@ class HudManager(QObject):
                     panel.set_player(panel.player, panel.totals, saved)
 
     def reposition_all(self, force: bool = False) -> None:
+        if self.cfg.get("hud_active_table_only"):
+            front = win32.foreground_root()
+            hwnds = {hud.hwnd for hud in self.tables.values() if hud.hwnd}
+            if front in hwnds:
+                self.active_hwnd = front  # elsewhere (lobby, another app): the last table stays
+            elif self.active_hwnd not in hwnds:
+                self.active_hwnd = None
         for hud in self.tables.values():
             hud.reposition(force=force)
 

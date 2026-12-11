@@ -60,6 +60,14 @@ DEFAULT_CONFIG: dict = {
     "database": "",
     # Also show a panel on your own seat
     "show_hero": False,
+    # HUD display: only on the table in front, faint until hovered, stat
+    # descriptions on hover, "–" for stats seen fewer times than this (0 = off),
+    # panels kept inside the screen
+    "hud_active_table_only": False,
+    "hud_hover_only": False,
+    "hud_stat_tooltips": False,
+    "hud_min_cases": 0,
+    "hud_keep_on_screen": True,
     # The hero sits at the bottom of the table (Winamax client default)
     "hero_at_bottom": True,
     # Panel lines: stat keys (see `python -m opentracker stats --list`)

@@ -16,6 +16,7 @@ from pathlib import Path
 
 from opentracker.db import Database
 from opentracker.parser import Hand, iter_hands
+from opentracker.tournaments import is_summary_file, parse_summary
 
 if TYPE_CHECKING:
     from opentracker.diagnostics import Diagnostics
@@ -73,12 +74,49 @@ class HistoryWatcher:
                 out.extend(p for p in d.rglob("*.txt") if _is_history_file(p))
         return sorted(out)
 
+    def summary_files(self) -> list[Path]:
+        out = []
+        for d in self.directories:
+            if d.is_dir():
+                out.extend(p for p in d.rglob("*.txt") if is_summary_file(p.name))
+        return sorted(out)
+
     def poll(self) -> list[Hand]:
-        """Reads the new hands of every file; returns the inserted ones."""
+        """Reads the new hands of every file; returns the inserted ones.
+        Tournament summaries are stored on the way."""
         new_hands: list[Hand] = []
         for path in self.files():
             new_hands.extend(self.read_file(path))
+        for path in self.summary_files():
+            self.read_summary(path)
         return new_hands
+
+    def read_summary(self, path: Path) -> bool:
+        """Stores the result of a tournament summary file once it is written."""
+        key = str(path)
+        try:
+            stat = path.stat()
+        except OSError:
+            return False
+        if self._done_sizes.get(key) == stat.st_size:
+            return False
+        if self.db.file_offset(key) == stat.st_size or time.time() - stat.st_mtime < SETTLE_SECONDS:
+            return False
+        try:
+            text = path.read_bytes().decode("utf-8-sig", errors="replace")
+        except OSError:
+            return False
+        result = parse_summary(text, path.name)
+        keep = result is not None and (self.include_play_money or not result.play_money)
+        if keep and self.formats is not None:
+            fmt = self.db.conn.execute("SELECT format FROM main.hands WHERE tournament_id = ? LIMIT 1",
+                                       (result.tournament_id,)).fetchone()
+            keep = (fmt[0] if fmt else result.format) in self.formats
+        if keep:
+            self.db.save_tournament(result)
+        self.db.set_file_offset(key, stat.st_size)
+        self._done_sizes[key] = stat.st_size
+        return keep
 
     def read_file(self, path: Path) -> list[Hand]:
         key = str(path)

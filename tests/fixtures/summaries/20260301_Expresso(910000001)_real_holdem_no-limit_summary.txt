@@ -1,0 +1,13 @@
+Winamax Poker - Tournament summary : Expresso(910000001)
+Player : Hero
+Buy-In : 4.75€ + 0.25€
+Registered players : 3
+Mode : sng
+Type : normal
+Speed : turbo
+Prizepool : 20€
+Tournament started 2026/03/01 20:00:00 UTC
+You played 6min 40s 
+You finished in 1st place
+You won 20€
+

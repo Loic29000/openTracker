@@ -244,6 +244,51 @@ def session_report(db: Database, hero: str, gap_minutes: int = 30) -> dict:
 # Regular opponents
 # --------------------------------------------------------------------------
 
+def money_between(db: Database, hero: str, players=None) -> dict[str, tuple[float, float]]:
+    """Money that went from each player to the hero and back, in every pot
+    (blinds included): {player: (net, net_bb)}, positive when the hero took more
+    from that player than the player took from the hero.
+
+    In a pot with several losers and winners, each winner is taken to have been
+    paid by each loser in proportion to what that loser put in (rake aside)."""
+    wanted = set(players) if players is not None else None
+    rows = db.conn.execute(
+        "SELECT ph.hand_id, ph.player, ph.net, ph.net_bb FROM player_hands ph "
+        "WHERE ph.net != 0 AND ph.hand_id IN (SELECT hand_id FROM player_hands WHERE player = ? AND net != 0) "
+        "ORDER BY ph.hand_id", (hero,)).fetchall()
+    out: dict[str, list[float]] = {}
+
+    def settle(hand_rows):
+        me = next((r for r in hand_rows if r[1] == hero), None)
+        if me is None:
+            return
+        for i, col in ((0, 2), (1, 3)):
+            gains = sum(r[col] for r in hand_rows if r[col] > 0)
+            losses = -sum(r[col] for r in hand_rows if r[col] < 0)
+            if gains <= 0 or losses <= 0:
+                continue
+            mine = me[col]
+            for r in hand_rows:
+                if r[1] == hero or (wanted is not None and r[1] not in wanted):
+                    continue
+                if mine > 0 and r[col] < 0:
+                    flow = mine * (-r[col]) / losses
+                elif mine < 0 and r[col] > 0:
+                    flow = -(-mine) * r[col] / gains
+                else:
+                    continue
+                out.setdefault(r[1], [0.0, 0.0])[i] += flow
+
+    current, bucket = None, []
+    for row in rows:
+        if row[0] != current:
+            settle(bucket)
+            current, bucket = row[0], []
+        bucket.append(row)
+    settle(bucket)
+    return {p: (round(v[0], 2), round(v[1], 2)) for p, v in out.items()}
+
+
 def opponents(db: Database, hero: str, min_hands: int = 50, limit: int = 150) -> list[dict]:
     """The players met most, with your results in the pots played against them."""
     from opentracker.profile import classify
@@ -262,6 +307,7 @@ def opponents(db: Database, hero: str, min_hands: int = 50, limit: int = 150) ->
     names = [r[0] for r in rows]
     totals = db.totals(names)
     notes = db.notes(names)
+    between = money_between(db, hero, names)
     cfg = {"profile_min_hands": 50}
     out = []
     for name, n, contested, net, net_bb, last in rows:
@@ -272,6 +318,7 @@ def opponents(db: Database, hero: str, min_hands: int = 50, limit: int = 150) ->
         out.append({
             "player": name, "together": n, "contested": contested, "net_vs": round(net or 0, 2),
             "bb100_vs": round(100 * (net_bb or 0) / contested, 1) if contested else None,
+            "between": between.get(name, (0.0, 0.0))[0], "between_bb": between.get(name, (0.0, 0.0))[1],
             "last_seen": last, "hands": int(t.get("hands", 0)),
             "vpip": st["vpip"].value, "pfr": st["pfr"].value, "3bet": st["3bet"].value,
             "af": st["af"].value, "wtsd": st["wtsd"].value, "bb100": st["bb100"].value,

@@ -79,6 +79,23 @@ CREATE TABLE IF NOT EXISTS meta (
     key   TEXT PRIMARY KEY,
     value TEXT
 );
+CREATE TABLE IF NOT EXISTS tournaments (
+    tournament_id TEXT NOT NULL,
+    player     TEXT NOT NULL DEFAULT '',
+    name       TEXT,
+    format     TEXT,
+    cost       REAL,
+    fee        REAL,
+    prize      REAL,
+    rank       INTEGER,
+    entrants   INTEGER,
+    prizepool  REAL,
+    started_at TEXT,
+    duration   INTEGER,
+    play_money INTEGER NOT NULL DEFAULT 0,
+    ticket     INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (tournament_id, player)
+);
 CREATE TABLE IF NOT EXISTS files (
     path   TEXT PRIMARY KEY,
     offset INTEGER NOT NULL
@@ -458,6 +475,36 @@ class Database:
         return counts
 
     # -- file tracking ---------------------------------------------------------
+    # -- tournament results (summary files) ----------------------------------
+    def save_tournament(self, t) -> None:
+        with self.conn:
+            self.conn.execute(
+                "INSERT OR REPLACE INTO main.tournaments VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                (t.tournament_id, t.player or "", t.name, t.format, t.cost, t.fee, t.prize, t.rank, t.entrants,
+                 t.prizepool, t.started_at, t.duration, int(t.play_money), int(t.ticket)))
+
+    def tournament_rows(self, player: str | None = None, formats=None) -> list[dict]:
+        """Finished real-money tournaments, most recent first. The format comes
+        from the hands when they were imported (more reliable than the name)."""
+        formats = tuple(formats) if formats is not None else self.scope
+        sql = ("SELECT t.tournament_id, t.name, COALESCE((SELECT h.format FROM main.hands h "
+               "WHERE h.tournament_id = t.tournament_id LIMIT 1), t.format) AS fmt, t.cost, t.prize, t.rank, "
+               "t.entrants, t.started_at, t.duration, t.ticket FROM main.tournaments t "
+               "WHERE t.rank IS NOT NULL AND t.play_money = 0")
+        args: list = []
+        if player:
+            sql += " AND t.player = ?"
+            args.append(player)
+        sql += " ORDER BY t.started_at DESC, t.tournament_id DESC"
+        keys = ("id", "name", "format", "cost", "prize", "rank", "entrants", "started_at", "duration", "ticket")
+        rows = [dict(zip(keys, r)) for r in self.conn.execute(sql, args)]
+        if formats is not None:
+            rows = [r for r in rows if r["format"] in formats]
+        for r in rows:
+            r["net"] = round((r["prize"] or 0) - (r["cost"] or 0), 2)
+            r["ticket"] = bool(r["ticket"])
+        return rows
+
     def file_offset(self, path: str) -> int:
         row = self.conn.execute("SELECT offset FROM files WHERE path=?", (path,)).fetchone()
         return row[0] if row else 0

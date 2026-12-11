@@ -1,0 +1,11 @@
+Winamax Poker - Tournament summary : Hold_em(910000003)
+Player : Hero
+Buy-In : 2.70€ + 0.30€
+Registered players : 79
+Mode : tt
+Type : normal
+Prizepool : 213.30€
+Tournament started 2026/03/03 13:00:00 UTC
+You played 23min 16s 
+You finished in 28th place
+

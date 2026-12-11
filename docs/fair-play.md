@@ -31,9 +31,11 @@ internet, or if a study route answers while a table is open.
 | Feature | What it reads | What it shows |
 | --- | --- | --- |
 | **Import** | The hand history files Winamax writes, as they appear | Nothing at the table: the hands go into your database |
-| **HUD panels and popup** | Your database; the list of windows (title and position) | Each player's history: rates such as VPIP or 3-bet, sample sizes, your notes and tags |
+| **HUD panels and popup** | Your database; the list of windows (title and position), and which window is in front when "only on the table in front" is on | Each player's history: rates such as VPIP or 3-bet, sample sizes, your notes and tags |
 | **Profile badge and automatic notes** | Your database | Labels computed from a player's past stats ("Fish", "Folds to 3-bets"…), with rules you can read and change |
 | **Session limits** | Your imported hands | Your session's result, duration and hands in the icon menu, and a Windows notification when a limit you set is reached. Informational only: nothing is closed or stopped |
+| **Session in progress** (dashboard) | Your imported hands | Your own result so far: hands, winnings, BB/100, with and without showdown. Nothing about the other players and nothing about the hand being played |
+| **Tournament results** | The summary files Winamax writes once a tournament is over | Your buy-ins, places, prizes, ROI and ITM |
 | **Analysis app** | Your database | Your results, sessions, calendar and hand review |
 
 Everything the HUD shows is a player's *history*: what they did in hands that are already over.
@@ -45,7 +47,7 @@ is closed:
 
 - the reference preflop ranges, the postflop guidelines and the review of your decisions against
   them;
-- the equity calculator;
+- the equity calculator, and the ICM and risk premium calculator;
 - the GTO verdicts in the hand list;
 - the decision figures in the replayer (pot odds, size of a bet as a share of the pot, minimum
   defence, SPR).

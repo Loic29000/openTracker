@@ -62,6 +62,8 @@ GPL. Everyone runs their own copy at home.
   multi-table tournaments, heads-up to 10-max. Tournament tables are found by their tournament
   number, and the HUD follows you when a multi-table tournament moves you to another table.
 - Drag a panel to move it; positions are remembered per table size (3-max, 6-max, 9-max…).
+- Display options: panels only on the table in front, faint panels that show on hover, stat
+  descriptions on hover, "–" for stats seen too few times, panels kept inside the screen.
 - Filter stats by game format (by default the HUD at an Expresso table only uses Expresso hands),
   by table size and by stakes or buy-in, from the tray menu or the **Settings** tab.
 - Three ready-made HUD layouts (basic, standard, detailed), and export or import a HUD setup to
@@ -70,13 +72,18 @@ GPL. Everyone runs their own copy at home.
 **After the session**
 
 - A dashboard of your own game: winnings in € and in big blinds (with and without showdown),
-  all-in EV, results by position, stakes, format and session.
+  all-in EV, results by position, stakes, format and session, and a card for the session in
+  progress that updates after each hand.
+- Tournament results read from the summary files Winamax writes: buy-ins, places, prizes, ROI,
+  ITM, results by buy-in and the latest tournaments.
+- For each regular opponent, the money that went between you, blinds and multiway pots included.
 - One game format at a time: pick cash games, Expresso, sit and go or multi-table tournaments at
   the top of the page. Tournament results are counted in chips and big blinds, never mixed with
   euros, and session limits in € or bb only count cash games.
 - Hand review with filters (position, won/lost, showdown, pot size, starting hand…), a
   street-by-street replayer with pot odds, bet sizes, minimum defence and SPR at each step, and
-  export as text (raw or anonymised) or as an image.
+  export as text (raw or anonymised) or as an image. Autoplay can go on with the next hand of the
+  list, and hands can open on their result.
 - A results calendar: every day of the month with its result, week totals, month by month, and
   the curves and hands of any day, week or month.
 - **Me vs the field**: your frequencies next to those of the players you actually meet, in the
@@ -94,7 +101,8 @@ GPL. Everyone runs their own copy at home.
 
 - Reference preflop ranges, postflop texture guides and a review of your cash-game hands against
   them (the ranges assume deep stacks, so tournament hands are left out of the review).
-- An equity calculator. The study tools are **refused while a Winamax table is open**.
+- An equity calculator, and an ICM and risk premium calculator for sit and go, Expresso and final
+  tables. The study tools are **refused while a Winamax table is open**.
 
 **Everyday comfort**
 
@@ -175,6 +183,11 @@ when the file changes.
 | `popup_stats` | The stats in the detailed popup | 27 stats |
 | `colors` | Colour thresholds per stat | 6-max cash ranges |
 | `show_hero` | Show your own panel | `false` |
+| `hud_active_table_only` | Panels only on the table in front | `false` |
+| `hud_hover_only` | Faint panels, shown when the mouse is over them | `false` |
+| `hud_stat_tooltips` | Name, sample and description of each stat when hovering a panel | `false` |
+| `hud_min_cases` | Show "–" for a stat seen fewer times than this (`0` = off) | `0` |
+| `hud_keep_on_screen` | Keep panels inside the screen | `true` |
 | `hero_at_bottom` | Hero sits at the bottom of the table (Winamax default) | `true` |
 | `min_hands_for_colors` | Hands before colours turn on | `10` |
 | `profile_min_hands` | Hands before the profile badge shows | `50` |
@@ -274,6 +287,7 @@ Stats by street (`bet_f`, `fvb_t`…), fold versus bet size (`fv_small`, `fv_med
 | v1.1.0 | Every game format (Expresso, sit and go, tournaments), session limits, automatic notes, calendar |
 | v1.2.0 | Automatic updates |
 | v1.2.1 | Yellow dot on Settings when a new version is out |
+| v1.3.0 | Tournament results (ROI, ITM), money between you and each opponent, HUD display options, session in progress, ICM calculator |
 | next | Translations reviewed by native speakers (help welcome, see [CONTRIBUTING](CONTRIBUTING.md)) |
 | later | Ideas from the community: tell us in the [issues](https://github.com/loic29000/openTracker/issues/new/choose) |
 

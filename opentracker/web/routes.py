@@ -50,6 +50,30 @@ def _downsample(values: list[float], n: int = 1200) -> list[float]:
     return [round(values[round(i * step)], 2) for i in range(n)]
 
 
+LIVE_GAP_MINUTES = 30
+
+
+def live_session(hands, last, now=None) -> dict | None:
+    """The session still going on (a hand in the last 30 minutes): your own
+    results so far. Nothing about the other players."""
+    from datetime import datetime, timedelta, timezone
+    now = now or datetime.now(timezone.utc)
+    if last is None or now - last.end > timedelta(minutes=LIVE_GAP_MINUTES):
+        return None
+    mine = [h for h in hands if h.played_at and h.played_at >= last.start]
+    net_bb = sum(h.net_bb for h in mine)
+    return {
+        "start": last.start.astimezone().isoformat(timespec="minutes"),
+        "minutes": max(1, round((last.end - last.start).total_seconds() / 60)),
+        "hands": len(mine), "tables": len(last.tables),
+        "net": round(sum(h.net for h in mine), 2), "net_bb": round(net_bb, 1),
+        "bb100": round(100 * net_bb / len(mine), 1) if mine else 0.0,
+        "sd": round(sum(h.net for h in mine if h.showdown), 2),
+        "nsd": round(sum(h.net for h in mine if not h.showdown), 2),
+        "won": round(100 * sum(1 for h in mine if h.net > 0) / len(mine), 1) if mine else 0.0,
+    }
+
+
 def _dashboard(app: AnalysisApp, hero: str) -> dict:
     """All the hero's stats: key figures, curves, groupings, leaks."""
     from opentracker.dashboard import POSITION_ORDER, Group, _fmt_stake, cumulative, hero_hands, sessions
@@ -83,8 +107,16 @@ def _dashboard(app: AnalysisApp, hero: str) -> dict:
         return [{"name": k, "hands": items[k].hands, "net": round(items[k].net, 2),
                  "bb100": round(items[k].bb100, 1)} for k in keys]
 
+    from opentracker.parser import TOURNAMENT_FORMATS
+    from opentracker.tournaments import summarize
+    tournaments = None
+    if db.scope is None or any(f in TOURNAMENT_FORMATS for f in db.scope):
+        rows = db.tournament_rows(hero)
+        tournaments = summarize(rows) if rows else None
     return {
         "hero": hero,
+        "live": live_session(hands, last),
+        "tournaments": tournaments,
         "kpis": {"hands": total.hands, "net": round(total.net, 2), "bb100": round(total.bb100, 2),
                  "sd": round(money["sd"][-1], 2), "nsd": round(money["nsd"][-1], 2), "sessions": len(sess),
                  "last_session": {"start": last.start.astimezone().isoformat(timespec="minutes"),
@@ -103,7 +135,8 @@ def _dashboard(app: AnalysisApp, hero: str) -> dict:
 SETTINGS_KEYS = ("hud_lines", "popup_stats", "colors", "font_size", "opacity", "hud_theme", "ui_theme",
                  "language", "show_hero", "show_profile", "min_hands_for_colors", "profile_min_hands", "shown_hands_count",
                  "session_guard", "day_start_hour", "check_updates", "show_auto_notes", "auto_notes",
-                 "game_formats", "stats_filter", "auto_update")
+                 "game_formats", "stats_filter", "auto_update", "hud_active_table_only", "hud_hover_only",
+                 "hud_stat_tooltips", "hud_min_cases", "hud_keep_on_screen")
 FILTER_CHOICES = {"game": ("same", "family", "all"), "seats": ("all", "same", "hu_apart"), "stakes": ("all", "same")}
 
 
@@ -149,8 +182,11 @@ def validate_settings(body: dict) -> dict:
             from opentracker.i18n import available_languages
             if value != "auto" and value not in available_languages():
                 raise ValueError(_("unknown language: {code}", code=value))
-        elif key in ("show_hero", "show_profile", "show_auto_notes", "auto_update"):
+        elif key in ("show_hero", "show_profile", "show_auto_notes", "auto_update", "hud_active_table_only",
+                     "hud_hover_only", "hud_stat_tooltips", "hud_keep_on_screen"):
             value = bool(value)
+        elif key == "hud_min_cases":
+            value = max(0, min(100, int(value or 0)))
         elif key == "check_updates":
             value = None if value is None else bool(value)
         elif key == "session_guard":
@@ -645,6 +681,25 @@ def install(app: AnalysisApp) -> None:
         app.cfg["custom_stats"] = specs
         set_custom_stats(specs)
         return "json", {"deleted": key}
+
+    @app.route("POST /api/equity/icm")
+    def icm_calc(app, _id, query, body):
+        """ICM and risk premium of a tournament spot: study material, refused
+        while a Winamax table is open."""
+        from opentracker.icm import MAX_PLAYERS, risk_premiums
+        _study_allowed(app)
+        body = body or {}
+        try:
+            stacks = [float(v) for v in body.get("stacks", [])]
+            payouts = [float(v) for v in body.get("payouts", [])]
+        except (TypeError, ValueError):
+            raise ApiError(HTTPStatus.BAD_REQUEST, _("Stacks and prizes must be numbers."))
+        if not 2 <= len(stacks) <= MAX_PLAYERS or not payouts:
+            raise ApiError(HTTPStatus.BAD_REQUEST,
+                           _("Enter 2 to {count} stacks and at least one prize.", count=MAX_PLAYERS))
+        if any(v < 0 for v in stacks + payouts) or not any(v > 0 for v in stacks):
+            raise ApiError(HTTPStatus.BAD_REQUEST, _("Stacks and prizes cannot be negative."))
+        return "json", risk_premiums(stacks, payouts)
 
     @app.route("POST /api/equity")
     def equity_calc(app, _id, query, body):

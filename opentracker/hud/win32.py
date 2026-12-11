@@ -42,6 +42,9 @@ if IS_WINDOWS:
     user32.GetClientRect.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.RECT)]
     user32.ClientToScreen.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.POINT)]
     user32.GetForegroundWindow.restype = wintypes.HWND
+    user32.GetAncestor.argtypes = [wintypes.HWND, wintypes.UINT]
+    user32.GetAncestor.restype = wintypes.HWND
+    GA_ROOTOWNER = 3
     _SetWindowLongPtr = getattr(user32, "SetWindowLongPtrW", None) or user32.SetWindowLongW
     _SetWindowLongPtr.argtypes = [wintypes.HWND, ctypes.c_int, ctypes.c_void_p]
     _SetWindowLongPtr.restype = ctypes.c_void_p
@@ -131,6 +134,20 @@ def set_owner(child_hwnd: int, owner_hwnd: int) -> bool:
         return False
     _SetWindowLongPtr(child_hwnd, GWLP_HWNDPARENT, owner_hwnd)
     return True
+
+
+def foreground_root() -> int | None:
+    """The window in front (or the window that owns it, for a HUD panel or a
+    dialog), or None. Only its handle is read, nothing of its content."""
+    if not IS_WINDOWS:
+        return None
+    try:
+        hwnd = user32.GetForegroundWindow()
+        if not hwnd:
+            return None
+        return int(user32.GetAncestor(hwnd, GA_ROOTOWNER) or hwnd)
+    except Exception:
+        return None
 
 
 def winamax_table_open() -> bool:
