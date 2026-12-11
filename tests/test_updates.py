@@ -133,7 +133,7 @@ def test_install_script_is_ascii_and_takes_paths_as_arguments(tmp_path):
     info = {"dir": r"C:\Users\Loïc\AppData\Roaming\openTracker\updates\v9\openTracker",
             "stage": r"C:\Users\Loïc\AppData\Roaming\openTracker\updates\v9"}
     cmd = updates.install_command(info, tmp_path, tmp_path / "Program", 4242)
-    assert cmd[:3] == ["cmd", "/c", str(tmp_path / "install.cmd")] and cmd[3:] == [
+    assert cmd[:4] == ["cmd", "/d", "/c", "install.cmd"] and cmd[4:] == [
         info["dir"], str(tmp_path / "Program"), info["stage"], "4242"]
     assert "robocopy" in updates.INSTALL_SCRIPT and "openTracker.exe" in updates.INSTALL_SCRIPT
 

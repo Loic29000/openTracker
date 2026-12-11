@@ -237,7 +237,10 @@ INSTALL_SCRIPT = "\r\n".join([
 
 
 def install_command(info: dict, root: Path, target: Path, pid: int) -> list[str]:
-    return ["cmd", "/c", str(root / "install.cmd"), str(info["dir"]), str(target), str(info["stage"]), str(pid)]
+    """Run from `root`: the script is named alone, because cmd /c mangles a
+    command line that starts with a quoted path when other quotes follow
+    (as soon as the user name holds a space)."""
+    return ["cmd", "/d", "/c", "install.cmd", str(info["dir"]), str(target), str(info["stage"]), str(pid)]
 
 
 def launch_install(info: dict, root: Path | None = None) -> bool:
