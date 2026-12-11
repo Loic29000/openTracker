@@ -668,6 +668,9 @@ tbody tr.sel td:first-child { box-shadow:inset 3px 0 0 var(--acc); }
       bounty. Busting them pays you half right away; the other half goes on your own bounty, which you only collect by
       winning the tournament. With ICM, that half counts for your chance of finishing first (your share of the chips). In
       chips, far from the end, it is not counted.</p>
+    <p class="note" id="trn-mix-note" style="display:none">Each spot draws its own mode and game: chips, ICM or bounties,
+      and with bounties, fixed or progressive (PKO). The EV you give away is counted in big blinds in chips and bounties,
+      and in % of the prize pool with ICM.</p>
     <p class="note" id="trn-ko-note" style="display:none">In a knockout tournament, busting a player pays their bounty right
       away. Each bounty is shown in big blinds worth of chips: what you collect when you bust that player. You can only bust
       a player you cover, so bounties make you call and push wider against shorter stacks. Results are in chips, bounties
@@ -675,12 +678,13 @@ tbody tr.sel td:first-child { box-shadow:inset 3px 0 0 var(--acc); }
     <div class="filters">
       <label>Results in <select id="trn-model"><option value="chips">Chips (same stack for everyone)</option>
         <option value="icm">ICM (each stack and the prizes)</option>
-        <option value="bounty">Bounties (knockout tournaments)</option></select></label>
+        <option value="bounty">Bounties (knockout tournaments)</option>
+        <option value="random">Random: chips, ICM or bounties, spot by spot</option></select></label>
       <label id="trn-pko-l" style="display:none">Bounty type <select id="trn-pko"><option value="none">No bounties</option>
         <option value="0">Fixed: paid in full right away</option>
         <option value="1">Progressive (PKO): half right away, half on your own bounty</option>
         <option value="mixed">Random: fixed or progressive, spot by spot</option></select></label>
-      <label>Game <select id="trn-game"><option value="hu">Heads-up</option><option value="expresso">Expresso (3 players)</option>
+      <label id="trn-game-l">Game <select id="trn-game"><option value="hu">Heads-up</option><option value="expresso">Expresso (3 players)</option>
         <option value="sng" selected>Sit and go (6 players)</option><option value="mtt">Tournament (9 players)</option></select></label>
       <label>Level <select id="trn-level"><option value="easy">Easy</option><option value="medium" selected>Medium</option><option value="hard">Hard</option></select></label>
       <label>Situation <select id="trn-situation"><option value="both">Both</option><option value="push">Push or fold</option><option value="call">Call or fold</option></select></label>
@@ -2179,12 +2183,15 @@ function pfRandom() {
 $("#pfs-rand").onclick = pfRandom;
 
 // ---------------- trainer ----------------
-const TRN = {spot: null, done: false, right: 0, total: 0, lost: 0, timer: null, next: null, nextKey: ""};
+const TRN = {spot: null, done: false, right: 0, total: 0, lost: 0, lostIcm: 0, timer: null, next: null, nextKey: ""};
+const trnMix = () => $("#trn-model").value === "random";
+function trnReset() { TRN.right = TRN.total = TRN.lost = TRN.lostIcm = 0; trnScore(); }
 const trnIcm = () => $("#trn-model").value.startsWith("icm");
 const trnUnit = (v, icm) => icm ? t("{value} % of the prize pool", {value: v}) : `${v} bb`;
 function trnScore() {
   $("#trn-score").textContent = TRN.total ? t("{right}/{total} right ({pct} %) · EV given away: {lost}", {right: TRN.right,
-    total: TRN.total, pct: Math.round(100 * TRN.right / TRN.total), lost: trnUnit(TRN.lost.toFixed(2), trnIcm())}) : "";
+    total: TRN.total, pct: Math.round(100 * TRN.right / TRN.total), lost: trnMix() ? `${trnUnit(TRN.lost.toFixed(2), false)} + ${trnUnit(TRN.lostIcm.toFixed(2), true)}`
+      : trnUnit((trnIcm() ? TRN.lostIcm : TRN.lost).toFixed(2), trnIcm())}) : "";
 }
 function trnGames() {
   const icm = trnIcm(), ko = $("#trn-model").value === "bounty", keep = $("#trn-game").value;
@@ -2193,6 +2200,10 @@ function trnGames() {
     : [["hu", t("Heads-up")], ["expresso", t("Expresso (3 players)")], ["sng", t("Sit and go (6 players)")], ["mtt", t("Tournament (9 players)")]];
   $("#trn-game").innerHTML = games.map(([v, l]) => `<option value="${v}">${esc(l)}</option>`).join("");
   $("#trn-game").value = games.some(g => g[0] === keep) ? keep : "sng";
+  // in the random mode, each spot draws its own mode, game and bounty type
+  const mix = trnMix();
+  $("#trn-game-l").style.display = mix ? "none" : "";
+  $("#trn-mix-note").style.display = mix ? "" : "none";
   $("#trn-icm-note").style.display = icm ? "" : "none";
   $("#trn-ko-note").style.display = ko ? "" : "none";
   // the bounty type: with ICM, "no bounties" is the plain ICM spots; a knockout table always has bounties
@@ -2201,31 +2212,37 @@ function trnGames() {
   if (ko && $("#trn-pko").value === "none") $("#trn-pko").value = "0";
   const pko = $("#trn-pko").value, bounty = ko || (icm && pko !== "none");
   $("#trn-pko-l").style.display = icm || ko ? "" : "none";
+  if (mix) { $("#trn-icm-note").style.display = $("#trn-ko-note").style.display = "none"; }
   $("#trn-icmko-note").style.display = icm && bounty ? "" : "none";
   $("#trn-pko-note").style.display = bounty && (pko === "1" || pko === "mixed") ? "" : "none";
 }
+const trnKey = () => JSON.stringify(["#trn-model", "#trn-pko", "#trn-game", "#trn-level", "#trn-situation"].map(id => $(id).value));
 function trnQuery() {
-  let m = $("#trn-model").value;
-  const pko = $("#trn-pko").value;
+  let m = $("#trn-model").value, pko = $("#trn-pko").value, game = $("#trn-game").value;
+  if (m === "random") {
+    const pick = list => list[Math.floor(Math.random() * list.length)];
+    m = pick(["chips", "icm", "bounty"]);
+    pko = m === "icm" ? pick(["none", "0", "1"]) : m === "bounty" ? pick(["0", "1"]) : "none";
+    game = m === "chips" ? pick(["hu", "expresso", "sng", "mtt"]) : pick(["sng", "mtt"]);
+  }
   if (m === "icm" && pko !== "none") m = "icm_bounty";
-  return {model: m, game: $("#trn-game").value, level: $("#trn-level").value, situation: $("#trn-situation").value,
+  return {model: m, game, level: $("#trn-level").value, situation: $("#trn-situation").value,
     ...((m === "bounty" || m === "icm_bounty") && (pko === "1" || pko === "mixed") ? {pko} : {})};
 }
 function trnPrefetch() {
   // the next spot is asked for while you think about this one: an ICM table may take a few seconds the first time
-  const q = trnQuery();
-  TRN.nextKey = JSON.stringify(q);
-  TRN.next = api("equity/trainer", q);
+  TRN.nextKey = trnKey();
+  TRN.next = api("equity/trainer", trnQuery());
   TRN.next.catch(() => {});
 }
 async function trnNext() {
   clearInterval(TRN.timer);
   let s;
   $("#trn-next").disabled = $("#trn-rand").disabled = true;
-  const q = trnQuery(), key = JSON.stringify(q);
+  const key = trnKey();
   const slow = setTimeout(() => { $("#trn-out").innerHTML = `<p class="note">${esc(t("Computing the equilibrium of this table: a few seconds the first time, then instant."))}</p>`; }, 400);
   try {
-    s = await (TRN.next && TRN.nextKey === key ? TRN.next : api("equity/trainer", q));
+    s = await (TRN.next && TRN.nextKey === key ? TRN.next : api("equity/trainer", trnQuery()));
     TRN.next = null;
     showLock("trn"); $("#trn-body").style.display = "";
   } catch (e) {
@@ -2250,7 +2267,7 @@ async function trnNext() {
           return p === s.seat ? `<b>${txt}</b>` : txt; }).join(" · ")
     : esc(t("{players} players · {stack} bb each · ante {ante} % of the big blind", {players: s.players, stack: s.stack, ante}));
   const kindOfBounty = !s.bounties ? "" : s.progressive ? t("Progressive bounties (PKO): half paid right away.")
-    : $("#trn-pko").value === "mixed" ? t("Fixed bounties: paid in full right away.") : "";
+    : $("#trn-pko").value === "mixed" || trnMix() ? t("Fixed bounties: paid in full right away.") : "";
   $("#trn-spot").innerHTML = `<p class="note">${table}${kindOfBounty ? `<br><b>${esc(kindOfBounty)}</b>` : ""}</p><b>${esc(s.kind === "push"
     ? t("Everyone folds to you in the {seat}.", {seat: s.seat})
     : t("The {against} goes all-in, everyone else folds. You are in the {seat}.", {against: s.against, seat: s.seat}))}</b>`;
@@ -2277,7 +2294,8 @@ function trnAnswer(choice) {
   const name = a => a === "fold" ? t("fold") : a === "push" ? t("push") : t("call");
   const right = choice === s.best;
   const cost = choice === null ? Math.abs(s.ev) : right ? 0 : Math.abs(s.ev);
-  TRN.total++; if (right) TRN.right++; TRN.lost += cost;
+  TRN.total++; if (right) TRN.right++;
+  if (s.unit === "icm") TRN.lostIcm += cost; else TRN.lost += cost;
   const icm = s.unit === "icm", ev = trnUnit(`${s.ev >= 0 ? "+" : ""}${s.ev.toFixed(2)}`, icm);
   const verdict = choice === null ? t("Too slow.") : right ? t("Right.") : t("Not quite.");
   $("#trn-out").innerHTML = `<p><b class="${right ? "pos" : "neg"}">${esc(verdict)}</b> ${esc(t("The equilibrium plays: {action}.", {action: name(s.best)}))}</p>
@@ -2295,14 +2313,14 @@ function trnRandom() {
   trnGames();
   $("#trn-game").value = pick([...$("#trn-game").options].map(o => o.value));
   $("#trn-situation").value = pick(["push", "call"]);
-  if ($("#trn-pko").value !== old) { TRN.right = TRN.total = TRN.lost = 0; trnScore(); }
+  if ($("#trn-pko").value !== old) trnReset();
   trnNext();
 }
 $("#trn-rand").onclick = trnRandom;
-$("#trn-model").onchange = () => { if ($("#trn-model").value === "icm") $("#trn-pko").value = "none"; trnGames(); TRN.right = TRN.total = TRN.lost = 0; TRN.next = null; trnScore(); };
+$("#trn-model").onchange = () => { if ($("#trn-model").value === "icm") $("#trn-pko").value = "none"; trnGames(); TRN.next = null; trnReset(); };
 $("#trn-pko").onchange = () => {
   // bounties or not with ICM count in the same unit, but they are not the same game: new score
-  trnGames(); TRN.next = null; TRN.right = TRN.total = TRN.lost = 0; trnScore(); };
+  trnGames(); TRN.next = null; trnReset(); };
 document.addEventListener("keydown", e => {
   if (CURRENT_VIEW !== "trainer" || ["INPUT", "SELECT", "TEXTAREA"].includes(document.activeElement.tagName)) return;
   const k = e.key.toLowerCase();
