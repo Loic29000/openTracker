@@ -401,7 +401,7 @@ class Tray:
         info = info or updates.pending()
         if not info:
             return
-        if self.manager.tables or win32.winamax_table_open():
+        if self.manager.tables or win32.poker_table_open():
             self.notify(_("Update not installed"), _("Close your Winamax tables first: the HUD would disappear mid-hand."),
                         warning=True)
             return
@@ -444,7 +444,7 @@ class Tray:
                 from opentracker.web.server import AnalysisServer
                 self._analysis = AnalysisServer(
                     self.manager.db.path, self.manager.cfg,
-                    table_open=lambda: bool(self.manager.tables) or win32.winamax_table_open(),
+                    table_open=lambda: bool(self.manager.tables) or win32.poker_table_open(),
                 ).start()
                 self._analysis.app.on_install = self._updates.install.emit
             from opentracker.gui.analysis_window import open_window

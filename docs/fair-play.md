@@ -42,8 +42,10 @@ Everything the HUD shows is a player's *history*: what they did in hands that ar
 
 ## Locked while a table is open
 
-As soon as a Winamax table is open, these are refused, and unlock by themselves once the table
-is closed:
+As soon as a Winamax or PokerStars table is open, or while the GGPoker client runs, these are
+refused, and unlock by themselves once the table (or the client) is closed. PokerStars tables are
+recognised by their window class and the GGPoker client by its program name: nothing on screen
+is read. When the windows can't be listed, the tools stay locked.
 
 - the reference preflop ranges, the postflop guidelines and the review of your decisions against
   them;

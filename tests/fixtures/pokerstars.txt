@@ -1,0 +1,131 @@
+PokerStars Hand #200000000001:  Hold'em No Limit ($0.01/$0.02 USD) - 2026/01/05 14:02:03 CET [2026/01/05 8:02:03 ET]
+Table 'Alpha I' 6-max Seat #1 is the button
+Seat 1: Player1 ($2 in chips)
+Seat 2: Player2 ($2.10 in chips)
+Seat 3: Hero ($2 in chips)
+Seat 4: Player4 ($1.50 in chips)
+Seat 5: Player5 ($3 in chips) is sitting out
+Seat 6: Player6 ($2 in chips)
+Player2: posts small blind $0.01
+Hero: posts big blind $0.02
+*** HOLE CARDS ***
+Dealt to Hero [Ah Kd]
+Player4: raises $0.04 to $0.06
+Player6: folds
+Player1: calls $0.06
+Player2: folds
+Hero: raises $0.18 to $0.24
+Player4: calls $0.18
+Player1: folds
+*** FLOP *** [Ks 7d 2c]
+Hero: bets $0.30
+Player4: folds
+Uncalled bet ($0.30) returned to Hero
+Hero collected $0.53 from pot
+Hero: doesn't show hand
+*** SUMMARY ***
+Total pot $0.55 | Rake $0.02
+Board [Ks 7d 2c]
+Seat 1: Player1 (button) folded before Flop
+Seat 2: Player2 (small blind) folded before Flop
+Seat 3: Hero (big blind) collected ($0.53)
+Seat 4: Player4 folded on the Flop
+Seat 5: Player5 is sitting out
+Seat 6: Player6 folded before Flop (didn't bet)
+
+
+
+PokerStars Hand #200000000002:  Hold'em No Limit ($0.01/$0.02 USD) - 2026/01/05 14:03:10 CET [2026/01/05 8:03:10 ET]
+Table 'Alpha I' 6-max Seat #2 is the button
+Seat 1: Player1 ($1.94 in chips)
+Seat 2: Player2 ($2.09 in chips)
+Seat 3: Hero ($2.29 in chips)
+Seat 4: Player4 ($1.26 in chips)
+Seat 5: Player5 ($3 in chips)
+Seat 6: Player6 ($2 in chips)
+Hero: posts small blind $0.01
+Player4: posts big blind $0.02
+Player5: posts small & big blinds $0.03
+*** HOLE CARDS ***
+Dealt to Hero [As Ah]
+Player5: folds
+Player6: folds
+Player1: folds
+Player2: folds
+Hero: raises $0.06 to $0.08
+Player4: raises $1.18 to $1.26 and is all-in
+Hero: calls $1.18
+*** FLOP *** [Qh 8s 3d]
+*** TURN *** [Qh 8s 3d] [2h]
+*** RIVER *** [Qh 8s 3d 2h] [9c]
+*** SHOW DOWN ***
+Player4: shows [Qd Qc] (three of a kind, Queens)
+Hero: shows [As Ah] (a pair of Aces)
+Player4 collected $2.43 from pot
+*** SUMMARY ***
+Total pot $2.55 | Rake $0.12
+Board [Qh 8s 3d 2h 9c]
+Seat 1: Player1 folded before Flop (didn't bet)
+Seat 2: Player2 (button) folded before Flop (didn't bet)
+Seat 3: Hero (small blind) showed [As Ah] and lost with a pair of Aces
+Seat 4: Player4 (big blind) showed [Qd Qc] and won ($2.43) with three of a kind, Queens
+Seat 5: Player5 folded before Flop
+Seat 6: Player6 folded before Flop (didn't bet)
+
+
+
+PokerStars Hand #200000000003: Tournament #3000000001, $4.80+$0.20 USD Hold'em No Limit - Level I (10/20) - 2026/01/05 15:00:00 CET [2026/01/05 9:00:00 ET]
+Table '3000000001 1' 3-max Seat #1 is the button
+Seat 1: Player1 (500 in chips)
+Seat 2: Hero (500 in chips)
+Seat 3: Player3 (500 in chips)
+Hero: posts small blind 10
+Player3: posts big blind 20
+*** HOLE CARDS ***
+Dealt to Hero [9s 9c]
+Player1: folds
+Hero: raises 480 to 500 and is all-in
+Player3: folds
+Uncalled bet (480) returned to Hero
+Hero collected 40 from pot
+Hero: doesn't show hand
+*** SUMMARY ***
+Total pot 40 | Rake 0
+Seat 1: Player1 (button) folded before Flop (didn't bet)
+Seat 2: Hero (small blind) collected (40)
+Seat 3: Player3 (big blind) folded before Flop
+
+
+
+PokerStars Hand #200000000004: Tournament #3000000002, $10+$1 USD Hold'em No Limit - Level V (50/100) - 2026/01/05 16:00:00 CET [2026/01/05 10:00:00 ET]
+Table '3000000002 12' 9-max Seat #5 is the button
+Seat 2: Player2 (3000 in chips)
+Seat 5: Player5 (2500 in chips)
+Seat 7: Hero (4200 in chips)
+Seat 9: Player9 (1800 in chips)
+Player2: posts the ante 10
+Player5: posts the ante 10
+Hero: posts the ante 10
+Player9: posts the ante 10
+Hero: posts small blind 50
+Player9: posts big blind 100
+*** HOLE CARDS ***
+Dealt to Hero [Jh Th]
+Player2: folds
+Player5: raises 150 to 250
+Hero: calls 200
+Player9: folds
+*** FLOP *** [Jd 5c 4s]
+Hero: checks
+Player5: bets 300
+Hero: raises 600 to 900
+Player5: folds
+Uncalled bet (600) returned to Hero
+Hero collected 1240 from pot
+*** SUMMARY ***
+Total pot 1240 | Rake 0
+Board [Jd 5c 4s]
+Seat 2: Player2 folded before Flop (didn't bet)
+Seat 5: Player5 (button) folded on the Flop
+Seat 7: Hero (small blind) collected (1240)
+Seat 9: Player9 (big blind) folded before Flop

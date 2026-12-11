@@ -49,6 +49,15 @@ if IS_WINDOWS:
     _SetWindowLongPtr.argtypes = [wintypes.HWND, ctypes.c_int, ctypes.c_void_p]
     _SetWindowLongPtr.restype = ctypes.c_void_p
     GWLP_HWNDPARENT = -8
+    user32.GetClassNameW.argtypes = [wintypes.HWND, wintypes.LPWSTR, ctypes.c_int]
+    user32.GetWindowThreadProcessId.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.DWORD)]
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel32.OpenProcess.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.DWORD]
+    kernel32.OpenProcess.restype = wintypes.HANDLE
+    kernel32.QueryFullProcessImageNameW.argtypes = [wintypes.HANDLE, wintypes.DWORD, wintypes.LPWSTR,
+                                                    ctypes.POINTER(wintypes.DWORD)]
+    kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
+    PROCESS_QUERY_LIMITED_INFORMATION = 0x1000
 
 
 def list_windows() -> list[WindowInfo]:
@@ -148,6 +157,76 @@ def foreground_root() -> int | None:
         return int(user32.GetAncestor(hwnd, GA_ROOTOWNER) or hwnd)
     except Exception:
         return None
+
+
+@dataclass
+class WindowDetails:
+    title: str
+    class_name: str
+    exe: str  # file name of the program that owns the window, lower case
+
+
+def window_details() -> list[WindowDetails]:
+    """Visible windows with their class and program: enough to recognise the
+    tables of other poker rooms, without reading anything on screen."""
+    if not IS_WINDOWS:
+        return []
+    result: list[WindowDetails] = []
+    exes: dict[int, str] = {}
+
+    def exe_of(hwnd) -> str:
+        pid = wintypes.DWORD()
+        user32.GetWindowThreadProcessId(hwnd, ctypes.byref(pid))
+        if pid.value not in exes:
+            name = ""
+            handle = kernel32.OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, False, pid.value)
+            if handle:
+                try:
+                    buf = ctypes.create_unicode_buffer(1024)
+                    size = wintypes.DWORD(1024)
+                    if kernel32.QueryFullProcessImageNameW(handle, 0, buf, ctypes.byref(size)):
+                        name = buf.value.replace("/", "\\").rsplit("\\", 1)[-1].lower()
+                finally:
+                    kernel32.CloseHandle(handle)
+            exes[pid.value] = name
+        return exes[pid.value]
+
+    def callback(hwnd, _lparam):
+        if user32.IsWindowVisible(hwnd):
+            length = user32.GetWindowTextLengthW(hwnd)
+            title = ""
+            if length:
+                buf = ctypes.create_unicode_buffer(length + 1)
+                user32.GetWindowTextW(hwnd, buf, length + 1)
+                title = buf.value
+            cls = ctypes.create_unicode_buffer(256)
+            user32.GetClassNameW(hwnd, cls, 256)
+            result.append(WindowDetails(title, cls.value, exe_of(hwnd)))
+        return True
+
+    user32.EnumWindows(_EnumWindowsProc(callback), 0)
+    return result
+
+
+# PokerStars tables have their own window class; the GGPoker client is
+# recognised by its program, and blocks study tools as long as it runs.
+POKERSTARS_TABLE_CLASS = "PokerStarsTableFrameClass"
+GGPOKER_PROGRAMS = ("ggnet.exe", "ggpoker.exe", "ggpokersite.exe")
+
+
+def other_room_table_open() -> bool:
+    """True if a PokerStars table is open or the GGPoker client is running."""
+    if not IS_WINDOWS:
+        return False
+    try:
+        return any(w.class_name == POKERSTARS_TABLE_CLASS or w.exe in GGPOKER_PROGRAMS for w in window_details())
+    except Exception:
+        return True  # when in doubt, block the study tools
+
+
+def poker_table_open() -> bool:
+    """True while you play: a Winamax or PokerStars table, or the GGPoker client."""
+    return winamax_table_open() or other_room_table_open()
 
 
 def winamax_table_open() -> bool:

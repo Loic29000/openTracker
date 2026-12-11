@@ -1,0 +1,67 @@
+Poker Hand #RC1000000001: Hold'em No Limit ($0.02/$0.05) - 2026/01/06 20:00:00
+Table 'RushAndCash100' 6-max Seat #3 is the button
+Seat 1: 1a2b3c4d ($5 in chips)
+Seat 2: Hero ($5.40 in chips)
+Seat 3: 9f8e7d6c ($4.80 in chips)
+Seat 4: 5a6b7c8d ($6 in chips)
+5a6b7c8d: posts small blind $0.02
+1a2b3c4d: posts big blind $0.05
+*** HOLE CARDS ***
+Dealt to 1a2b3c4d 
+Dealt to Hero [Tc Td]
+Dealt to 9f8e7d6c 
+Dealt to 5a6b7c8d 
+Hero: raises $0.10 to $0.15
+9f8e7d6c: calls $0.15
+5a6b7c8d: folds
+1a2b3c4d: folds
+*** FLOP *** [8h 6c 2d]
+Hero: bets $0.20
+9f8e7d6c: calls $0.20
+*** TURN *** [8h 6c 2d] [Kd]
+Hero: checks
+9f8e7d6c: checks
+*** RIVER *** [8h 6c 2d Kd] [3s]
+Hero: bets $0.40
+9f8e7d6c: folds
+Uncalled bet ($0.40) returned to Hero
+*** SHOWDOWN ***
+Hero collected $0.74 from pot
+*** SUMMARY ***
+Total pot $0.77 | Rake $0.03 | Jackpot $0 | Bingo $0 | Fortune $0 | Tax $0
+Board [8h 6c 2d Kd 3s]
+Seat 1: 1a2b3c4d (big blind) folded before Flop
+Seat 2: Hero won ($0.74)
+Seat 3: 9f8e7d6c (button) folded on the River
+Seat 4: 5a6b7c8d (small blind) folded before Flop
+
+
+Poker Hand #TM1000000002: Tournament #200000001, Bounty Hunters $5.40 Hold'em No Limit - Level3(25/50(10)) - 2026/01/06 21:00:00
+Table '12' 8-max Seat #2 is the button
+Seat 1: aa11bb22 (2,000 in chips)
+Seat 2: Hero (3,500 in chips)
+Seat 3: cc33dd44 (1,200 in chips)
+aa11bb22: posts the ante 10
+Hero: posts the ante 10
+cc33dd44: posts the ante 10
+cc33dd44: posts small blind 25
+aa11bb22: posts big blind 50
+*** HOLE CARDS ***
+Dealt to Hero [Ac Qs]
+Hero: raises 75 to 125
+cc33dd44: raises 1,065 to 1,190 and is all-in
+aa11bb22: folds
+Hero: calls 1,065
+*** FLOP *** [Qd 9s 2h]
+*** TURN *** [Qd 9s 2h] [4c]
+*** RIVER *** [Qd 9s 2h 4c] [7d]
+*** SHOWDOWN ***
+cc33dd44: shows [Kh Kc]
+Hero: shows [Ac Qs]
+cc33dd44 collected 2,460 from pot
+*** SUMMARY ***
+Total pot 2,460 | Rake 0 | Jackpot 0 | Bingo 0 | Fortune 0 | Tax 0
+Board [Qd 9s 2h 4c 7d]
+Seat 1: aa11bb22 (big blind) folded before Flop
+Seat 2: Hero (button) showed [Ac Qs] and lost with a pair of Queens
+Seat 3: cc33dd44 (small blind) showed [Kh Kc] and won (2,460) with a pair of Kings

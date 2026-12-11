@@ -36,6 +36,14 @@ def _hero(app: AnalysisApp, query: dict) -> str:
     return hero
 
 
+def _currency(db) -> str:
+    """Money symbol of the cash games shown: € on Winamax, the symbol of the
+    first cash hand's header in the other rooms ($ on PokerStars.com...)."""
+    row = db.conn.execute("SELECT raw FROM hands WHERE COALESCE(format, 'cash') = 'cash' LIMIT 1").fetchone()
+    first = (row[0] if row else "").split("\n", 1)[0]
+    return "$" if "$" in first else "£" if "£" in first else "€"
+
+
 def _float(query: dict, key: str) -> float:
     try:
         return float(query.get(key) or 0)
@@ -250,7 +258,10 @@ def install(app: AnalysisApp) -> None:
             "last_hand": db.conn.execute("SELECT MAX(played_at) FROM hands").fetchone()[0],
             "ui_theme": app.cfg.get("ui_theme", "dark"),
             "format": db.scope[0] if db.scope else "cash",
-            "formats": app.format_counts(db),
+            "formats": app.format_counts(db, db.rooms[0] if db.rooms else None),
+            "room": db.rooms[0] if db.rooms else "winamax",
+            "currency": _currency(db),
+            "rooms": app.room_counts(db),
         }
 
     @app.route("GET /api/i18n")
@@ -384,8 +395,26 @@ def install(app: AnalysisApp) -> None:
         from opentracker.config import load_config
         from opentracker.stats import STAT_DEFS
         cfg = load_config()
+        from opentracker.watcher import import_dir
         return "json", {"settings": {k: cfg.get(k) for k in SETTINGS_KEYS},
-                        "stats": [_stat_info(s) for s in STAT_DEFS]}
+                        "stats": [_stat_info(s) for s in STAT_DEFS], "import_dir": str(import_dir())}
+
+    @app.route("POST /api/import_dir/open")
+    def import_dir_open(app, _id, query, _body):
+        """Opens the folder where other rooms' hand histories can be dropped."""
+        import os
+        import subprocess
+        import sys
+        from opentracker.watcher import import_dir
+        path = import_dir()
+        try:
+            if sys.platform == "win32":
+                os.startfile(str(path))  # type: ignore[attr-defined]
+            else:
+                subprocess.Popen(["open" if sys.platform == "darwin" else "xdg-open", str(path)])
+        except OSError:
+            return "json", {"opened": False, "path": str(path)}
+        return "json", {"opened": True, "path": str(path)}
 
     @app.route("POST /api/settings")
     def post_settings(app, _id, query, body):

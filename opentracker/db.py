@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Iterable
 
 from opentracker.i18n import _
-from opentracker.parser import FORMATS, Hand
+from opentracker.parser import FORMATS, ROOMS, Hand
 from opentracker.stats import ALL_COUNTERS, FLOAT_COUNTERS, hand_counters, positions
 from opentracker.summary import ShownHand, shown_hands
 
@@ -118,7 +118,7 @@ class PlayerNote:
 
 # Columns added to `hands` over the versions (name, type)
 _HAND_EXTRA = [("pot", "REAL"), ("rake", "REAL"), ("hero_cards", "TEXT"),
-               ("format", "TEXT"), ("tournament_id", "TEXT"), ("buyin", "REAL")]
+               ("format", "TEXT"), ("tournament_id", "TEXT"), ("buyin", "REAL"), ("room", "TEXT")]
 
 # Tournament history files are named "<date>_<name>(<id>)_real_holdem_..."
 _TOURNAMENT_FILE = re.compile(r"\(\d+\)_")
@@ -139,6 +139,7 @@ class Database:
         self.conn.execute("CREATE INDEX IF NOT EXISTS idx_hands_hero ON hands(hero, played_at)")
         self.conn.execute("CREATE INDEX IF NOT EXISTS idx_hands_fmt ON hands(format)")
         self.scope: tuple[str, ...] | None = None
+        self.rooms: tuple[str, ...] | None = None
         self._migrate()
 
     def _ensure_columns(self) -> None:
@@ -198,9 +199,9 @@ class Database:
     def _write_derived(self, hand: Hand) -> None:
         cols = ", ".join(["hand_id", "player", "seat", "position", *ALL_COUNTERS])
         marks = ", ".join("?" * (4 + len(ALL_COUNTERS)))
-        self.conn.execute("UPDATE main.hands SET pot=?, rake=?, hero_cards=?, format=?, tournament_id=?, buyin=? "
-                          "WHERE hand_id=?", (hand.total_pot, hand.rake, hand.hero_cards, hand.format,
-                                              hand.tournament_id, hand.buyin, hand.hand_id))
+        self.conn.execute("UPDATE main.hands SET pot=?, rake=?, hero_cards=?, format=?, tournament_id=?, buyin=?, "
+                          "room=? WHERE hand_id=?", (hand.total_pot, hand.rake, hand.hero_cards, hand.format,
+                                                     hand.tournament_id, hand.buyin, hand.room, hand.hand_id))
         pos = positions(hand)
         self.conn.executemany(
             f"INSERT OR REPLACE INTO main.player_hands ({cols}) VALUES ({marks})",
@@ -267,26 +268,41 @@ class Database:
     def hand_count(self) -> int:
         return self.conn.execute("SELECT COUNT(*) FROM hands").fetchone()[0]
 
-    def format_counts(self) -> dict[str, int]:
-        """Number of stored hands per game format (whatever the scope)."""
+    def format_counts(self, room: str | None = None) -> dict[str, int]:
+        """Number of stored hands per game format (whatever the scope), in one
+        room or in all of them."""
+        where, args = ("WHERE COALESCE(room, 'winamax') = ?", (room,)) if room else ("", ())
         return {fmt or "cash": n for fmt, n in self.conn.execute(
-            "SELECT format, COUNT(*) FROM main.hands GROUP BY format")}
+            f"SELECT format, COUNT(*) FROM main.hands {where} GROUP BY format", args)}
 
-    def set_scope(self, formats) -> None:
+    def room_counts(self) -> dict[str, int]:
+        """Number of stored hands per poker room (whatever the scope)."""
+        return {room or "winamax": n for room, n in self.conn.execute(
+            "SELECT room, COUNT(*) FROM main.hands GROUP BY room")}
+
+    def set_scope(self, formats, room: str | None = None) -> None:
         """Restricts every later read on this connection to some game formats.
 
         Temporary views named like the tables hide them (SQLite looks in the
         temp schema first), so every query of the analysis sees only these
         formats, without each one having to filter. Writes name `main.`
-        explicitly. None removes the restriction."""
+        explicitly. None removes the restriction. `room` also keeps a single
+        poker room: each room has its own hero and its own money."""
         scope = tuple(f for f in FORMATS if f in formats) if formats is not None else None
-        if scope == self.scope:
+        rooms = (room,) if room in ROOMS else None
+        if (scope, rooms) == (self.scope, self.rooms):
             return
+        self.rooms = rooms
         with self.conn:
             for view in ("hands", "player_hands", "shown_hands"):
                 self.conn.execute(f"DROP VIEW IF EXISTS temp.{view}")
-            if scope is not None:
-                cond = f"COALESCE(format, 'cash') IN ({', '.join(repr(f) for f in scope) or 'NULL'})"
+            if scope is not None or rooms is not None:
+                parts = []
+                if scope is not None:
+                    parts.append(f"COALESCE(format, 'cash') IN ({', '.join(repr(f) for f in scope) or 'NULL'})")
+                if rooms is not None:
+                    parts.append(f"COALESCE(room, 'winamax') IN ({', '.join(repr(r) for r in rooms)})")
+                cond = " AND ".join(parts)
                 self.conn.execute(f"CREATE TEMP VIEW hands AS SELECT * FROM main.hands WHERE {cond}")
                 for table in ("player_hands", "shown_hands"):
                     self.conn.execute(

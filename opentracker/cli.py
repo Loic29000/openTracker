@@ -14,14 +14,16 @@ from opentracker import diagnostics
 from opentracker.db import Database
 from opentracker.i18n import _
 from opentracker.stats import STAT_BY_KEY, STAT_DEFS, compute_all
-from opentracker.watcher import HistoryWatcher, find_history_dirs
+from opentracker.watcher import HistoryWatcher, find_history_dirs, find_room_dirs, import_dir
 
 
 def _history_dirs(cfg: dict, override: list[str] | None) -> list[Path]:
     if override:
         return [Path(p) for p in override]
     if cfg.get("history_dirs"):
-        return [Path(p) for p in cfg["history_dirs"]]
+        # the folders set by hand, and those of the other rooms found here
+        dirs = [Path(p) for p in cfg["history_dirs"]]
+        return dirs + [d for d in find_room_dirs() if d not in dirs]
     return find_history_dirs()
 
 
@@ -113,9 +115,9 @@ def cmd_analysis(db: Database, cfg: dict, dirs: list[Path], browser: bool = Fals
         from opentracker.gui.analysis_window import run_analysis_app
         path = db.path
         db.close()
-        return run_analysis_app(path, cfg, [] if no_import else dirs, table_open=win32.winamax_table_open, tab=tab)
+        return run_analysis_app(path, cfg, [] if no_import else dirs, table_open=win32.poker_table_open, tab=tab)
     from opentracker.web.server import AnalysisServer
-    server = AnalysisServer(db.path, cfg, table_open=win32.winamax_table_open).start()
+    server = AnalysisServer(db.path, cfg, table_open=win32.poker_table_open).start()
     if sys.stdout is not None:
         print(_("Analysis app: {url}", url=server.url))
         print(_("Ctrl+C to stop."))
@@ -268,7 +270,7 @@ def main(argv: list[str] | None = None) -> int:
         if command == "stats":
             return cmd_stats(db, args.players, args.list, args.seats, args.bb)
         # hud
-        if not dirs:
+        if not [d for d in dirs if d != import_dir()]:
             message = _("No Winamax hand history folder found.\n"
                         "Check that hand history saving is enabled in the Winamax client,\n"
                         "then set the folder with --history \"C:\\...\\history\" "

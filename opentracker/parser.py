@@ -1,4 +1,4 @@
-"""Reading Winamax hand histories.
+"""Reading Winamax hand histories (PokerStars and GGPoker: see parser_stars).
 
 A Winamax history file contains a series of hands, each starting with a line
 like:
@@ -22,7 +22,9 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Callable, Iterator
 
-HEADER_RE = re.compile(r"^Winamax Poker - .*HandId: #", re.MULTILINE)
+# The first line of a hand: Winamax, PokerStars or GGPoker (see parser_stars)
+HEADER_RE = re.compile(r"^(?:Winamax Poker - .*HandId: #|PokerStars (?:Zoom |Home Game )?Hand #|Poker Hand #)", re.MULTILINE)
+ROOMS = ("winamax", "pokerstars", "ggpoker")
 
 _HEADER_PARSE = re.compile(
     r"^Winamax Poker - (?P<kind>.+?) - HandId: #(?P<id>[\w-]+) - "
@@ -164,6 +166,8 @@ class Hand:
     level: int | None = None
     unknown_lines: list[str] = field(default_factory=list)
     raw: str = ""
+    room: str = "winamax"  # winamax, pokerstars, ggpoker
+    fmt: str | None = None  # game format, when the room's own rules set it
 
     @property
     def is_cash(self) -> bool:
@@ -177,7 +181,7 @@ class Hand:
     @property
     def format(self) -> str:
         """'cash', 'expresso', 'sng' or 'mtt'."""
-        return game_format(self.kind, self.table)
+        return self.fmt or game_format(self.kind, self.table)
 
     @property
     def players(self) -> list[str]:
@@ -235,6 +239,9 @@ def parse_hand(text: str) -> Hand:
     lines = [line.rstrip("\r") for line in text.strip().splitlines()]
     if not lines:
         raise ParseError("empty hand")
+    if not lines[0].lstrip("\ufeff").startswith("Winamax"):
+        from opentracker.parser_stars import parse_stars_hand
+        return parse_stars_hand(text)
     header = _HEADER_PARSE.match(lines[0].lstrip("﻿"))
     if not header:
         raise ParseError(f"unrecognised header: {lines[0][:80]!r}")

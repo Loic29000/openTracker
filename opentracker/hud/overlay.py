@@ -765,7 +765,9 @@ class HudManager(QObject):
             return
         latest: dict[str, Hand] = {}
         for hand in hands:
-            latest[hand.table] = hand
+            # the panels are laid out on Winamax tables: other rooms are imported, without a HUD
+            if hand.room == "winamax":
+                latest[hand.table] = hand
         for table, hand in latest.items():
             if hand.tournament_id:
                 # Moved to another table of the same tournament: the old one is gone

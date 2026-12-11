@@ -1,4 +1,4 @@
-"""Watching the Winamax hand history folder.
+"""Watching the hand history folders (Winamax, PokerStars, GGPoker files).
 
 The folder is polled at regular intervals (more reliable than system
 notifications for files that keep growing) and only the new bytes of each
@@ -26,7 +26,42 @@ if TYPE_CHECKING:
 SETTLE_SECONDS = 2.0
 
 
+def import_dir() -> Path:
+    """Folder where the hand histories of other rooms can be dropped, for
+    example the GGPoker files downloaded from PokerCraft."""
+    from opentracker.config import app_dir
+    path = app_dir() / "import"
+    path.mkdir(parents=True, exist_ok=True)
+    return path
+
+
+def find_room_dirs() -> list[Path]:
+    """Hand history folders of the other rooms: PokerStars (every country
+    client, in English) and the import folder."""
+    found: list[Path] = []
+    roots = [os.environ.get(k) for k in ("LOCALAPPDATA", "ProgramFiles(x86)", "ProgramFiles")]
+    for root in filter(None, roots):
+        try:
+            clients = sorted(Path(root).glob("PokerStars*"))
+        except OSError:
+            continue
+        for client in clients:
+            hist = client / "HandHistory"
+            if hist.is_dir() and hist not in found:
+                found.append(hist)
+    try:
+        found.append(import_dir())
+    except OSError:
+        pass
+    return found
+
+
 def find_history_dirs() -> list[Path]:
+    """Hand history folders found on this computer: Winamax, then the other rooms."""
+    return find_winamax_dirs() + [d for d in find_room_dirs()]
+
+
+def find_winamax_dirs() -> list[Path]:
     """Dossiers d'historiques Winamax probables sous Windows."""
     candidates: list[Path] = []
     home = Path.home()
@@ -159,7 +194,8 @@ class HistoryWatcher:
         return inserted
 
 
-_HEADER_BYTES = re.compile(rb"^(?:\xef\xbb\xbf)?Winamax Poker - .*HandId: #", re.MULTILINE)
+_HEADER_BYTES = re.compile(rb"^(?:\xef\xbb\xbf)?(?:Winamax Poker - .*HandId: #|PokerStars (?:Zoom |Home Game )?Hand #"
+                           rb"|Poker Hand #)", re.MULTILINE)
 
 
 def complete_prefix_length(data: bytes, settled: bool) -> int:

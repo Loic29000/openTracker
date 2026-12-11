@@ -40,3 +40,20 @@ def test_table_open_detection(monkeypatch):
     assert win32.winamax_table_open() is False  # the lobby alone doesn't block
     monkeypatch.setattr(win32, "list_windows", lambda: [W(1, "Winamax"), W(2, "Winamax Aalen 17")])
     assert win32.winamax_table_open() is True
+
+
+def test_other_rooms_block_study_tools(monkeypatch):
+    from opentracker.hud import win32
+    D = win32.WindowDetails
+    monkeypatch.setattr(win32, "IS_WINDOWS", True)
+    monkeypatch.setattr(win32, "list_windows", lambda: [])
+    monkeypatch.setattr(win32, "window_details", lambda: [D("PokerStars Lobby", "PokerStarsLobbyClass", "pokerstars.exe")])
+    assert win32.poker_table_open() is False  # the PokerStars lobby alone doesn't block
+    monkeypatch.setattr(win32, "window_details", lambda: [D("Alpha I - $0.01/$0.02", win32.POKERSTARS_TABLE_CLASS, "pokerstars.exe")])
+    assert win32.poker_table_open() is True
+    monkeypatch.setattr(win32, "window_details", lambda: [D("GGPoker", "Qt5QWindowIcon", "ggnet.exe")])
+    assert win32.poker_table_open() is True
+    def broken():
+        raise OSError("no access")
+    monkeypatch.setattr(win32, "window_details", broken)
+    assert win32.poker_table_open() is True  # when in doubt, blocked

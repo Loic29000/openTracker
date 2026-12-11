@@ -172,11 +172,12 @@ def consistency_problems(hand: Hand) -> list[str]:
 
 
 _NAME_PATTERNS = [
-    re.compile(r"^Seat \d+: (.+?) \((?:[\d.,]|button|small|big)", re.MULTILINE),
+    re.compile(r"^Seat \d+: (.+?) \((?:[\d.,$€£]|button|small|big)", re.MULTILINE),
     re.compile(r"^Dealt to (.+?) \[", re.MULTILINE),
 ]
 _HERO_PATTERN = re.compile(r"^Dealt to (.+?) \[", re.MULTILINE)
-_ACCOUNT_PATTERN = re.compile(r"accounts[\\/]+([^\\/\"']+)[\\/]")
+# Account folders: Winamax "accounts\\<name>\\", PokerStars "HandHistory\\<name>\\"
+_ACCOUNT_PATTERN = re.compile(r"(?:accounts|HandHistory)[\\/]+([^\\/\"']+)[\\/]")
 
 
 class Anonymizer:
@@ -192,6 +193,8 @@ class Anonymizer:
             for pattern in _NAME_PATTERNS:
                 others.update(m.strip() for m in pattern.findall(text))
         others -= heroes
+        # summary lines like "Seat 2: Hero won ($0.74)" (GGPoker) are not names
+        others = {n for n in others if not re.search(r" (?:won|collected|showed|lost|mucked)$", n)}
         self.aliases: dict[str, str] = {}
         for name in sorted(heroes):
             if name and name != "Hero":

@@ -58,21 +58,39 @@ class AnalysisApp:
             finally:
                 self._local.db = None
 
-    def format_counts(self, db: Database) -> dict[str, int]:
-        """Hands per game format, cached for a few seconds (asked on every request)."""
-        cached = getattr(self, "_format_counts", None)
-        if cached and time.monotonic() - cached[0] < 5:
-            return cached[1]
-        counts = db.format_counts()
-        self._format_counts = (time.monotonic(), counts)
-        return counts
+    def _cached(self, name: str, compute):
+        """A count asked on every request, cached for a few seconds."""
+        cache = self.__dict__.setdefault("_counts", {})
+        hit = cache.get(name)
+        if hit and time.monotonic() - hit[0] < 5:
+            return hit[1]
+        value = compute()
+        cache[name] = (time.monotonic(), value)
+        return value
 
-    def game_format(self, db: Database, wanted: str | None) -> str:
+    def room_counts(self, db: Database) -> dict[str, int]:
+        """Hands per poker room."""
+        return self._cached("rooms", db.room_counts)
+
+    def room(self, db: Database, wanted: str | None) -> str:
+        """The poker room the analysis shows: the one asked for, otherwise the
+        one with the most hands (Winamax when the database is empty)."""
+        counts = self.room_counts(db)
+        if wanted in counts:
+            return wanted
+        return max(counts, key=counts.get) if counts else "winamax"
+
+    def format_counts(self, db: Database, room: str | None = None) -> dict[str, int]:
+        """Hands per game format, in the room shown."""
+        room = room or self.room(db, None)
+        return self._cached(f"formats:{room}", lambda: db.format_counts(room))
+
+    def game_format(self, db: Database, wanted: str | None, room: str | None = None) -> str:
         """The game format the analysis shows: the one asked for, otherwise
         cash games, or the most played format when there are none."""
         if wanted in FORMATS:
             return wanted
-        counts = self.format_counts(db)
+        counts = self.format_counts(db, room)
         if counts.get("cash") or not counts:
             return "cash"
         return max(counts, key=counts.get)
@@ -90,7 +108,8 @@ class AnalysisApp:
         key = f"{method} {path}"
         # Every analysis shows one game format: tournament chips never mix with euros
         db = self.db()
-        db.set_scope([self.game_format(db, query.get("fmt"))])
+        room = self.room(db, query.get("room"))
+        db.set_scope([self.game_format(db, query.get("fmt"), room)], room)
         fn = self.routes.get(key)
         if fn is None:
             # routes with an id: /api/hand/<id>

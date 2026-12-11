@@ -77,6 +77,9 @@ GPL. Everyone runs their own copy at home.
 - Tournament results read from the summary files Winamax writes: buy-ins, places, prizes, ROI,
   ITM, results by buy-in and the latest tournaments.
 - For each regular opponent, the money that went between you, blinds and multiway pots included.
+- Other rooms: PokerStars hand histories (English) are found and imported by themselves, and
+  GGPoker hands downloaded from PokerCraft are read from an import folder. Each room is analysed
+  apart, with its own hero, formats and money; the HUD panels stay on Winamax tables.
 - One game format at a time: pick cash games, Expresso, sit and go or multi-table tournaments at
   the top of the page. Tournament results are counted in chips and big blinds, never mixed with
   euros, and session limits in € or bb only count cash games.
@@ -107,8 +110,8 @@ GPL. Everyone runs their own copy at home.
   blinds, as a 13 x 13 chart with the EV of each hand, in chips, with ICM (each player's stack and
   the prizes, for sit and go bubbles and final tables), with bounties (knockout tournaments, fixed or
   progressive) or with both, plus a button that draws a random table in the chosen mode, and the range in short notation, ready to copy. And a trainer that deals random short-stack
-  spots, in chips, with ICM (sit and go and final tables), with bounties (knockout tables, fixed or progressive) or with both, with a random spot button too, or a random mode that mixes them spot by spot, and scores your choices against it, with your mistakes of the session one click away from their chart in the solver or to replay, and a history kept between sessions that shows your weakest spot. The study tools are **refused while a Winamax table is
-  open**.
+  spots, in chips, with ICM (sit and go and final tables), with bounties (knockout tables, fixed or progressive) or with both, with a random spot button too, or a random mode that mixes them spot by spot, and scores your choices against it, with your mistakes of the session one click away from their chart in the solver or to replay, and a history kept between sessions that shows your weakest spot. The study tools are **refused while a Winamax or PokerStars table,
+  or the GGPoker client, is open**.
 
 **Everyday comfort**
 
@@ -173,6 +176,8 @@ The French command names from earlier versions (`analyse`, `fuites`, `sauvegarde
 If the history folder isn't found: `python -m opentracker --history "C:\path\to\history"`.
 It is usually `%APPDATA%\winamax\documents\accounts\<name>\history` (current client) or
 `Documents\Winamax Poker\accounts\<name>\history` (older ones).
+PokerStars histories are read from `%LOCALAPPDATA%\PokerStars*\HandHistory`, and GGPoker files
+from the `import` folder next to the settings (shown in **Settings › Poker rooms**).
 
 </details>
 
@@ -310,6 +315,7 @@ Stats by street (`bet_f`, `fvb_t`…), fold versus bet size (`fv_small`, `fv_med
 | v1.17.0 | Trainer: random mode mixing chips, ICM and bounties |
 | v1.18.0 | Trainer spots and mistakes in the solver, range in short notation |
 | v1.19.0 | Trainer: replay your mistakes, history kept between sessions |
+| v1.20.0 | PokerStars and GGPoker hand histories, each room analysed apart |
 | next | Translations reviewed by native speakers (help welcome, see [CONTRIBUTING](CONTRIBUTING.md)) |
 | later | Ideas from the community: tell us in the [issues](https://github.com/loic29000/openTracker/issues/new/choose) |
 
@@ -319,7 +325,9 @@ Stats by street (`bet_f`, `fvb_t`…), fold versus bet size (`fv_small`, `fv_med
   (solvers, live advice) are not. openTracker gives **no advice during a hand** and locks its
   study tools while a table is open. Still, check the current terms before playing for real
   money: how you use it is your responsibility.
-- openTracker is an independent project, **not affiliated with Winamax**.
+- Other rooms have their own rules: PokerStars and GGPoker publish lists of allowed and banned
+  tools. Check them before importing hands from those rooms.
+- openTracker is an independent project, **not affiliated with Winamax**, PokerStars or GGPoker.
 - Gambling is for adults only and carries risks: debt, isolation, addiction. In France, Joueurs
   Info Service can help: 09 74 75 13 13 (free call).
 
