@@ -194,3 +194,18 @@ def test_install_script_really_installs_on_windows(tmp_path):
     assert (target / "openTracker.exe").is_file() and (target / "old.txt").exists()
     assert not stage.exists() and not (root / "ready.json").exists()
     assert not (root / "install.cmd").exists()  # the script removes itself
+
+
+def test_release_notes_and_version():
+    import re
+    import opentracker
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
+    from version import source_version
+    assert source_version() == opentracker.__version__ or Path(opentracker.__file__).with_name("_build.py").exists()
+    assert source_version('try:\n    from x import y\nexcept ImportError:\n    __version__ = "4.5.6"\n') == "4.5.6"
+    notes = sorted((Path(__file__).resolve().parents[1] / "docs" / "releases").glob("*.md"))
+    assert notes, "release notes live in docs/releases"
+    for path in notes:
+        assert re.fullmatch(r"v\d+\.\d+\.\d+\.md", path.name), path.name
+        text = path.read_text(encoding="utf-8")
+        assert "\n---\n" in text and "## " in text, f"{path.name}: English, then French after ---"

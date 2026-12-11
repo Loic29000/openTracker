@@ -120,7 +120,8 @@ GPL. Everyone runs their own copy at home.
 > [!NOTE]
 > The first time, Windows SmartScreen may say "Windows protected your PC" because the program
 > isn't signed: *More info* → *Run anyway*. All the source is here, and each release is built by
-> GitHub Actions from a tag ([workflow](.github/workflows/release.yml)).
+> GitHub Actions from this repository ([workflow](.github/workflows/release.yml)), with its notes
+> kept in [docs/releases](docs/releases).
 
 To update, turn on **Automatic updates** in **Settings › Tools**: a new version is downloaded
 from this project's GitHub releases, checked against the SHA-256 fingerprint GitHub publishes,
@@ -270,6 +271,8 @@ Stats by street (`bet_f`, `fvb_t`…), fold versus bet size (`fv_small`, `fv_med
 | Release | Theme |
 |---|---|
 | v1.0.0 | First public release: HUD, analysis app, study tools, 14 languages |
+| v1.1.0 | Every game format (Expresso, sit and go, tournaments), session limits, automatic notes, calendar |
+| v1.2.0 | Automatic updates |
 | next | Translations reviewed by native speakers (help welcome, see [CONTRIBUTING](CONTRIBUTING.md)) |
 | later | Ideas from the community: tell us in the [issues](https://github.com/loic29000/openTracker/issues/new/choose) |
 
