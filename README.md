@@ -273,6 +273,7 @@ Stats by street (`bet_f`, `fvb_t`…), fold versus bet size (`fv_small`, `fv_med
 | v1.0.0 | First public release: HUD, analysis app, study tools, 14 languages |
 | v1.1.0 | Every game format (Expresso, sit and go, tournaments), session limits, automatic notes, calendar |
 | v1.2.0 | Automatic updates |
+| v1.2.1 | Yellow dot on Settings when a new version is out |
 | next | Translations reviewed by native speakers (help welcome, see [CONTRIBUTING](CONTRIBUTING.md)) |
 | later | Ideas from the community: tell us in the [issues](https://github.com/loic29000/openTracker/issues/new/choose) |
 

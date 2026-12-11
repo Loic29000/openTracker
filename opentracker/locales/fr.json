@@ -23,6 +23,7 @@
  "A HUD file holds your panel lines, popup stats, colours, custom stats and automatic note rules: never hands or player names. Importing one replaces those settings; the previous ones are kept in config.before-import.json.": "Un fichier HUD contient tes lignes de panneau, les stats de la popup, les couleurs, les stats perso et les règles de notes automatiques : jamais de mains ni de pseudos. En importer un remplace ces réglages ; les précédents sont gardés dans config.before-import.json.",
  "a limit must be above zero": "une limite doit être supérieure à zéro",
  "A little tighter than against the BTN.": "Un peu plus serré que contre le BTN.",
+ "A new version of openTracker is available": "Une nouvelle version d'openTracker est disponible",
  "a percentage or a ratio needs a denominator": "un pourcentage ou un ratio a besoin d'un dénominateur",
  "A problem?": "Un problème ?",
  "A rule gives a player a short label when their stats meet all its conditions, once each condition has enough opportunities. Labels show as a coloured ◆ on the HUD panel, and in full in the popup and the player sheet. Like every HUD stat, they only describe hands already played.": "Une règle donne à un joueur une courte étiquette quand ses stats remplissent toutes ses conditions, dès que chaque condition a assez d'occasions. Les étiquettes s'affichent en ◆ coloré sur le panneau du HUD, et en entier dans la popup et la fiche joueur. Comme toutes les stats du HUD, elles décrivent seulement des mains déjà jouées.",
