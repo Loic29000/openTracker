@@ -628,9 +628,11 @@ tbody tr.sel td:first-child { box-shadow:inset 3px 0 0 var(--acc); }
       <span id="pfs-stacks" style="display:contents"></span>
       <label id="pfs-payouts-l">Prizes (in order, any unit) <input id="pfs-payouts" type="text" value="50, 30, 20" style="width:160px"></label>
     </div>
+    <div class="filters" id="pfs-icm-ko" style="display:none"><span id="pfs-icm-bounties" style="display:contents"></span></div>
     <div class="filters" id="pfs-ko" style="display:none"><span id="pfs-bounties" style="display:contents"></span></div>
     <p class="note" id="pfs-icm-note" style="display:none">Every player still in the tournament must be at this table: ICM shares
-      the prizes among the stacks entered here.</p>
+      the prizes among the stacks entered here. In a knockout tournament, enter each bounty in the unit of the prizes (0 if
+      there is none): what busting that player pays you right away, added to the ICM equity.</p>
     <p class="note" id="pfs-ko-note" style="display:none">Each bounty is what busting that player pays you right away, in big
       blinds worth of chips. You can only bust a player you cover, so a bounty counts only against a stack no bigger than
       yours. Results are in chips, bounties included, without ICM.</p>
@@ -649,6 +651,8 @@ tbody tr.sel td:first-child { box-shadow:inset 3px 0 0 var(--acc); }
       play the equilibrium. Keys: P or C to push or call, F to fold, Enter for the next spot. Refused while a Winamax table is open.</p>
     <p class="note" id="trn-icm-note" style="display:none">With ICM, each spot is a sit and go or a final table with its own
       stacks, and results are counted in % of the prize pool. Each table is computed the first time it comes up, then instantly.</p>
+    <p class="note" id="trn-icmko-note" style="display:none">Bounties are shown in % of the prize pool: what busting that
+      player pays you right away, added to your ICM equity. You can only bust a player you cover.</p>
     <p class="note" id="trn-ko-note" style="display:none">In a knockout tournament, busting a player pays their bounty right
       away. Each bounty is shown in big blinds worth of chips: what you collect when you bust that player. You can only bust
       a player you cover, so bounties make you call and push wider against shorter stacks. Results are in chips, bounties
@@ -656,7 +660,8 @@ tbody tr.sel td:first-child { box-shadow:inset 3px 0 0 var(--acc); }
     <div class="filters">
       <label>Results in <select id="trn-model"><option value="chips">Chips (same stack for everyone)</option>
         <option value="icm">ICM (each stack and the prizes)</option>
-        <option value="bounty">Bounties (knockout tournaments)</option></select></label>
+        <option value="bounty">Bounties (knockout tournaments)</option>
+        <option value="icm_bounty">ICM and bounties (knockout tournaments, late)</option></select></label>
       <label>Game <select id="trn-game"><option value="hu">Heads-up</option><option value="expresso">Expresso (3 players)</option>
         <option value="sng" selected>Sit and go (6 players)</option><option value="mtt">Tournament (9 players)</option></select></label>
       <label>Level <select id="trn-level"><option value="easy">Easy</option><option value="medium" selected>Medium</option><option value="hard">Hard</option></select></label>
@@ -2064,10 +2069,15 @@ function pfStacks() {
       <input type="number" min="1" max="50" step="0.5" value="${esc(old[i] || v)}" style="width:72px"></label>`).join("");
     $("#pfs-payouts").value = PF_PRIZES[n] || "50, 30, 20";
   }
-  const oldB = [...$("#pfs-bounties").querySelectorAll("input")].map(i => i.value);
-  if (oldB.length !== n)
-    $("#pfs-bounties").innerHTML = names.map((p, i) => `<label>${esc(t("{seat} bounty (bb)", {seat: p}))}
-      <input type="number" min="0" max="100" step="0.5" value="${esc(oldB[i] || "3")}" style="width:72px"></label>`).join("");
+  $("#pfs-icm-ko").style.display = icm ? "" : "none";
+  const bountyInputs = (id, label, def) => {
+    const old = [...$(id).querySelectorAll("input")].map(i => i.value);
+    if (old.length !== n)
+      $(id).innerHTML = names.map((p, i) => `<label>${esc(label(p))}
+        <input type="number" min="0" step="0.5" value="${esc(old[i] || def)}" style="width:72px"></label>`).join("");
+  };
+  bountyInputs("#pfs-bounties", p => t("{seat} bounty (bb)", {seat: p}), "3");
+  bountyInputs("#pfs-icm-bounties", p => t("{seat} bounty (prize unit)", {seat: p}), "0");
 }
 async function loadPushfold() {
   if (!$("#pfs-players").options.length) {
@@ -2084,7 +2094,7 @@ async function drawPushfold() {
     const model = $("#pfs-model").value, list = id => [...$(id).querySelectorAll("input")].map(i => i.value).join(",");
     c = await api("equity/pushfold", {players: $("#pfs-players").value, stack: $("#pfs-stack").value, ante: $("#pfs-ante").value,
       seat: $("#pfs-seat").value, ...(call ? {against: $("#pfs-against").value} : {}),
-      ...(model === "icm" ? {stacks: list("#pfs-stacks"), payouts: $("#pfs-payouts").value} : {}),
+      ...(model === "icm" ? {stacks: list("#pfs-stacks"), payouts: $("#pfs-payouts").value, bounties: list("#pfs-icm-bounties")} : {}),
       ...(model === "bounty" ? {stacks: list("#pfs-stacks"), bounties: list("#pfs-bounties")} : {})});
     showLock("pfs"); $("#pfs-body").style.display = "";
   } catch (e) {
@@ -2115,7 +2125,7 @@ $("#pfs-go").onclick = drawPushfold;
 
 // ---------------- trainer ----------------
 const TRN = {spot: null, done: false, right: 0, total: 0, lost: 0, timer: null, next: null, nextKey: ""};
-const trnIcm = () => $("#trn-model").value === "icm";
+const trnIcm = () => $("#trn-model").value.startsWith("icm");
 const trnUnit = (v, icm) => icm ? t("{value} % of the prize pool", {value: v}) : `${v} bb`;
 function trnScore() {
   $("#trn-score").textContent = TRN.total ? t("{right}/{total} right ({pct} %) · EV given away: {lost}", {right: TRN.right,
@@ -2130,6 +2140,7 @@ function trnGames() {
   $("#trn-game").value = games.some(g => g[0] === keep) ? keep : "sng";
   $("#trn-icm-note").style.display = icm ? "" : "none";
   $("#trn-ko-note").style.display = ko ? "" : "none";
+  $("#trn-icmko-note").style.display = $("#trn-model").value === "icm_bounty" ? "" : "none";
 }
 function trnQuery() {
   return {model: $("#trn-model").value, game: $("#trn-game").value, level: $("#trn-level").value, situation: $("#trn-situation").value};
@@ -2162,7 +2173,10 @@ async function trnNext() {
   const ante = +(s.ante * 100).toFixed(1);
   const table = s.unit === "icm"
     ? `${t("{players} players left · prizes {prizes} · ante {ante} % of the big blind", {players: s.players, prizes: s.prizes.map(p => `${+p.toFixed(1)} %`).join(" / "), ante})}<br>`
-      + s.positions.map((p, i) => p === s.seat ? `<b>${esc(p)} ${s.stacks[i]} bb</b>` : `${esc(p)} ${s.stacks[i]} bb`).join(" · ")
+      + s.positions.map((p, i) => { const txt = esc(s.bounties
+          ? t("{seat} {stack} bb (bounty {bounty} % of the prize pool)", {seat: p, stack: s.stacks[i], bounty: +s.bounties[i].toFixed(2)})
+          : `${p} ${s.stacks[i]} bb`);
+          return p === s.seat ? `<b>${txt}</b>` : txt; }).join(" · ")
       + `<br>${esc(t("Your ICM equity: {value}", {value: trnUnit(s.equity.toFixed(1), true)}))}`
     : s.bounties
     ? `${esc(t("{players} players · ante {ante} % of the big blind", {players: s.players, ante}))}<br>`

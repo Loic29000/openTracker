@@ -92,9 +92,10 @@ class Spot:
     `stacks`: each seat's chips in big blinds, blinds and ante included.
     `payouts`: None for chip EV; otherwise the prizes (shares of the prize
     pool) and every result is valued by ICM instead of chips.
-    `bounties`: knockout tournaments, chip EV only: what busting each seat
-    pays, in big blinds worth of chips. Only a player who covers the other
-    (as many chips or more) can bust them and collect it."""
+    `bounties`: knockout tournaments: what busting each seat pays, in big
+    blinds worth of chips, or with ICM in shares of the prize pool (money,
+    added to the ICM equity). Only a player who covers the other (as many
+    chips or more) can bust them and collect it."""
 
     def __init__(self, players: int, stack: float, ante: float,
                  stacks: list[float] | None = None, payouts: list[float] | None = None,
@@ -255,7 +256,8 @@ def solve(players: int, stack: float, ante: float,
 
     Without `stacks`, every seat has `stack`; without `payouts`, results are
     in chips. With payouts, every result is valued by ICM. With bounties
-    (one per seat, in bb), busting a player also wins their bounty."""
+    (one per seat, in bb, or with payouts in the unit of the payouts),
+    busting a player also wins their bounty."""
     if not 2 <= players <= MAX_PLAYERS:
         raise ValueError(f"2 to {MAX_PLAYERS} players")
     if not 0 <= ante <= 0.5:
@@ -275,9 +277,18 @@ def solve(players: int, stack: float, ante: float,
         stack = min(stacks)
     prizes = normalise_payouts(payouts, players)
     if bounties:
-        if prizes or len(bounties) != players or not all(0 <= b <= MAX_BOUNTY for b in bounties):
-            raise ValueError(f"one bounty per seat, from 0 to {MAX_BOUNTY:g} big blinds, without ICM")
-        bounties = tuple(round(b * 10) / 10 for b in bounties)
+        if len(bounties) != players or any(b < 0 for b in bounties):
+            raise ValueError("one bounty per seat")
+        if prizes:
+            # in the unit of the prizes: as a share of the prize pool, like the ICM equities
+            total = sum(payouts)
+            if any(b > total for b in bounties):
+                raise ValueError("a bounty bigger than the prize pool")
+            bounties = tuple(round(b / total, 6) for b in bounties)
+        else:
+            if any(b > MAX_BOUNTY for b in bounties):
+                raise ValueError(f"bounties from 0 to {MAX_BOUNTY:g} big blinds")
+            bounties = tuple(round(b * 10) / 10 for b in bounties)
         if not any(bounties):
             bounties = None
     key = (players, stack, ante, stacks, prizes) + ((bounties,) if bounties else ())
@@ -333,7 +344,8 @@ def chart(players: int, stack: float, ante: float, seat: int, against: int | Non
     scale, digits = (100, 3) if icm else (1, 3)
     return {
         "players": players, "stack": spot.stack, "ante": ante, "positions": names,
-        "stacks": spot.stacks, "unit": "icm" if icm else "bb", "bounties": spot.bounties,
+        "stacks": spot.stacks, "unit": "icm" if icm else "bb",
+        "bounties": None if not spot.bounties else [round(100 * b, 2) for b in spot.bounties] if icm else spot.bounties,
         "equities": [round(100 * v, 2) for v in spot.now] if icm else None,
         "seat": names[seat], "against": names[against] if against is not None else None,
         "cells": [{"hand": CLASSES[h], "freq": round(freq[h], 3), "ev": round(scale * ev[h], digits)} for h in range(169)],
@@ -362,6 +374,9 @@ ICM_GAMES = {
     "mtt": ((4, 5, 6, 7, 8, 9), (30, 20, 14, 10, 8, 6, 5, 4, 3), (3, 25), 0.125),
 }
 ICM_TABLES = 12
+# ICM with bounties (progressive knockout, late): each player's bounty is
+# drawn from 1 to 5 % of the prize pool still to play for, a little more for big stacks.
+ICM_KO_GAMES = ICM_GAMES
 # the same, in shares of the prize pool
 ICM_LEVELS = {"easy": 0.005, "medium": 0.0015, "hard": 0.0}
 
@@ -383,6 +398,15 @@ def ko_table(game: str, number: int) -> tuple[int, list[float], list[float], flo
     stacks = [rng.randrange(2 * low, 2 * high + 1) / 2 for _ in range(players)]
     bounties = [rng.randrange(2, 13) / 2 + (1 if x > 20 else 0) for x in stacks]
     return players, stacks, bounties, ante
+
+
+def icm_ko_table(game: str, number: int) -> tuple[int, list[float], list[float], list[float], float]:
+    """Table `number` of an ICM knockout game: players, stacks, prizes, bounties (same unit as the prizes), ante."""
+    players, stacks, prizes, ante = icm_table(game, number)
+    rng = random.Random(f"opentracker-icm-ko-{game}-{number}")
+    total = sum(prizes)
+    bounties = [round(total * (rng.randrange(2, 11) / 200 + (0.01 if x > 15 else 0)), 2) for x in stacks]
+    return players, stacks, prizes, bounties, ante
 
 
 def icm_table(game: str, number: int) -> tuple[int, list[float], list[float], float]:
@@ -415,12 +439,16 @@ def trainer_spot(game: str, level: str, situation: str, rng: random.Random | Non
     with a stack per player, EV in % of the prize pool; "bounty": a knockout
     table with a stack and a bounty per player, EV in bb."""
     rng = rng or random.Random()
-    icm, ko = model == "icm", model == "bounty"
+    icm, ko = model in ("icm", "icm_bounty"), model == "bounty"
     games = ICM_GAMES if icm else KO_GAMES if ko else GAMES
-    if (model not in ("chips", "icm", "bounty") or game not in games
+    if (model not in ("chips", "icm", "bounty", "icm_bounty") or game not in games
             or level not in LEVELS or situation not in ("push", "call", "both")):
         raise ValueError("unknown trainer setting")
-    if icm:
+    if model == "icm_bounty":
+        players, stacks, prizes, bounties, ante = icm_ko_table(game, rng.randrange(ICM_TABLES))
+        spot = solve(players, min(stacks), ante, stacks, prizes, bounties)
+        stack = None
+    elif icm:
         players, stacks, prizes, ante = icm_table(game, rng.randrange(ICM_TABLES))
         spot = solve(players, min(stacks), ante, stacks, prizes)
         stack = None
@@ -449,7 +477,7 @@ def trainer_spot(game: str, level: str, situation: str, rng: random.Random | Non
         "game": game, "model": model, "unit": "icm" if icm else "bb",
         "players": players, "stack": stack if stack is not None else spot.stacks[seat], "ante": ante, "kind": kind,
         "stacks": spot.stacks, "prizes": [round(100 * p, 2) for p in spot.payouts] if icm else None,
-        "bounties": spot.bounties,
+        "bounties": None if not spot.bounties else [round(100 * b, 2) for b in spot.bounties] if icm else spot.bounties,
         "equity": round(100 * spot.now[seat], 2) if icm else None,
         "positions": names, "seat": names[seat], "against": names[against] if against is not None else None,
         "hand": CLASSES[cls], "cards": deal(cls, rng),

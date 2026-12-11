@@ -711,10 +711,12 @@ def install(app: AnalysisApp) -> None:
             raise ApiError(HTTPStatus.BAD_REQUEST, _("Give each player a stack from 1 to 50 bb."))
         try:
             bounties = [float(x) for x in (query.get("bounties") or "").replace(";", ",").split(",") if x.strip()] or None
-            if bounties and (payouts or len(bounties) != players or not all(0 <= x <= MAX_BOUNTY for x in bounties)):
+            if bounties and (len(bounties) != players or not all(
+                    0 <= x <= (sum(payouts) if payouts else MAX_BOUNTY) for x in bounties)):
                 raise ValueError
         except ValueError:
-            raise ApiError(HTTPStatus.BAD_REQUEST, _("Give each player a bounty from 0 to 100 bb."))
+            raise ApiError(HTTPStatus.BAD_REQUEST, _("Give each player a bounty up to the whole prize pool, in the unit of the prizes.")
+                           if payouts else _("Give each player a bounty from 0 to 100 bb."))
         try:
             return "json", chart(players, stack, ante, seat, against, stacks, payouts, bounties)
         except ValueError:

@@ -178,7 +178,7 @@ def test_bounties():
     assert spot.lose[0, 1][1] == base.lose[0, 1][1]        # seat 1 cannot bust seat 0
     assert spot.win[0, 2][0] == base.win[0, 2][0] + 5 and spot.lose[0, 2][2] == base.lose[0, 2][2] + 3  # equal stacks
     with pytest.raises(ValueError):
-        pf.solve(3, 10, 0, payouts=[65, 35], bounties=[1, 1, 1])  # bounties are counted in chips, not ICM
+        pf.solve(3, 10, 0, payouts=[65, 35], bounties=[1, 1, 200])  # more than the prize pool
     with pytest.raises(ValueError):
         pf.solve(3, 10, 0, bounties=[1, 1])
 
@@ -207,7 +207,21 @@ def test_bounty_chart_route(tmp_path):
     assert c["bounties"] == [3, 3, 3] and c["unit"] == "bb"
     _, plain = app.handle("GET", "/api/equity/pushfold", {**q, "bounties": ""}, None)
     assert plain["bounties"] is None and c["range"] > plain["range"]  # the BB covers the short stack: calls wider
-    for bad in ({"bounties": "3, 3"}, {"bounties": "3, 3, 300"}, {"payouts": "65, 35"}):
+    for bad in ({"bounties": "3, 3"}, {"bounties": "3, 3, 300"}, {"payouts": "65, 35", "bounties": "5, 5, 150"}):
         with pytest.raises(ApiError) as err:
             app.handle("GET", "/api/equity/pushfold", {**q, **bad}, None)
         assert err.value.status == 400
+
+
+def test_icm_with_bounties():
+    stacks, prizes = [12, 6, 9], [65, 35]
+    icm = pf.solve(3, 10, 0, stacks, prizes)
+    ko = pf.solve(3, 10, 0, stacks, prizes, bounties=[10, 10, 10])  # each bounty: 10 % of the prize pool
+    assert ko.bounties == (0.1, 0.1, 0.1) or list(ko.bounties) == [0.1, 0.1, 0.1]
+    assert ko.win[0, 1][0] == pytest.approx(icm.win[0, 1][0] + 0.1)  # seat 0 covers seat 1
+    assert ko.lose[0, 1][1] == pytest.approx(icm.lose[0, 1][1])      # seat 1 does not cover seat 0
+    assert pf.share(ko.call[1][2]) > pf.share(icm.call[1][2])          # the BB covers the short stack
+    c = pf.chart(3, 10, 0, 2, against=1, stacks=stacks, payouts=prizes, bounties=[10, 10, 10])
+    assert c["unit"] == "icm" and c["bounties"] == [10, 10, 10]
+    s = pf.trainer_spot("sng", "easy", "both", random.Random(5), model="icm_bounty")
+    assert s["unit"] == "icm" and len(s["bounties"]) == s["players"] and all(0 < b < 20 for b in s["bounties"])
