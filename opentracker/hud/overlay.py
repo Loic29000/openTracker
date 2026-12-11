@@ -32,8 +32,9 @@ WINDOW_SEARCH_INTERVAL_S = 1.0
 def stats_filter_args(cfg: dict, hand: Hand) -> dict:
     """Filter arguments of Database.totals for the table of `hand`."""
     filt = cfg.get("stats_filter") or {}
-    return {"max_seats": hand.max_seats, "bb": hand.bb,
-            "seats_mode": filt.get("seats", "all"), "stakes_mode": filt.get("stakes", "all")}
+    return {"max_seats": hand.max_seats, "bb": hand.bb, "game_format": hand.format, "buyin": hand.buyin,
+            "seats_mode": filt.get("seats", "all"), "stakes_mode": filt.get("stakes", "all"),
+            "game_mode": filt.get("game", "same")}
 
 
 # Palette shared with the analysis app (dark theme values)
@@ -164,7 +165,10 @@ def render_shown(shown: list) -> str:
     rows = [f"<tr><td colspan=3 style='font-size:large'><br><b>{_('Hands shown')}</b></td></tr>"]
     for sh in shown:
         color = GREEN if sh.net > 0 else RED if sh.net < 0 else TEXT
-        result = f"{sh.net:+.2f} ({sh.net_bb:+.1f} bb)"
+        if getattr(sh, "format", "cash") == "cash":
+            result = f"{sh.net:+.2f} ({sh.net_bb:+.1f} bb)"
+        else:  # chips: only the big blinds mean something
+            result = f"{sh.net_bb:+.1f} bb"
         board = render_cards(sh.board) if sh.board else f"<span style='color:{FAINT}'>{_('no flop')}</span>"
         rows.append(
             f"<tr><td colspan=3><b>{render_cards(sh.cards)}</b>&nbsp; {board}"
@@ -693,6 +697,12 @@ class HudManager(QObject):
         for hand in hands:
             latest[hand.table] = hand
         for table, hand in latest.items():
+            if hand.tournament_id:
+                # Moved to another table of the same tournament: the old one is gone
+                for other in [t for t, h in self.tables.items() if t != table and h.last_hand
+                              and h.last_hand.tournament_id == hand.tournament_id]:
+                    self.tables.pop(other).close()
+                    log.info("table closed: %s (moved to %s)", other, table)
             hud = self.tables.get(table)
             if hud is None:
                 hud = TableHud(self, table, hand.max_seats)
@@ -718,6 +728,8 @@ class HudManager(QObject):
     def reload_config(self, cfg: dict) -> None:
         self.cfg.clear()
         self.cfg.update(cfg)
+        formats = cfg.get("game_formats")
+        self.watcher.formats = set(formats) if formats is not None else None
         self.refresh_all()
         log.info("configuration reloaded")
 

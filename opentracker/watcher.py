@@ -56,13 +56,12 @@ def _is_history_file(path: Path) -> bool:
 
 class HistoryWatcher:
     def __init__(self, db: Database, directories: list[Path], diagnostics: "Diagnostics | None" = None,
-                 include_tournaments: bool = False, include_play_money: bool = False):
+                 formats=None, include_play_money: bool = False):
         self.db = db
         self.directories = [Path(d) for d in directories]
         self.diagnostics = diagnostics
-        # Tournament hands are in chips: by default they are kept out of the
-        # cash-game stats.
-        self.include_tournaments = include_tournaments
+        # Game formats to import (cash, expresso, sng, mtt); None = all
+        self.formats = set(formats) if formats is not None else None
         # Same for play money
         self.include_play_money = include_play_money
         self._done_sizes: dict[str, int] = {}  # size already fully read, per file
@@ -108,8 +107,8 @@ class HistoryWatcher:
         text = data[:consumed].decode("utf-8-sig", errors="replace")
         on_error = self.diagnostics.parse_error if self.diagnostics else None
         hands = iter_hands(text, on_error=on_error)
-        if not self.include_tournaments:
-            hands = (h for h in hands if not h.is_tournament)
+        if self.formats is not None:
+            hands = (h for h in hands if h.format in self.formats)
         if not self.include_play_money:
             hands = (h for h in hands if not h.play_money)
         inserted = self.db.add_hands(hands)

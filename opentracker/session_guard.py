@@ -58,7 +58,7 @@ def current_session(db: Database, hero: str, now: datetime | None = None,
     now = now or datetime.now(timezone.utc)
     since = (now - timedelta(hours=24)).astimezone(timezone.utc).replace(tzinfo=None).isoformat()
     rows = db.conn.execute(
-        "SELECT h.played_at, h.table_name, ph.net, ph.net_bb FROM player_hands ph "
+        "SELECT h.played_at, h.table_name, ph.net, ph.net_bb, COALESCE(h.format, 'cash') FROM player_hands ph "
         "JOIN hands h ON h.hand_id = ph.hand_id WHERE ph.player = ? AND h.played_at >= ? "
         "ORDER BY h.played_at, h.hand_id", (hero, since)).fetchall()
     if not rows:
@@ -72,13 +72,16 @@ def current_session(db: Database, hero: str, now: datetime | None = None,
         return None
     s = SessionState(times[first], times[-1])
     tables = set()
-    for (_when, table, net, net_bb) in rows[first:]:
+    for (_when, table, net, net_bb, fmt) in rows[first:]:
         s.hands += 1
+        tables.add(table)
+        if fmt != "cash":
+            # tournament chips are not money: hands and time count, results don't
+            continue
         s.net += net or 0.0
         s.net_bb += net_bb or 0.0
         s.peak_bb = max(s.peak_bb, s.net_bb)
         s.drawdown_bb = max(s.drawdown_bb, s.peak_bb - s.net_bb)
-        tables.add(table)
     s.tables = len(tables)
     return s
 

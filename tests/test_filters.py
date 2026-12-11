@@ -51,7 +51,8 @@ def test_unknown_player_and_filter_args(db):
     assert db.totals(["Personne"], max_seats=6, seats_mode="same")["Personne"]["hands"] == 0
     cfg = copy.deepcopy(DEFAULT_CONFIG)
     hand = next(iter_hands((FIXTURES / "cash_6max.txt").read_text(encoding="utf-8")))
-    assert stats_filter_args(cfg, hand) == {"max_seats": 6, "bb": 0.02, "seats_mode": "all", "stakes_mode": "all"}
+    assert stats_filter_args(cfg, hand) == {"max_seats": 6, "bb": 0.02, "seats_mode": "all", "stakes_mode": "all",
+                                            "game_format": "cash", "buyin": 0.0, "game_mode": "same"}
     cfg["stats_filter"] = {"seats": "same", "stakes": "same"}
     assert stats_filter_args(cfg, hand)["seats_mode"] == "same"
 
@@ -72,7 +73,10 @@ def test_tray_filter_menu_saves_config(tmp_path, monkeypatch):
     tray = Tray(app, manager, [])
     assert tray.filter_actions[("seats", "all")].isChecked()
     tray.filter_actions[("stakes", "same")].trigger()
-    assert load_config()["stats_filter"] == {"seats": "all", "stakes": "same"}
+    assert load_config()["stats_filter"] == {"seats": "all", "stakes": "same", "game": "same"}
+    assert tray.filter_actions[("game", "same")].isChecked()
+    tray.filter_actions[("game", "family")].trigger()
+    assert load_config()["stats_filter"]["game"] == "family"
     assert manager.cfg["stats_filter"]["stakes"] == "same"
     assert tray.filter_actions[("stakes", "same")].isChecked()
     tray.timer.stop()

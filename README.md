@@ -5,7 +5,7 @@
   <img src="docs/hero-light.png" alt="openTracker: free, open-source poker HUD and tracker for Winamax" width="760">
 </picture>
 
-**A free poker HUD and tracker for Winamax cash games. No account, no subscription, your hands stay on your PC.**
+**A free poker HUD and tracker for Winamax: cash games, Expresso, sit and go and tournaments. No account, no subscription, your hands stay on your PC.**
 
 [![Stars](https://img.shields.io/github/stars/loic29000/openTracker?style=flat-square&labelColor=0c0e12&color=21b5a0)](https://github.com/loic29000/openTracker/stargazers)
 [![Release](https://img.shields.io/github/v/release/loic29000/openTracker?style=flat-square&labelColor=0c0e12&color=21b5a0)](https://github.com/loic29000/openTracker/releases/latest)
@@ -58,8 +58,12 @@ GPL. Everyone runs their own copy at home.
   player once their sample is large enough.
 - Session limits: set a loss, win, duration, hand count or drop from your best point, and get a
   Windows notification when the session reaches it. openTracker never closes a table for you.
-- Drag a panel to move it; positions are remembered per table format (6-max, 9-max…).
-- Filter stats by table format and by stakes, from the tray menu.
+- Every game format and table size: cash games (ESCAPE included), Expresso, sit and go and
+  multi-table tournaments, heads-up to 10-max. Tournament tables are found by their tournament
+  number, and the HUD follows you when a multi-table tournament moves you to another table.
+- Drag a panel to move it; positions are remembered per table size (3-max, 6-max, 9-max…).
+- Filter stats by game format (by default the HUD at an Expresso table only uses Expresso hands),
+  by table size and by stakes or buy-in, from the tray menu or the **Settings** tab.
 - Three ready-made HUD layouts (basic, standard, detailed), and export or import a HUD setup to
   share it: the file holds stats, colours and rules, never hands or names.
 
@@ -67,6 +71,9 @@ GPL. Everyone runs their own copy at home.
 
 - A dashboard of your own game: winnings in € and in big blinds (with and without showdown),
   all-in EV, results by position, stakes, format and session.
+- One game format at a time: pick cash games, Expresso, sit and go or multi-table tournaments at
+  the top of the page. Tournament results are counted in chips and big blinds, never mixed with
+  euros, and session limits in € or bb only count cash games.
 - Hand review with filters (position, won/lost, showdown, pot size, starting hand…), a
   street-by-street replayer with pot odds, bet sizes, minimum defence and SPR at each step, and
   export as text (raw or anonymised) or as an image.
@@ -85,7 +92,8 @@ GPL. Everyone runs their own copy at home.
 
 **Study, away from the tables**
 
-- Reference preflop ranges, postflop texture guides and a review of your hands against them.
+- Reference preflop ranges, postflop texture guides and a review of your cash-game hands against
+  them (the ranges assume deep stacks, so tournament hands are left out of the review).
 - An equity calculator. The study tools are **refused while a Winamax table is open**.
 
 **Everyday comfort**
@@ -167,14 +175,14 @@ when the file changes.
 | `min_hands_for_colors` | Hands before colours turn on | `10` |
 | `profile_min_hands` | Hands before the profile badge shows | `50` |
 | `shown_hands_count` | Showdown hands listed in the popup | `8` |
-| `stats_filter` | Table format and stakes filter | all |
+| `stats_filter` | Where the HUD stats come from: `game` (`same`, `family`, `all`), `seats` (`all`, `same`, `hu_apart`), `stakes` (`all`, `same`) | same game format |
 | `player_tags` | The tags offered on right-click | fish, reg, nit, LAG, maniac |
 | `custom_stats` | Your formula stats | *(none)* |
 | `auto_notes`, `show_auto_notes` | Automatic note rules (`null` = the built-in ones) and whether the HUD shows them | built-in, `true` |
 | `session_guard` | Session limits: `enabled`, `loss_eur`, `loss_bb`, `win_eur`, `win_bb`, `drawdown_bb`, `minutes`, `hands` | off |
 | `day_start_hour` | Hour a playing day starts, for the calendar | `5` |
 | `check_updates` | Daily check for a new version: `null` (not asked), `true` or `false` | `null` |
-| `include_tournaments` | Also import tournament hands | `false` |
+| `game_formats` | Formats to import: `cash`, `expresso`, `sng`, `mtt` | all four |
 | `auto_backup`, `backup_interval_hours`, `backup_keep` | Automatic backup | on, 24, 10 |
 | `font_size`, `opacity`, `history_dirs`, `database` | Appearance and paths | |
 

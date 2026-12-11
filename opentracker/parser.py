@@ -5,6 +5,12 @@ like:
 
     Winamax Poker - CashGame - HandId: #123-45-678 - Holdem no limit (0.01€/0.02€) - 2026/11/23 20:30:45 UTC
 
+Tournaments (Expresso, sit and go, multi-table) have their own header and a
+table name that carries the tournament id and table number:
+
+    Winamax Poker - Tournament "Expresso" buyIn: 0.92€ + 0.08€ level: 1 - HandId: #... - Holdem no limit (10/20) - ...
+    Table: 'Expresso(123456789)#0' 3-max (real money) Seat #1 is the button
+
 The parser is deliberately lenient (currency symbols, commas, names with
 spaces) to cope with small format variations.
 """
@@ -41,9 +47,17 @@ _SHOWS_RE = re.compile(r"^(?P<name>.+?) shows \[(?P<cards>[^\]]+)\]")
 _UNCALLED_RE = re.compile(r"^Uncalled bet \((?P<amt>[^)]+)\) returned to (?P<name>.+?)\s*$")
 _SUMMARY_WON_RE = re.compile(r"^Seat \d+: (?P<name>.+?)(?: \([^)]*\))? (?:showed \[[^\]]*\] and )?won (?P<amt>[^\s]+)")
 _CARDS_RE = re.compile(r"\[([^\]]+)\]")
+_TOURNAMENT_RE = re.compile(
+    r'^Tournament "(?P<name>.*)" buyIn: (?P<buyin>.*?)(?: level: (?P<level>\d+))?\s*$'
+)
+_TABLE_TOURNAMENT_RE = re.compile(r"\((?P<id>\d+)\)#(?P<table>\d+)\s*$")
 _POT_RE = re.compile(r"^Total pot (?P<pot>\S+)(?: \| (?:Rake (?P<rake>\S+)|No rake))?")
 # Sections whose unrecognised lines don't matter for the stats
 _IGNORED_SECTIONS = {"summary", "showdown"}
+
+# Game formats, in display order
+FORMATS = ("cash", "expresso", "sng", "mtt")
+TOURNAMENT_FORMATS = ("expresso", "sng", "mtt")
 
 STREETS = ("preflop", "flop", "turn", "river")
 _STREET_NAMES = {
@@ -74,6 +88,33 @@ def parse_amount(text: str | None) -> float:
         return float(cleaned)
     except ValueError:
         return 0.0
+
+
+def parse_buyin(text: str) -> float:
+    """Total buy-in of a tournament header: '0.92€ + 0.08€', '0.92-0.08',
+    '22.5€ + 22.5€ + 5€' (bounty) -> 1.0, 50.0; 'Free', 'Ticket only' -> 0."""
+    total = 0.0
+    for part in re.split(r"\s*\+\s*|(?<=\d)-(?=\d)", text or ""):
+        total += parse_amount(part)
+    return round(total, 2)
+
+
+def game_format(kind: str, table: str = "") -> str:
+    """'cash', 'expresso', 'sng' or 'mtt' from the header and table name.
+
+    Cash games include ESCAPE and the older Go Fast (fast fold). Among
+    tournaments, Expresso is named as such; a sit and go is played on a single
+    table, numbered #0 by Winamax, while multi-table tournaments number their
+    tables from 1."""
+    low = kind.lower()
+    if not low.startswith("tournament"):
+        return "cash"
+    if "expresso" in low:
+        return "expresso"
+    m = _TABLE_TOURNAMENT_RE.search(table)
+    if m and int(m["table"]) == 0:
+        return "sng"
+    return "mtt"
 
 
 @dataclass
@@ -116,18 +157,27 @@ class Hand:
     rake: float = 0.0
     added_money: float = 0.0  # "Escape to Pot" (ESCAPE)
     play_money: bool = False  # "Table: '...' 5-max (play money)"
+    # Tournaments
+    tournament_id: str | None = None
+    tournament_name: str | None = None
+    buyin: float = 0.0  # total, rake and bounty included
+    level: int | None = None
     unknown_lines: list[str] = field(default_factory=list)
     raw: str = ""
 
     @property
     def is_cash(self) -> bool:
-        """Regular cash game or ESCAPE (Winamax's "fast fold" cash game)."""
-        kind = self.kind.lower().replace(" ", "")
-        return "cashgame" in kind or kind.startswith("escape")
+        """Regular cash game, ESCAPE or Go Fast (Winamax's fast fold cash games)."""
+        return not self.is_tournament
 
     @property
     def is_tournament(self) -> bool:
         return self.kind.lower().startswith("tournament")
+
+    @property
+    def format(self) -> str:
+        """'cash', 'expresso', 'sng' or 'mtt'."""
+        return game_format(self.kind, self.table)
 
     @property
     def players(self) -> list[str]:
@@ -190,6 +240,11 @@ def parse_hand(text: str) -> Hand:
         raise ParseError(f"unrecognised header: {lines[0][:80]!r}")
 
     hand = Hand(hand_id=header["id"], kind=header["kind"], game=header["game"], raw=text.strip())
+    tour = _TOURNAMENT_RE.match(header["kind"])
+    if tour:
+        hand.tournament_name = tour["name"]
+        hand.buyin = parse_buyin(tour["buyin"])
+        hand.level = int(tour["level"]) if tour["level"] else None
     stakes = [parse_amount(s) for s in header["stakes"].split("/") if s.strip()]
     if len(stakes) >= 2:
         hand.sb, hand.bb = stakes[-2], stakes[-1]
@@ -222,6 +277,9 @@ def parse_hand(text: str) -> Hand:
             table_m = _TABLE_RE.match(line)
             if table_m:
                 hand.table = table_m["name"]
+                tour_m = _TABLE_TOURNAMENT_RE.search(hand.table)
+                if tour_m and hand.is_tournament:
+                    hand.tournament_id = tour_m["id"]
                 hand.max_seats = int(table_m["max"])
                 hand.play_money = "(play money)" in line
                 if table_m["button"]:

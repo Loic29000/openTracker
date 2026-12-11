@@ -85,7 +85,7 @@ class _Importer(threading.Thread):
         from opentracker.watcher import HistoryWatcher
         db = Database(self.db_path)
         watcher = HistoryWatcher(db, self.dirs, diagnostics.get(),
-                                 include_tournaments=self.cfg.get("include_tournaments", False),
+                                 formats=self.cfg.get("game_formats"),
                                  include_play_money=self.cfg.get("include_play_money", False))
         rounds = 0
         while not self.stop_event.is_set():

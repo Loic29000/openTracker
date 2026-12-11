@@ -1,0 +1,132 @@
+Winamax Poker - Tournament "Expresso" buyIn: 0.92€ + 0.08€ level: 1 - HandId: #900000001-1-1765400000 - Holdem no limit (10/20) - 2026/12/01 20:00:00 UTC
+Table: 'Expresso(900000001)#0' 3-max (real money) Seat #1 is the button
+Seat 1: Hero (500)
+Seat 2: Alpha (500)
+Seat 3: Bravo (500)
+*** ANTE/BLINDS ***
+Alpha posts small blind 10
+Bravo posts big blind 20
+Dealt to Hero [Ah Kd]
+*** PRE-FLOP ***
+Hero raises 20 to 40
+Alpha folds
+Bravo calls 20
+*** FLOP *** [2c 7d 9s]
+Bravo checks
+Hero bets 30
+Bravo folds
+Uncalled bet (30) returned to Hero
+Hero collected 90 from pot
+*** SUMMARY ***
+Total pot 120 | No rake
+Board: [2c 7d 9s]
+Seat 1: Hero (button) won 90
+
+Winamax Poker - Tournament "Expresso" buyIn: 0.92€ + 0.08€ level: 2 - HandId: #900000001-2-1765400060 - Holdem no limit (15/30) - 2026/12/01 20:01:00 UTC
+Table: 'Expresso(900000001)#0' 3-max (real money) Seat #2 is the button
+Seat 1: Hero (550)
+Seat 2: Alpha (490)
+Seat 3: Bravo (460)
+*** ANTE/BLINDS ***
+Bravo posts small blind 15
+Hero posts big blind 30
+Dealt to Hero [Qs Qh]
+*** PRE-FLOP ***
+Alpha raises 460 to 490 and is all-in
+Bravo folds
+Hero calls 460
+*** FLOP *** [3h 8c Td]
+*** TURN *** [3h 8c Td][2s]
+*** RIVER *** [3h 8c Td 2s][5d]
+*** SHOW DOWN ***
+Alpha shows [Ac Jc] (High card : Ace)
+Hero shows [Qs Qh] (One pair : Queens)
+Hero collected 995 from pot
+*** SUMMARY ***
+Total pot 995 | No rake
+Board: [3h 8c Td 2s 5d]
+Seat 2: Alpha (button) showed [Ac Jc] and lost with High card : Ace
+Seat 1: Hero (big blind) showed [Qs Qh] and won 995 with One pair : Queens
+
+Winamax Poker - Tournament "Double or Nothing" buyIn: 1.84€ + 0.16€ level: 4 - HandId: #900000002-7-1765401000 - Holdem no limit (5/25/50) - 2026/12/01 20:20:00 UTC
+Table: 'Double or Nothing(900000002)#0' 6-max (real money) Seat #3 is the button
+Seat 1: Hero (1400)
+Seat 2: Charlie (1600)
+Seat 3: Delta (1500)
+Seat 4: Echo (1500)
+Seat 5: Foxtrot (1000)
+Seat 6: Golf (2000)
+*** ANTE/BLINDS ***
+Hero posts ante 5
+Charlie posts ante 5
+Delta posts ante 5
+Echo posts ante 5
+Foxtrot posts ante 5
+Golf posts ante 5
+Echo posts small blind 25
+Foxtrot posts big blind 50
+Dealt to Hero [9c 9d]
+*** PRE-FLOP ***
+Golf folds
+Hero raises 75 to 125
+Charlie folds
+Delta folds
+Echo folds
+Foxtrot folds
+Uncalled bet (75) returned to Hero
+Hero collected 155 from pot
+*** SUMMARY ***
+Total pot 230 | No rake
+Seat 1: Hero won 155
+
+Winamax Poker - Tournament "Sunday Test" buyIn: 9€ + 9€ + 2€ level: 7 - HandId: #900000003-120-1765402000 - Holdem no limit (60/300/600) - 2026/12/01 21:00:00 UTC
+Table: 'Sunday Test(900000003)#12' 9-max (real money) Seat #5 is the button
+Seat 1: Hero (21000, 9€ bounty)
+Seat 2: Hotel (15000, 9€ bounty)
+Seat 3: India (30000, 13.5€ bounty)
+Seat 5: Juliet (18000, 9€ bounty)
+Seat 6: Kilo (9000, 9€ bounty)
+Seat 7: Lima (24000, 9€ bounty)
+*** ANTE/BLINDS ***
+Hero posts ante 60
+Hotel posts ante 60
+India posts ante 60
+Juliet posts ante 60
+Kilo posts ante 60
+Lima posts ante 60
+Kilo posts small blind 300
+Lima posts big blind 600
+Dealt to Hero [Ks Qs]
+*** PRE-FLOP ***
+Hero raises 900 to 1500
+Hotel folds
+India folds
+Juliet calls 1500
+Kilo folds
+Lima folds
+*** FLOP *** [Kd 6h 2c]
+Hero bets 1200
+Juliet folds
+Uncalled bet (1200) returned to Hero
+Hero collected 4260 from pot
+*** SUMMARY ***
+Total pot 5460 | No rake
+Board: [Kd 6h 2c]
+Seat 1: Hero won 4260
+
+Winamax Poker - Go Fast "Mirage" - HandId: #900000004-5-1765403000 - Holdem no limit (0.01€/0.02€) - 2026/12/01 21:30:00 UTC
+Table: 'Mirage' 2-max (real money) Seat #1 is the button
+Seat 1: Hero (2€)
+Seat 2: Mike (2€)
+*** ANTE/BLINDS ***
+Hero posts small blind 0.01€
+Mike posts big blind 0.02€
+Dealt to Hero [Jh Th]
+*** PRE-FLOP ***
+Hero raises 0.04€ to 0.06€
+Mike folds
+Uncalled bet (0.04€) returned to Hero
+Hero collected 0.04€ from pot
+*** SUMMARY ***
+Total pot 0.08€ | No rake
+Seat 1: Hero won 0.04€

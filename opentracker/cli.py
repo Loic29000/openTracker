@@ -27,7 +27,7 @@ def _history_dirs(cfg: dict, override: list[str] | None) -> list[Path]:
 
 def make_watcher(db: Database, dirs: list[Path], diag, cfg: dict) -> HistoryWatcher:
     return HistoryWatcher(db, dirs, diag,
-                          include_tournaments=cfg.get("include_tournaments", False),
+                          formats=cfg.get("game_formats"),
                           include_play_money=cfg.get("include_play_money", False))
 
 
