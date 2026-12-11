@@ -644,9 +644,14 @@ tbody tr.sel td:first-child { box-shadow:inset 3px 0 0 var(--acc); }
       play the equilibrium. Keys: P or C to push or call, F to fold, Enter for the next spot. Refused while a Winamax table is open.</p>
     <p class="note" id="trn-icm-note" style="display:none">With ICM, each spot is a sit and go or a final table with its own
       stacks, and results are counted in % of the prize pool. Each table is computed the first time it comes up, then instantly.</p>
+    <p class="note" id="trn-ko-note" style="display:none">In a knockout tournament, busting a player pays their bounty right
+      away. Each bounty is shown in big blinds worth of chips: what you collect when you bust that player. You can only bust
+      a player you cover, so bounties make you call and push wider against shorter stacks. Results are in chips, bounties
+      included, without ICM. Each table is computed the first time it comes up, then instantly.</p>
     <div class="filters">
       <label>Results in <select id="trn-model"><option value="chips">Chips (same stack for everyone)</option>
-        <option value="icm">ICM (each stack and the prizes)</option></select></label>
+        <option value="icm">ICM (each stack and the prizes)</option>
+        <option value="bounty">Bounties (knockout tournaments)</option></select></label>
       <label>Game <select id="trn-game"><option value="hu">Heads-up</option><option value="expresso">Expresso (3 players)</option>
         <option value="sng" selected>Sit and go (6 players)</option><option value="mtt">Tournament (9 players)</option></select></label>
       <label>Level <select id="trn-level"><option value="easy">Easy</option><option value="medium" selected>Medium</option><option value="hard">Hard</option></select></label>
@@ -2105,12 +2110,14 @@ function trnScore() {
     total: TRN.total, pct: Math.round(100 * TRN.right / TRN.total), lost: trnUnit(TRN.lost.toFixed(2), trnIcm())}) : "";
 }
 function trnGames() {
-  const icm = trnIcm(), keep = $("#trn-game").value;
+  const icm = trnIcm(), ko = $("#trn-model").value === "bounty", keep = $("#trn-game").value;
   const games = icm ? [["sng", t("Sit and go: 3 to 6 players left, 2 paid")], ["mtt", t("Final table: 4 to 9 players left")]]
+    : ko ? [["sng", t("Knockout table, 6 players")], ["mtt", t("Knockout table, 9 players")]]
     : [["hu", t("Heads-up")], ["expresso", t("Expresso (3 players)")], ["sng", t("Sit and go (6 players)")], ["mtt", t("Tournament (9 players)")]];
   $("#trn-game").innerHTML = games.map(([v, l]) => `<option value="${v}">${esc(l)}</option>`).join("");
   $("#trn-game").value = games.some(g => g[0] === keep) ? keep : "sng";
   $("#trn-icm-note").style.display = icm ? "" : "none";
+  $("#trn-ko-note").style.display = ko ? "" : "none";
 }
 function trnQuery() {
   return {model: $("#trn-model").value, game: $("#trn-game").value, level: $("#trn-level").value, situation: $("#trn-situation").value};
@@ -2145,6 +2152,10 @@ async function trnNext() {
     ? `${t("{players} players left · prizes {prizes} · ante {ante} % of the big blind", {players: s.players, prizes: s.prizes.map(p => `${+p.toFixed(1)} %`).join(" / "), ante})}<br>`
       + s.positions.map((p, i) => p === s.seat ? `<b>${esc(p)} ${s.stacks[i]} bb</b>` : `${esc(p)} ${s.stacks[i]} bb`).join(" · ")
       + `<br>${esc(t("Your ICM equity: {value}", {value: trnUnit(s.equity.toFixed(1), true)}))}`
+    : s.bounties
+    ? `${esc(t("{players} players · ante {ante} % of the big blind", {players: s.players, ante}))}<br>`
+      + s.positions.map((p, i) => { const txt = esc(t("{seat} {stack} bb (bounty {bounty} bb)", {seat: p, stack: s.stacks[i], bounty: s.bounties[i]}));
+          return p === s.seat ? `<b>${txt}</b>` : txt; }).join(" · ")
     : esc(t("{players} players · {stack} bb each · ante {ante} % of the big blind", {players: s.players, stack: s.stack, ante}));
   $("#trn-spot").innerHTML = `<p class="note">${table}</p><b>${esc(s.kind === "push"
     ? t("Everyone folds to you in the {seat}.", {seat: s.seat})

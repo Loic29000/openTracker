@@ -91,13 +91,18 @@ class Spot:
 
     `stacks`: each seat's chips in big blinds, blinds and ante included.
     `payouts`: None for chip EV; otherwise the prizes (shares of the prize
-    pool) and every result is valued by ICM instead of chips."""
+    pool) and every result is valued by ICM instead of chips.
+    `bounties`: knockout tournaments, chip EV only: what busting each seat
+    pays, in big blinds worth of chips. Only a player who covers the other
+    (as many chips or more) can bust them and collect it."""
 
     def __init__(self, players: int, stack: float, ante: float,
-                 stacks: list[float] | None = None, payouts: list[float] | None = None):
+                 stacks: list[float] | None = None, payouts: list[float] | None = None,
+                 bounties: list[float] | None = None):
         self.players, self.stack, self.ante = players, stack, ante
         self.stacks = list(stacks) if stacks else [stack] * players
         self.payouts = list(payouts) if payouts else None
+        self.bounties = list(bounties) if bounties else None
         n = players
         self.posts = [min(c, s) for c, s in zip(posts(players, ante), self.stacks)]
         # push[p][h]: frequency of pushing h when folded to seat p (the BB never opens)
@@ -134,7 +139,13 @@ class Spot:
                 won, lost = list(base), list(base)
                 won[p], won[j] = s[p] - e + pot, s[j] - e
                 lost[p], lost[j] = s[p] - e, s[j] - e + pot
-                self.win[p, j], self.lose[p, j] = self._value(won), self._value(lost)
+                won, lost = self._value(won), self._value(lost)
+                if self.bounties:
+                    if s[j] <= s[p]:  # p covers j: j is out when losing
+                        won[p] += self.bounties[j]
+                    if s[p] <= s[j]:
+                        lost[j] += self.bounties[p]
+                self.win[p, j], self.lose[p, j] = won, lost
         self.now = self._value(self.stacks) if self.payouts else None
 
     def pot(self, p: int, j: int) -> float:
@@ -213,6 +224,7 @@ def rounds_for(players: int) -> int:
 
 SOLVER_VERSION = 1  # bump when the model changes: solutions saved on disk are then recomputed
 MAX_SEAT_STACK = 50.0  # when every seat has its own stack
+MAX_BOUNTY = 100.0  # bb
 _lock = threading.Lock()
 _memory: dict[tuple, Spot] = {}
 
@@ -236,12 +248,14 @@ def normalise_payouts(payouts: list[float] | None, players: int) -> tuple[float,
 
 
 def solve(players: int, stack: float, ante: float,
-          stacks: list[float] | None = None, payouts: list[float] | None = None) -> Spot:
+          stacks: list[float] | None = None, payouts: list[float] | None = None,
+          bounties: list[float] | None = None) -> Spot:
     """Equilibrium of a table. A spot is solved once (a few seconds at 9
     players), then kept in memory and in the openTracker folder.
 
     Without `stacks`, every seat has `stack`; without `payouts`, results are
-    in chips. With payouts, every result is valued by ICM."""
+    in chips. With payouts, every result is valued by ICM. With bounties
+    (one per seat, in bb), busting a player also wins their bounty."""
     if not 2 <= players <= MAX_PLAYERS:
         raise ValueError(f"2 to {MAX_PLAYERS} players")
     if not 0 <= ante <= 0.5:
@@ -260,15 +274,21 @@ def solve(players: int, stack: float, ante: float,
     else:
         stack = min(stacks)
     prizes = normalise_payouts(payouts, players)
-    key = (players, stack, ante, stacks, prizes)
+    if bounties:
+        if prizes or len(bounties) != players or not all(0 <= b <= MAX_BOUNTY for b in bounties):
+            raise ValueError(f"one bounty per seat, from 0 to {MAX_BOUNTY:g} big blinds, without ICM")
+        bounties = tuple(round(b * 10) / 10 for b in bounties)
+        if not any(bounties):
+            bounties = None
+    key = (players, stack, ante, stacks, prizes) + ((bounties,) if bounties else ())
     extra = ""
-    if stacks or prizes:
+    if stacks or prizes or bounties:
         import hashlib
-        extra = "_" + hashlib.sha1(repr((stacks, prizes)).encode()).hexdigest()[:16]
+        extra = "_" + hashlib.sha1(repr((stacks, prizes) + ((bounties,) if bounties else ())).encode()).hexdigest()[:16]
     with _lock:
         if key in _memory:
             return _memory[key]
-        spot = Spot(players, stack, ante, stacks, prizes)
+        spot = Spot(players, stack, ante, stacks, prizes, bounties)
         path = _cache_file(players, stack, ante, extra) if extra else _cache_file(players, stack, ante)
         try:
             saved = json.loads(path.read_text(encoding="utf-8")) if path else None
@@ -276,7 +296,7 @@ def solve(players: int, stack: float, ante: float,
             spot.call = {int(p): {int(j): v for j, v in row.items()} for p, row in saved["call"].items()}
             spot.evaluate()
         except (OSError, ValueError, KeyError, TypeError, AttributeError):
-            spot = Spot(players, stack, ante, stacks, prizes).solve(rounds_for(players))
+            spot = Spot(players, stack, ante, stacks, prizes, bounties).solve(rounds_for(players))
             if path:
                 try:
                     path.parent.mkdir(parents=True, exist_ok=True)
@@ -345,6 +365,25 @@ ICM_TABLES = 12
 ICM_LEVELS = {"easy": 0.005, "medium": 0.0015, "hard": 0.0}
 
 
+# Knockout spots: players, stacks drawn, ante. Each player has a bounty drawn
+# from 1 to 6 bb (what busting them pays right away), a little more for big
+# stacks, who have usually collected bounties already.
+KO_GAMES = {
+    "sng": (6, (3, 25), 0.125),
+    "mtt": (9, (3, 25), 0.125),
+}
+KO_TABLES = 12
+
+
+def ko_table(game: str, number: int) -> tuple[int, list[float], list[float], float]:
+    """Table `number` of a knockout trainer game: players, stacks, bounties, ante."""
+    players, (low, high), ante = KO_GAMES[game]
+    rng = random.Random(f"opentracker-ko-{game}-{number}")
+    stacks = [rng.randrange(2 * low, 2 * high + 1) / 2 for _ in range(players)]
+    bounties = [rng.randrange(2, 13) / 2 + (1 if x > 20 else 0) for x in stacks]
+    return players, stacks, bounties, ante
+
+
 def icm_table(game: str, number: int) -> tuple[int, list[float], list[float], float]:
     """Table `number` of an ICM trainer game: players, stacks, prizes, ante."""
     counts, prizes, (low, high), ante = ICM_GAMES[game]
@@ -372,16 +411,22 @@ def trainer_spot(game: str, level: str, situation: str, rng: random.Random | Non
                  model: str = "chips") -> dict:
     """A random push/fold question and its answer (EV of each choice).
     model "chips": equal stacks, EV in bb; "icm": a sit and go or final table
-    with a stack per player, EV in % of the prize pool."""
+    with a stack per player, EV in % of the prize pool; "bounty": a knockout
+    table with a stack and a bounty per player, EV in bb."""
     rng = rng or random.Random()
-    icm = model == "icm"
-    if (model not in ("chips", "icm") or game not in (ICM_GAMES if icm else GAMES)
+    icm, ko = model == "icm", model == "bounty"
+    games = ICM_GAMES if icm else KO_GAMES if ko else GAMES
+    if (model not in ("chips", "icm", "bounty") or game not in games
             or level not in LEVELS or situation not in ("push", "call", "both")):
         raise ValueError("unknown trainer setting")
     if icm:
         players, stacks, prizes, ante = icm_table(game, rng.randrange(ICM_TABLES))
         spot = solve(players, min(stacks), ante, stacks, prizes)
         stack = None
+    elif ko:
+        players, stacks, bounties, ante = ko_table(game, rng.randrange(KO_TABLES))
+        spot = solve(players, min(stacks), ante, stacks, bounties=bounties)
+        stack, prizes = None, None
     else:
         players, offered, ante = GAMES[game]
         stack = float(rng.choice(list(offered)))
@@ -403,6 +448,7 @@ def trainer_spot(game: str, level: str, situation: str, rng: random.Random | Non
         "game": game, "model": model, "unit": "icm" if icm else "bb",
         "players": players, "stack": stack if stack is not None else spot.stacks[seat], "ante": ante, "kind": kind,
         "stacks": spot.stacks, "prizes": [round(100 * p, 2) for p in spot.payouts] if icm else None,
+        "bounties": spot.bounties,
         "equity": round(100 * spot.now[seat], 2) if icm else None,
         "positions": names, "seat": names[seat], "against": names[against] if against is not None else None,
         "hand": CLASSES[cls], "cards": deal(cls, rng),

@@ -163,4 +163,31 @@ def test_icm_trainer_spots():
     with pytest.raises(ValueError):
         pf.trainer_spot("hu", "easy", "push", rng, model="icm")  # heads-up: ICM changes nothing
     with pytest.raises(ValueError):
-        pf.trainer_spot("sng", "easy", "push", rng, model="bounty")
+        pf.trainer_spot("sng", "easy", "push", rng, model="cash")
+
+
+def test_bounties():
+    stacks = [10] * 6
+    plain, ko = pf.solve(6, 10, 0.125, stacks), pf.solve(6, 10, 0.125, stacks, bounties=[3] * 6)
+    assert ko.bounties and plain.bounties is None
+    assert pf.share(ko.call[0][5]) > pf.share(plain.call[0][5]) + 0.1  # a bounty to win: call wider
+    # only a player who covers the other collects the bounty
+    spot = pf.Spot(3, 10, 0, [20, 6, 20], bounties=[3, 4, 5])
+    base = pf.Spot(3, 10, 0, [20, 6, 20])
+    assert spot.win[0, 1][0] == base.win[0, 1][0] + 4      # seat 0 busts seat 1
+    assert spot.lose[0, 1][1] == base.lose[0, 1][1]        # seat 1 cannot bust seat 0
+    assert spot.win[0, 2][0] == base.win[0, 2][0] + 5 and spot.lose[0, 2][2] == base.lose[0, 2][2] + 3  # equal stacks
+    with pytest.raises(ValueError):
+        pf.solve(3, 10, 0, payouts=[65, 35], bounties=[1, 1, 1])  # bounties are counted in chips, not ICM
+    with pytest.raises(ValueError):
+        pf.solve(3, 10, 0, bounties=[1, 1])
+
+
+def test_bounty_trainer_spots():
+    rng = random.Random(3)
+    assert pf.ko_table("mtt", 2) == pf.ko_table("mtt", 2)
+    s = pf.trainer_spot("sng", "easy", "both", rng, model="bounty")
+    assert s["unit"] == "bb" and len(s["bounties"]) == len(s["stacks"]) == s["players"] == 6
+    assert s["best"] == (("push" if s["kind"] == "push" else "call") if s["ev"] > 0 else "fold")
+    with pytest.raises(ValueError):
+        pf.trainer_spot("expresso", "easy", "push", rng, model="bounty")
