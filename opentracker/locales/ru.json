@@ -212,6 +212,7 @@
  "Download it from the GitHub releases page (link in Settings › Tools).": "Скачай её на странице релизов на GitHub (ссылка в Настройки › Инструменты).",
  "Downloading openTracker {version}…": "Скачивается openTracker {version}…",
  "Draws a table in the chosen mode: players, stacks, ante, seat and, with bounties, fixed or progressive (PKO).": "Выбирает случайный стол в выбранном режиме: игроков, стеки, анте, место и, с баунти, фиксированные или прогрессивные (PKO).",
+ "Draws the game, the situation and, with bounties, fixed or progressive (PKO), in the chosen mode and level, then deals a spot.": "Выбирает случайно игру, ситуацию и, с баунти, фиксированные или прогрессивные (PKO), в выбранном режиме и уровне, затем раздаёт руку.",
  "Drop from the session's best point": "Спад от лучшего момента сессии",
  "Duration": "Длительность",
  "EV": "EV",

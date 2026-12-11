@@ -212,6 +212,7 @@
  "Download it from the GitHub releases page (link in Settings › Tools).": "GitHub 릴리스 페이지에서 내려받으세요(링크는 설정 › 도구에 있습니다).",
  "Downloading openTracker {version}…": "openTracker {version} 다운로드 중…",
  "Draws a table in the chosen mode: players, stacks, ante, seat and, with bounties, fixed or progressive (PKO).": "선택한 모드에서 테이블을 무작위로 뽑아: 인원, 스택, 앤티, 자리, 바운티가 있으면 고정 또는 프로그레시브(PKO).",
+ "Draws the game, the situation and, with bounties, fixed or progressive (PKO), in the chosen mode and level, then deals a spot.": "선택한 모드와 난이도에서 게임, 상황, 바운티가 있으면 고정 또는 프로그레시브(PKO)를 뽑은 뒤 핸드를 나눠 줘.",
  "Drop from the session's best point": "세션 최고점 대비 하락",
  "Duration": "기간",
  "EV": "EV",

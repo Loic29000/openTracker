@@ -212,6 +212,7 @@
  "Download it from the GitHub releases page (link in Settings › Tools).": "Ladda ner den från versionssidan på GitHub (länk under Inställningar › Verktyg).",
  "Downloading openTracker {version}…": "Laddar ner openTracker {version}…",
  "Draws a table in the chosen mode: players, stacks, ante, seat and, with bounties, fixed or progressive (PKO).": "Lottar fram ett bord i valt läge: spelare, stackar, ante, plats och, med bounties, fasta eller progressiva (PKO).",
+ "Draws the game, the situation and, with bounties, fixed or progressive (PKO), in the chosen mode and level, then deals a spot.": "Lottar spel, situation och, med bounties, fasta eller progressiva (PKO), i valt läge och nivå, och delar sedan ut en hand.",
  "Drop from the session's best point": "Nedgång från sessionens bästa punkt",
  "Duration": "Varaktighet",
  "EV": "EV",

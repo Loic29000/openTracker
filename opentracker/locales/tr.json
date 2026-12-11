@@ -212,6 +212,7 @@
  "Download it from the GitHub releases page (link in Settings › Tools).": "GitHub'daki sürümler sayfasından indir (bağlantı Ayarlar › Araçlar'da).",
  "Downloading openTracker {version}…": "openTracker {version} indiriliyor…",
  "Draws a table in the chosen mode: players, stacks, ante, seat and, with bounties, fixed or progressive (PKO).": "Seçtiğin modda bir masa çeker: oyuncular, stack'ler, ante, koltuk ve ödüllerle sabit ya da progresif (PKO).",
+ "Draws the game, the situation and, with bounties, fixed or progressive (PKO), in the chosen mode and level, then deals a spot.": "Seçtiğin mod ve seviyede oyunu, durumu ve ödüllerle sabit ya da progresif (PKO) türünü çeker, sonra bir el dağıtır.",
  "Drop from the session's best point": "Seansın en iyi anından düşüş",
  "Duration": "Süre",
  "EV": "EV",

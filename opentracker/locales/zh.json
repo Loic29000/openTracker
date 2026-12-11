@@ -212,6 +212,7 @@
  "Download it from the GitHub releases page (link in Settings › Tools).": "请从 GitHub 的发布页面下载（链接在 设置 › 工具 中）。",
  "Downloading openTracker {version}…": "正在下载 openTracker {version}…",
  "Draws a table in the chosen mode: players, stacks, ante, seat and, with bounties, fixed or progressive (PKO).": "在所选模式下随机抽一张桌：人数、筹码、底注、座位，有赏金时还有固定或累进（PKO）。",
+ "Draws the game, the situation and, with bounties, fixed or progressive (PKO), in the chosen mode and level, then deals a spot.": "在所选模式和难度下随机抽取牌局、局面，有赏金时还有固定或累进（PKO），然后发一手牌。",
  "Drop from the session's best point": "从本会话最高点回落",
  "Duration": "时长",
  "EV": "EV",

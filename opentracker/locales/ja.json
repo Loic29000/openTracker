@@ -212,6 +212,7 @@
  "Download it from the GitHub releases page (link in Settings › Tools).": "GitHub のリリースページからダウンロードしてください (リンクは 設定 › ツール にあります)。",
  "Downloading openTracker {version}…": "openTracker {version} をダウンロード中…",
  "Draws a table in the chosen mode: players, stacks, ante, seat and, with bounties, fixed or progressive (PKO).": "選んだモードでテーブルを抽選します：人数、スタック、アンティ、席、バウンティありなら固定か累進（PKO）。",
+ "Draws the game, the situation and, with bounties, fixed or progressive (PKO), in the chosen mode and level, then deals a spot.": "選んだモードとレベルで、ゲーム、状況、バウンティありなら固定か累進（PKO）を抽選し、ハンドを配ります。",
  "Drop from the session's best point": "セッション最高時点からの下落",
  "Duration": "時間",
  "EV": "EV",

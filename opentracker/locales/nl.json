@@ -212,6 +212,7 @@
  "Download it from the GitHub releases page (link in Settings › Tools).": "Download hem via de releasepagina op GitHub (link in Instellingen › Hulpmiddelen).",
  "Downloading openTracker {version}…": "openTracker {version} wordt gedownload…",
  "Draws a table in the chosen mode: players, stacks, ante, seat and, with bounties, fixed or progressive (PKO).": "Trekt een tafel in de gekozen modus: spelers, stacks, ante, plaats en, met bounty's, vast of progressief (PKO).",
+ "Draws the game, the situation and, with bounties, fixed or progressive (PKO), in the chosen mode and level, then deals a spot.": "Trekt het spel, de situatie en, met bounty's, vast of progressief (PKO), in de gekozen modus en het gekozen niveau, en deelt dan een hand.",
  "Drop from the session's best point": "Daling vanaf het beste punt van de sessie",
  "Duration": "Duur",
  "EV": "EV",

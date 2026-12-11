@@ -686,6 +686,7 @@ tbody tr.sel td:first-child { box-shadow:inset 3px 0 0 var(--acc); }
       <label>Situation <select id="trn-situation"><option value="both">Both</option><option value="push">Push or fold</option><option value="call">Call or fold</option></select></label>
       <label>Timer <select id="trn-timer"><option value="0">Off</option><option value="15">15 s</option><option value="8">8 s</option><option value="4">4 s</option></select></label>
       <button class="b p" id="trn-next">Start</button>
+      <button class="b" id="trn-rand" title="Draws the game, the situation and, with bounties, fixed or progressive (PKO), in the chosen mode and level, then deals a spot.">Random spot</button>
     </div>
     <div id="trn-score" class="note"></div>
     <div id="trn-card" class="card" hidden>
@@ -2220,7 +2221,7 @@ function trnPrefetch() {
 async function trnNext() {
   clearInterval(TRN.timer);
   let s;
-  $("#trn-next").disabled = true;
+  $("#trn-next").disabled = $("#trn-rand").disabled = true;
   const q = trnQuery(), key = JSON.stringify(q);
   const slow = setTimeout(() => { $("#trn-out").innerHTML = `<p class="note">${esc(t("Computing the equilibrium of this table: a few seconds the first time, then instant."))}</p>`; }, 400);
   try {
@@ -2231,7 +2232,7 @@ async function trnNext() {
     TRN.next = null;
     if (showLock("trn", e)) { $("#trn-body").style.display = "none"; return; }
     $("#trn-out").innerHTML = `<p class="err">${esc(e.message)}</p>`; return;
-  } finally { clearTimeout(slow); $("#trn-next").disabled = false; }
+  } finally { clearTimeout(slow); $("#trn-next").disabled = $("#trn-rand").disabled = false; }
   TRN.spot = s; TRN.done = false;
   $("#trn-next").textContent = t("Next spot");
   $("#trn-card").hidden = false;
@@ -2286,6 +2287,18 @@ function trnAnswer(choice) {
   trnScore();
 }
 $("#trn-next").onclick = trnNext;
+// a random setup in the chosen mode and level, bounty type (fixed or PKO) included, then a spot
+function trnRandom() {
+  const pick = list => list[Math.floor(Math.random() * list.length)];
+  const model = $("#trn-model").value, icm = model === "icm", ko = model === "bounty", old = $("#trn-pko").value;
+  if (icm || ko) $("#trn-pko").value = pick(icm ? ["none", "0", "1"] : ["0", "1"]);
+  trnGames();
+  $("#trn-game").value = pick([...$("#trn-game").options].map(o => o.value));
+  $("#trn-situation").value = pick(["push", "call"]);
+  if ($("#trn-pko").value !== old) { TRN.right = TRN.total = TRN.lost = 0; trnScore(); }
+  trnNext();
+}
+$("#trn-rand").onclick = trnRandom;
 $("#trn-model").onchange = () => { if ($("#trn-model").value === "icm") $("#trn-pko").value = "none"; trnGames(); TRN.right = TRN.total = TRN.lost = 0; TRN.next = null; trnScore(); };
 $("#trn-pko").onchange = () => {
   // bounties or not with ICM count in the same unit, but they are not the same game: new score

@@ -212,6 +212,7 @@
  "Download it from the GitHub releases page (link in Settings › Tools).": "Descárgala desde la página de versiones de GitHub (enlace en Ajustes › Herramientas).",
  "Downloading openTracker {version}…": "Descargando openTracker {version}…",
  "Draws a table in the chosen mode: players, stacks, ante, seat and, with bounties, fixed or progressive (PKO).": "Sortea una mesa en el modo elegido: jugadores, stacks, ante, posición y, con recompensas, fijas o progresivas (PKO).",
+ "Draws the game, the situation and, with bounties, fixed or progressive (PKO), in the chosen mode and level, then deals a spot.": "Sortea la partida, la situación y, con recompensas, fijas o progresivas (PKO), en el modo y nivel elegidos, y luego reparte una mano.",
  "Drop from the session's best point": "Caída desde el mejor momento de la sesión",
  "Duration": "Duración",
  "EV": "EV",
