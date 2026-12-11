@@ -514,6 +514,9 @@ class Database:
         sql += " ORDER BY t.started_at DESC, t.tournament_id DESC"
         keys = ("id", "name", "format", "cost", "prize", "rank", "entrants", "started_at", "duration", "ticket")
         rows = [dict(zip(keys, r)) for r in self.conn.execute(sql, args)]
+        if self.rooms:
+            from opentracker.tournaments import tournament_room
+            rows = [r for r in rows if tournament_room(r["id"]) in self.rooms]
         if formats is not None:
             rows = [r for r in rows if r["format"] in formats]
         for r in rows:

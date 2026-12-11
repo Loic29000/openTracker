@@ -40,8 +40,13 @@ def _currency(db) -> str:
     """Money symbol of the cash games shown: € on Winamax, the symbol of the
     first cash hand's header in the other rooms ($ on PokerStars.com...)."""
     row = db.conn.execute("SELECT raw FROM hands WHERE COALESCE(format, 'cash') = 'cash' LIMIT 1").fetchone()
-    first = (row[0] if row else "").split("\n", 1)[0]
-    return "$" if "$" in first else "£" if "£" in first else "€"
+    # the stakes are on the first line, the third one on partypoker and 888poker,
+    # in <gametype> / <currency> on iPoker
+    head = (row[0] if row else "")[:700]
+    head = head if head.startswith(("<ipoker>", "#Game", "*****")) else head.split("\n", 1)[0]
+    if "€" in head or "EUR" in head:
+        return "€"
+    return "$" if "$" in head or "USD" in head else "£" if "£" in head or "GBP" in head else "€"
 
 
 def _float(query: dict, key: str) -> float:

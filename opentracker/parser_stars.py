@@ -1,4 +1,4 @@
-"""Reading PokerStars and GGPoker hand histories (English).
+"""Reading PokerStars, GGPoker and WPN hand histories (English).
 
 Both rooms write the same family of format, close to Winamax's:
 
@@ -9,11 +9,16 @@ Both rooms write the same family of format, close to Winamax's:
     player: raises $0.04 to $0.06
 
 GGPoker (files downloaded from PokerCraft) starts its hands with
-"Poker Hand #RC123: ..." and names the hero "Hero".
+"Poker Hand #RC123: ..." and names the hero "Hero". The Winning Poker Network
+(WPN: ACR, Americas Cardroom) writes the same lines under its own header:
+
+    Hand #68217077 - Holdem(No Limit) - $0.05/$0.10 - 2019/06/28 02:38:17 UTC
+    Game Hand #1296393662 - $5,000 GTD Tournament #27099516 - Holdem(No Limit) - Level 10 (3000.00/6000.00)- 2022/07/11 01:11:44 UTC
+    Blitz Poker 6-max Seat #1 is the button
 
 The hands are turned into the same `Hand` objects as Winamax's, so every
 analysis works on them. Hand ids get a room prefix ("PS", "GG") so they can
-never collide with Winamax ids.
+never collide with Winamax ids ("WP" for WPN).
 """
 
 from __future__ import annotations
@@ -28,7 +33,12 @@ def _amt(text: str | None) -> float:
     """'$1,234.50', '2,460', '€0.02' -> float: here the comma only separates thousands."""
     return parse_amount((text or "").replace(",", ""))
 
-HEADER = r"(?:PokerStars (?:Zoom |Home Game )?Hand #|Poker Hand #)"
+HEADER = r"(?:PokerStars (?:Zoom |Home Game )?Hand #|Poker Hand #|(?:Game )?Hand #\d+ - )"
+_WPN_HEADER = re.compile(
+    r"^(?:Game )?Hand #(?P<id>\d+) - (?:(?P<tname>.*?)\s*Tournament #(?P<tid>\d+) - )?(?P<game>[^-]+?\([^)]*\))"
+    r"(?: - (?!Level)(?P<stakes>[^-]+?))?(?:\s*-\s*Level (?P<level>\d+) \((?P<lstakes>[^)]*)\))?\s*-\s*"
+    r"(?P<date>\d{4}/\d{1,2}/\d{1,2} \d{1,2}:\d{2}:\d{2})"
+)
 _HEADER_PARSE = re.compile(
     r"^(?P<site>PokerStars(?: Zoom| Home Game)?|Poker) Hand #(?P<id>\w+):\s+(?P<rest>.+?) - "
     r"(?P<date>\d{4}/\d{1,2}/\d{1,2} \d{1,2}:\d{2}:\d{2})"
@@ -37,14 +47,21 @@ _TOURNAMENT = re.compile(r"^Tournament #(?P<id>\d+),\s*(?P<what>.*?)\s*(?P<game>
 _LEVEL = re.compile(r"\s+-\s+Level\s*(?P<level>[IVXLCDM]+|\d+)\s*\((?P<stakes>.*)\)\s*$")
 _CASH = re.compile(r"^(?P<game>.+?)\s*\((?P<stakes>[^)]*)\)\s*$")
 _TABLE = re.compile(r"^Table '(?P<name>.+)' (?P<max>\d+)-max(?P<rest>.*?)(?:Seat #(?P<button>\d+) is the button)?\s*$")
+# WPN cash tables: "Blitz Poker 6-max Seat #1 is the button"
+_WPN_TABLE = re.compile(r"^(?P<name>.+?) (?P<max>\d+)-max(?P<rest>.*?)Seat #(?P<button>\d+) is the button\s*$")
 _SEAT = re.compile(r"^Seat (?P<seat>\d+): (?P<name>.+?) \((?P<stack>[^)]+?) in chips[^)]*\)")
+_WPN_SEAT = re.compile(r"^Seat (?P<seat>\d+): (?P<name>.+?) \((?P<stack>[$€£]?[\d.,]+)\)\s*$")
 _DEALT = re.compile(r"^Dealt to (?P<name>.+?) \[(?P<cards>[^\]]+)\]")
 _STREET = re.compile(r"^\*\*\* (?P<street>[A-Z /-]+?) \*\*\*(?P<rest>.*)$")
 _ACTION = re.compile(
     r"^(?P<name>.+?): (?P<verb>folds|checks|calls|bets|raises|posts small blind|posts big blind|"
-    r"posts the ante|posts small & big blinds|posts straddle)"
+    r"posts the ante|posts ante|posts small & big blinds|posts straddle|posts the small blind|posts the big blind|"
+    r"posts dead blind|posts dead small blind|posts dead)"
     r"(?: (?P<amt>[^\s]+))?(?: to (?P<to>[^\s]+))?(?P<allin> and is all-in)?\s*$"
 )
+# WPN writes the same actions without the colon: "Player3 raises $0.22 to $0.22"
+_WPN_ACTION = re.compile(_ACTION.pattern.replace(": (?P<verb>", " (?P<verb>", 1))
+_WPN_SHOWS = re.compile(r"^(?P<name>.+?) shows \[(?P<cards>[^\]]+)\]")
 _COLLECT = re.compile(r"^(?P<name>.+?) collected (?P<amt>[^\s]+) from")
 _SHOWS = re.compile(r"^(?P<name>.+?): shows \[(?P<cards>[^\]]+)\]")
 _UNCALLED = re.compile(r"^Uncalled bet \((?P<amt>[^)]+)\) returned to (?P<name>.+?)\s*$")
@@ -56,7 +73,8 @@ _NOISE = re.compile(
     r"(?: said, \"| is sitting out| has timed out| is disconnected| is connected| has returned| leaves the table|"
     r" joins the table| will be allowed to play| mucks hand| doesn't show hand| finished the tournament|"
     r" wins the tournament| re-buys| takes the add-on| cashed out| sits out|: sits out|^Dealt to [^\[]+$|"
-    r"^Hand was run| wins (?:the )?\$?[\d.,]+ for eliminating| has requested TIME| was removed from the table)"
+    r"^Hand was run| wins (?:the )?\$?[\d.,]+ for eliminating| has requested TIME| was removed from the table|"
+    r"^(?:Main|Side) pot(?: \d+)? [$€£]?[\d.,]+$|: does not show$| does not show$)"
 )
 _STREET_NAMES = {"HOLE CARDS": "preflop", "FLOP": "flop", "TURN": "turn", "RIVER": "river",
                  "FIRST FLOP": "flop", "FIRST TURN": "turn", "FIRST RIVER": "river",
@@ -87,9 +105,40 @@ def parse_stars_hand(text: str) -> Hand:
     lines = [line.rstrip("\r") for line in text.strip().splitlines()]
     if not lines:
         raise ParseError("empty hand")
-    header = _HEADER_PARSE.match(lines[0].lstrip("﻿"))
-    if not header:
-        raise ParseError(f"unrecognised header: {lines[0][:80]!r}")
+    first = lines[0].lstrip("﻿")
+    wpn = _WPN_HEADER.match(first)
+    if wpn:
+        hand = _wpn_header(wpn, text)
+    else:
+        header = _HEADER_PARSE.match(first)
+        if not header:
+            raise ParseError(f"unrecognised header: {lines[0][:80]!r}")
+        hand = _stars_header(header, text)
+    return _body(hand, lines)
+
+
+def _wpn_header(m: re.Match, text: str) -> Hand:
+    hand = Hand(hand_id="WP" + m["id"], raw=text.strip())
+    hand.room = "wpn"
+    hand.game = m["game"].strip()
+    if m["tid"]:
+        hand.kind = "Tournament"
+        hand.tournament_id = "WP" + m["tid"]
+        hand.tournament_name = (m["tname"] or "").strip(" -") or None
+        hand.level = int(m["level"]) if m["level"] else None
+        hand.sb, hand.bb = _stakes(m["lstakes"] or "")
+    else:
+        hand.kind = "CashGame"
+        hand.sb, hand.bb = _stakes(m["stakes"] or "")
+        hand.play_money = not re.search(r"[$€£]", m["stakes"] or "")
+    try:
+        hand.played_at = datetime.strptime(m["date"], "%Y/%m/%d %H:%M:%S")
+    except ValueError:
+        hand.played_at = None
+    return hand
+
+
+def _stars_header(header: re.Match, text: str) -> Hand:
     gg = header["site"] == "Poker"
     room = "ggpoker" if gg else "pokerstars"
     hand = Hand(hand_id=("GG" if gg else "PS") + header["id"], raw=text.strip())
@@ -122,8 +171,12 @@ def parse_stars_hand(text: str) -> Hand:
         hand.played_at = datetime.strptime(header["date"], "%Y/%m/%d %H:%M:%S")
     except ValueError:
         hand.played_at = None
+    return hand
 
+
+def _body(hand: Hand, lines: list[str]) -> Hand:
     section = "header"
+    pots = [0.0, 0.0]  # WPN: "Main pot $79.20 | Rake $0.80", one line per pot
     known: list[str] = []
     summary_won: dict[str, float] = {}
     for line in lines[1:]:
@@ -148,11 +201,22 @@ def parse_stars_hand(text: str) -> Hand:
                 if table_m["button"]:
                     hand.button_seat = int(table_m["button"])
                 continue
-            seat_m = _SEAT.match(line)
+            wpn_table = _WPN_TABLE.match(line) if hand.room == "wpn" and not hand.table else None
+            if wpn_table:
+                hand.table = wpn_table["name"]
+                hand.max_seats = int(wpn_table["max"])
+                hand.button_seat = int(wpn_table["button"])
+                continue
+            seat_m = _SEAT.match(line) or _WPN_SEAT.match(line)
             if seat_m:
                 hand.seats[int(seat_m["seat"])] = (seat_m["name"], _amt(seat_m["stack"]))
                 known.append(seat_m["name"])
                 continue
+        pot_rake = re.match(r"^(?:Main|Side) pot(?: \d+)? ([$€£]?[\d.,]+) \| Rake ([$€£]?[\d.,]+)", line)
+        if pot_rake:
+            pots[0] += _amt(pot_rake[1])
+            pots[1] += _amt(pot_rake[2])
+            continue
         if section == "summary":
             pot_m = _POT.match(line)
             if pot_m:
@@ -163,7 +227,8 @@ def parse_stars_hand(text: str) -> Hand:
             board_m = _BOARD.match(line)
             if board_m and not hand.board:
                 hand.board = board_m.group(1).split()
-            won = re.match(r"^Seat \d+: (?P<name>.+?)(?: \([^)]*\))* (?:showed \[[^\]]*\] and )?(?:won|collected) \((?P<amt>[^)]+)\)", line)
+            won = re.match(r"^Seat \d+: (?P<name>.+?)(?: \([^)]*\))* (?:showed \[[^\]]*\] and |did not show and )?"
+                           r"(?:won|collected) \(?(?P<amt>[$€£]?[\d.,]+)", line)
             if won:
                 name = _resolve_name(won["name"], known)
                 summary_won[name] = summary_won.get(name, 0.0) + _amt(won["amt"])
@@ -173,7 +238,7 @@ def parse_stars_hand(text: str) -> Hand:
             hand.hero = _resolve_name(dealt_m["name"], known)
             hand.hero_cards = dealt_m["cards"]
             continue
-        action_m = _ACTION.match(line)
+        action_m = _ACTION.match(line) or (_WPN_ACTION.match(line) if hand.room == "wpn" else None)
         if action_m:
             street = section if section in STREETS else "preflop"
             hand.actions.extend(_actions(street, action_m, known, hand.sb))
@@ -183,7 +248,7 @@ def parse_stars_hand(text: str) -> Hand:
             name = _resolve_name(collect_m["name"], known)
             hand.collected[name] = hand.collected.get(name, 0.0) + _amt(collect_m["amt"])
             continue
-        shows_m = _SHOWS.match(line)
+        shows_m = _SHOWS.match(line) or (_WPN_SHOWS.match(line) if hand.room == "wpn" else None)
         if shows_m:
             hand.shown[_resolve_name(shows_m["name"], known)] = shows_m["cards"]
             continue
@@ -196,6 +261,10 @@ def parse_stars_hand(text: str) -> Hand:
             continue
         hand.unknown_lines.append(line)
 
+    if hand.total_pot is None and pots[0]:
+        hand.total_pot, hand.rake = round(pots[0] + pots[1], 2), round(pots[1], 2)
+    elif pots[1] and not hand.rake:
+        hand.rake = round(pots[1], 2)
     if not hand.collected and summary_won:
         hand.collected = summary_won
     if not hand.table:
@@ -205,6 +274,8 @@ def parse_stars_hand(text: str) -> Hand:
         hand.total_pot = round(hand.total_pot - hand.rake + sum(hand.uncalled.values()), 2)
     if hand.is_tournament:
         hand.fmt = "expresso" if hand.max_seats == 3 else "mtt"
+    if hand.room == "wpn" and hand.hero is None and any(n == "Hero" for n, _s in hand.seats.values()):
+        hand.hero = "Hero"
     return hand
 
 
@@ -220,7 +291,8 @@ def _actions(street: str, m: re.Match, known: list[str], sb: float) -> list[Acti
                 Action(street=street, player=player, kind="post_other", amount=round(amount - dead, 2))]
     kind = {"folds": "fold", "checks": "check", "calls": "call", "bets": "bet", "raises": "raise",
             "posts small blind": "post_sb", "posts big blind": "post_bb", "posts the ante": "post_ante",
-            "posts straddle": "post_other"}[verb]
+            "posts ante": "post_ante", "posts the small blind": "post_sb", "posts the big blind": "post_bb",
+            "posts straddle": "post_other", "posts dead blind": "post_other", "posts dead small blind": "post_dead", "posts dead": "post_dead"}[verb]
     if kind == "raise" and not to:
         to = amount
     return [Action(street=street, player=player, kind=kind, amount=amount, to=to, allin=bool(m["allin"]))]

@@ -1,0 +1,4 @@
+***** 888poker Tournament Summary *****
+Tournament ID: 250000123
+Buy-In: $10 + $1
+Hero finished 2/45 and won $88.00

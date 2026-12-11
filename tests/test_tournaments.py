@@ -37,7 +37,7 @@ def test_not_a_summary():
 
 
 def test_unfinished_tournament_is_left_out():
-    text = (SUMMARIES.iterdir().__next__()).read_text(encoding="utf-8")
+    text = next(p for p in SUMMARIES.iterdir() if "Expresso" in p.name).read_text(encoding="utf-8")
     running = "\n".join(l for l in text.splitlines() if not l.startswith(("You finished", "You won")))
     db = Database(":memory:")
     db.save_tournament(parse_summary(running))
@@ -45,7 +45,7 @@ def test_unfinished_tournament_is_left_out():
 
 
 def test_watcher_stores_results_and_summary(tmp_path):
-    for p in SUMMARIES.iterdir():
+    for p in (p for p in SUMMARIES.iterdir() if "_real_" in p.name):
         (tmp_path / p.name).write_bytes(p.read_bytes())
         old = time.time() - 60
         os.utime(tmp_path / p.name, (old, old))
@@ -94,7 +94,7 @@ def test_dashboard_includes_tournaments(tmp_path):
     db = Database(":memory:")
     db.add_hands(iter_hands((FIXTURES / "cash_6max.txt").read_text(encoding="utf-8")))
     hero = db.heroes()[0]
-    for p in SUMMARIES.iterdir():
+    for p in (p for p in SUMMARIES.iterdir() if "_real_" in p.name):
         t = parse_summary(p.read_text(encoding="utf-8"), p.name)
         t.player = hero
         db.save_tournament(t)

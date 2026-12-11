@@ -1,4 +1,5 @@
-"""Reading Winamax hand histories (PokerStars and GGPoker: see parser_stars).
+"""Reading Winamax hand histories (PokerStars, GGPoker and WPN: see parser_stars;
+iPoker, partypoker / PMU and 888poker: see parser_rooms).
 
 A Winamax history file contains a series of hands, each starting with a line
 like:
@@ -22,9 +23,12 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Callable, Iterator
 
-# The first line of a hand: Winamax, PokerStars or GGPoker (see parser_stars)
-HEADER_RE = re.compile(r"^(?:Winamax Poker - .*HandId: #|PokerStars (?:Zoom |Home Game )?Hand #|Poker Hand #)", re.MULTILINE)
-ROOMS = ("winamax", "pokerstars", "ggpoker")
+# The first line of a hand: Winamax, PokerStars, GGPoker, WPN (see parser_stars),
+# partypoker / PMU or 888poker (see parser_rooms)
+HEADER_RE = re.compile(r"^(?:Winamax Poker - .*HandId: #|PokerStars (?:Zoom |Home Game )?Hand #|Poker Hand #"
+                       r"|(?:Game )?Hand #\d+ - |(?:#Game No : \d+\s*\n)?\*{5} [^\n]*?Hand History [Ff]or Game \w+)",
+                       re.MULTILINE)
+ROOMS = ("winamax", "pokerstars", "ggpoker", "ipoker", "partypoker", "888poker", "wpn")
 
 _HEADER_PARSE = re.compile(
     r"^Winamax Poker - (?P<kind>.+?) - HandId: #(?P<id>[\w-]+) - "
@@ -213,6 +217,9 @@ class ParseError(ValueError):
 def split_hands(text: str) -> list[str]:
     """Splits a file's content into text blocks, one per hand."""
     text = text.replace("\ufeff", "")
+    if "<game gamecode=" in text:
+        from opentracker.parser_rooms import split_ipoker
+        return split_ipoker(text)
     starts = [m.start() for m in HEADER_RE.finditer(text)]
     chunks = []
     for i, start in enumerate(starts):
@@ -239,7 +246,14 @@ def parse_hand(text: str) -> Hand:
     lines = [line.rstrip("\r") for line in text.strip().splitlines()]
     if not lines:
         raise ParseError("empty hand")
-    if not lines[0].lstrip("\ufeff").startswith("Winamax"):
+    first = lines[0].lstrip("\ufeff")
+    if first.startswith("<ipoker>"):
+        from opentracker.parser_rooms import parse_ipoker_hand
+        return parse_ipoker_hand(text)
+    if first.startswith(("#Game No", "*****")):
+        from opentracker.parser_rooms import parse_party_hand
+        return parse_party_hand(text)
+    if not first.startswith("Winamax"):
         from opentracker.parser_stars import parse_stars_hand
         return parse_stars_hand(text)
     header = _HEADER_PARSE.match(lines[0].lstrip("﻿"))

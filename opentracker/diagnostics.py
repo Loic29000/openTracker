@@ -173,6 +173,10 @@ def consistency_problems(hand: Hand) -> list[str]:
 
 _NAME_PATTERNS = [
     re.compile(r"^Seat \d+: (.+?) \((?:[\d.,$€£]|button|small|big)", re.MULTILINE),
+    # partypoker / 888poker "seat 1: name ( $10 USD )", iPoker XML
+    re.compile(r"^[Ss]eat \d+: (.+?) \(\s*[\d.,$€£]", re.MULTILINE),
+    re.compile(r"<player [^>]*?\bname=\"([^\"]+)\""),
+    re.compile(r"<nickname>([^<]+)</nickname>"),
     re.compile(r"^Dealt to (.+?) \[", re.MULTILINE),
 ]
 _HERO_PATTERN = re.compile(r"^Dealt to (.+?) \[", re.MULTILINE)

@@ -791,13 +791,15 @@ tbody tr.sel td:first-child { box-shadow:inset 3px 0 0 var(--acc); }
     </div>
   </section>
   <section><h2>Poker rooms</h2>
-    <p class="note">Besides Winamax, openTracker reads PokerStars and GGPoker hand histories, in English. PokerStars: turn on
-      saving your hand histories in the client settings; its folder is found by itself. GGPoker: download your hands from
-      PokerCraft and put the files in this folder:</p>
+    <p class="note">Besides Winamax, openTracker reads the hand histories of PokerStars, GGPoker, iPoker, partypoker / PMU,
+      888poker and WPN, in English. Turn on saving your hand histories (and your tournament summaries) in each client's
+      settings: the usual folders are found by themselves, add the others in the folders above. GGPoker: download your
+      hands and tournament summaries from PokerCraft and put the files in this folder:</p>
     <div class="filters"><input id="st-import-dir" type="text" readonly style="flex:1;min-width:0">
       <button class="b" id="st-import-open">Open the folder</button></div>
-    <p class="note">Each room is analysed apart, with its own hero, game formats and money: choose it at the top of the page.
-      The HUD panels stay on Winamax tables, and the study tools are refused while a PokerStars table or the GGPoker client is open.</p>
+    <p class="note">Each room is analysed apart, with its own hero, game formats, money and tournament results: choose it at
+      the top of the page. The HUD shows on the tables of every room; move a panel to place the seats of that room's
+      tables. The study tools are refused while a PokerStars table or the client of another room is open.</p>
   </section>
   <section><h2>Stat colours</h2>
     <p class="note" data-i18n>For each stat: the value takes the colour of the first line whose threshold is above it;
@@ -869,7 +871,8 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt
 // Game format shown (cash, expresso, sng, mtt): tournament results are in chips
 let FMT = (() => { try { return localStorage.getItem("ot-fmt") || ""; } catch (e) { return ""; } })();
 let ROOM = (() => { try { return localStorage.getItem("ot-room") || ""; } catch (e) { return ""; } })();
-const ROOM_LABELS = {winamax: "Winamax", pokerstars: "PokerStars", ggpoker: "GGPoker"};
+const ROOM_LABELS = {winamax: "Winamax", pokerstars: "PokerStars", ggpoker: "GGPoker", ipoker: "iPoker",
+  partypoker: "partypoker / PMU", "888poker": "888poker", wpn: "WPN (ACR)"};
 const CUR = () => META.currency || "€";
 const FORMAT_LABELS = () => ({cash: t("Cash games"), expresso: t("Expresso"), sng: t("Sit & Go"), mtt: t("Multi-table tournaments")});
 const chipsMode = () => (META.format || "cash") !== "cash";

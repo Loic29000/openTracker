@@ -1,4 +1,4 @@
-"""Watching the hand history folders (Winamax, PokerStars, GGPoker files).
+"""Watching the hand history folders (Winamax and the other rooms' files).
 
 The folder is polled at regular intervals (more reliable than system
 notifications for files that keep growing) and only the new bytes of each
@@ -16,7 +16,7 @@ from pathlib import Path
 
 from opentracker.db import Database
 from opentracker.parser import Hand, iter_hands
-from opentracker.tournaments import is_summary_file, parse_summary
+from opentracker.tournaments import is_summary_file, parse_summary, results_from_hands
 
 if TYPE_CHECKING:
     from opentracker.diagnostics import Diagnostics
@@ -35,20 +35,50 @@ def import_dir() -> Path:
     return path
 
 
+# Client folders that hold a hand history folder, per room. Each pattern is
+# looked for under %LOCALAPPDATA%, Program Files and the system drive.
+_ROOM_FOLDERS = (
+    ("PokerStars*", "HandHistory"),
+    ("PokerStars*", "TournSummary"),
+    # iPoker skins ("C:\\Poker\\Betclic\\History", "%LOCALAPPDATA%\\<skin>\\History")
+    ("Poker/*", "History"),
+    ("Betclic*", "History"), ("Everest*", "History"), ("TurboPoker*", "History"), ("Titan*", "History"),
+    ("William Hill*", "History"), ("Bet365*", "History"), ("NetBet*", "History"), ("Paddy*", "History"),
+    # partypoker and PMU (same software)
+    ("PartyGaming/PartyPoker*", "HandHistory"), ("Programs/PartyGaming/PartyPoker*", "HandHistory"),
+    ("partypoker*", "HandHistory"), ("PMU*", "HandHistory"),
+    # 888poker
+    ("888poker*", "HandHistory"),
+    # WPN (ACR / Americas Cardroom and its skins)
+    ("ACR Poker*", "handHistory"), ("Americas Cardroom*", "handHistory"), ("BlackChip Poker*", "handHistory"),
+    ("True Poker*", "handHistory"), ("Ya Poker*", "handHistory"),
+)
+
+
 def find_room_dirs() -> list[Path]:
-    """Hand history folders of the other rooms: PokerStars (every country
-    client, in English) and the import folder."""
+    """Hand history folders of the other rooms (PokerStars, iPoker,
+    partypoker / PMU, 888poker, WPN) and the import folder."""
     found: list[Path] = []
     roots = [os.environ.get(k) for k in ("LOCALAPPDATA", "ProgramFiles(x86)", "ProgramFiles")]
+    drive = os.environ.get("SystemDrive")
+    if drive:
+        roots.append(drive + os.sep)
+    home = Path.home()
+    roots += [str(home / "Documents"), str(home / "OneDrive" / "Documents")]
     for root in filter(None, roots):
-        try:
-            clients = sorted(Path(root).glob("PokerStars*"))
-        except OSError:
-            continue
-        for client in clients:
-            hist = client / "HandHistory"
-            if hist.is_dir() and hist not in found:
-                found.append(hist)
+        for pattern, sub in _ROOM_FOLDERS:
+            try:
+                clients = sorted(Path(root).glob(pattern))
+            except (OSError, ValueError):
+                continue
+            for client in clients:
+                for name in {sub, sub.lower(), sub[0].upper() + sub[1:]}:
+                    hist = client / name
+                    try:
+                        if hist.is_dir() and hist not in found:
+                            found.append(hist)
+                    except OSError:
+                        continue
     try:
         found.append(import_dir())
     except OSError:
@@ -87,7 +117,8 @@ def find_winamax_dirs() -> list[Path]:
 
 def _is_history_file(path: Path) -> bool:
     name = path.name.lower()
-    return path.suffix.lower() == ".txt" and "summary" not in name
+    return (path.suffix.lower() == ".xml" or path.suffix.lower() == ".txt" and "summary" not in name) \
+        and not is_summary_file(path.name)
 
 
 class HistoryWatcher:
@@ -107,6 +138,7 @@ class HistoryWatcher:
         for d in self.directories:
             if d.is_dir():
                 out.extend(p for p in d.rglob("*.txt") if _is_history_file(p))
+                out.extend(p for p in d.rglob("*.xml") if _is_history_file(p))  # iPoker
         return sorted(out)
 
     def summary_files(self) -> list[Path]:
@@ -153,6 +185,15 @@ class HistoryWatcher:
         self._done_sizes[key] = stat.st_size
         return keep
 
+    def _summary_in_file(self, key: str, data: bytes, name: str, size: int) -> None:
+        """A file without hands may be a tournament summary whatever its name
+        (GGPoker's PokerCraft downloads, for example)."""
+        result = parse_summary(data.decode("utf-8-sig", errors="replace"), name)
+        if result is not None and (self.include_play_money or not result.play_money):
+            self.db.save_tournament(result)
+            self.db.set_file_offset(key, size)
+            self._done_sizes[key] = size
+
     def read_file(self, path: Path) -> list[Hand]:
         key = str(path)
         try:
@@ -174,12 +215,29 @@ class HistoryWatcher:
             return []
 
         settled = (time.time() - stat.st_mtime) >= SETTLE_SECONDS
-        consumed = complete_prefix_length(data, settled)
+        if path.suffix.lower() == ".xml":
+            # iPoker rewrites its session file: read it whole once it is
+            # settled (hands already stored are skipped by their id)
+            if not settled:
+                return []
+            try:
+                data = path.read_bytes()
+            except OSError:
+                return []
+            offset, consumed = 0, len(data)
+        else:
+            consumed = complete_prefix_length(data, settled)
         if consumed == 0:
+            if offset == 0 and settled and stat.st_size < 512_000:
+                self._summary_in_file(key, data, path.name, stat.st_size)
             return []
         text = data[:consumed].decode("utf-8-sig", errors="replace")
         on_error = self.diagnostics.parse_error if self.diagnostics else None
-        hands = iter_hands(text, on_error=on_error)
+        parsed = list(iter_hands(text, on_error=on_error))
+        for result in results_from_hands(parsed):
+            if self.include_play_money or not result.play_money:
+                self.db.save_tournament(result)
+        hands = iter(parsed)
         if self.formats is not None:
             hands = (h for h in hands if h.format in self.formats)
         if not self.include_play_money:
@@ -195,7 +253,12 @@ class HistoryWatcher:
 
 
 _HEADER_BYTES = re.compile(rb"^(?:\xef\xbb\xbf)?(?:Winamax Poker - .*HandId: #|PokerStars (?:Zoom |Home Game )?Hand #"
-                           rb"|Poker Hand #)", re.MULTILINE)
+                           rb"|Poker Hand #|(?:Game )?Hand #\d+ - |(?:#Game No : \d+\s*\n)?\*{5} [^\n]*?Hand History [Ff]or Game)",
+                           re.MULTILINE)
+# Rooms whose hands end with a summary block; the others' last hand is taken
+# once the file has settled.
+_SUMMARY_MARK = re.compile(rb"\*\*\* SUMMARY \*\*\*|\*\* Summary \*\*")
+_MARKED = (b"Winamax", b"PokerStars", b"Poker Hand", b"Hand #", b"Game Hand", b"\xef\xbb\xbf")
 
 
 def complete_prefix_length(data: bytes, settled: bool) -> int:
@@ -205,7 +268,7 @@ def complete_prefix_length(data: bytes, settled: bool) -> int:
         return 0
     last = starts[-1]
     tail = data[last:]
-    last_complete = b"*** SUMMARY ***" in tail and (
-        settled or tail.endswith(b"\n\n") or tail.endswith(b"\r\n\r\n")
-    )
+    marked = bool(_SUMMARY_MARK.search(tail))
+    last_complete = (marked and (settled or tail.endswith(b"\n\n") or tail.endswith(b"\r\n\r\n"))) or (
+        settled and not marked and not tail.startswith(_MARKED))
     return len(data) if last_complete else last

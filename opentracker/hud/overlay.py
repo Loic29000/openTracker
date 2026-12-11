@@ -522,10 +522,13 @@ class HudPanel(QWidget):
 
 
 class TableHud:
-    def __init__(self, manager: "HudManager", table: str, max_seats: int):
+    def __init__(self, manager: "HudManager", table: str, max_seats: int, room: str = "winamax",
+                 tournament_id: str | None = None):
         self.manager = manager
         self.cfg = manager.cfg
         self.table = table
+        self.room = room
+        self.tournament_id = tournament_id
         self.max_seats = max_seats
         self.hwnd: int | None = None
         self.panels: dict[int, HudPanel] = {}  # Winamax seat -> panel
@@ -540,7 +543,10 @@ class TableHud:
     def update(self, hand: Hand) -> None:
         self.last_hand_at = time.time()
         self.last_hand = hand
-        self.max_seats = hand.max_seats or self.max_seats
+        # 888poker and iPoker number the seats of every table up to 10:
+        # the panels are then laid out on 10 seats
+        self.max_seats = max([hand.max_seats or self.max_seats, *hand.seats])
+        self.tournament_id = hand.tournament_id
         if hand.hero:
             self.hero_seat = hand.seat_of(hand.hero)
         seated = {seat: name for seat, (name, _stack) in hand.seats.items()}
@@ -573,10 +579,10 @@ class TableHud:
         if now - self._last_search < WINDOW_SEARCH_INTERVAL_S:
             return
         self._last_search = now
-        info = win32.find_table_window(self.table, self.cfg.get("window_title_contains", ""))
+        info = win32.find_table_window(self.table, self.cfg.get("window_title_contains", ""), self.tournament_id)
         self.hwnd = info.hwnd if info else None
         titles = [w.title for w in win32.list_windows()
-                  if "winamax" in w.title.lower() or self.table.lower() in w.title.lower()]
+                  if any(k in w.title.lower() for k in win32.ROOM_TITLE_WORDS) or self.table.lower() in w.title.lower()]
         self.manager.diagnostics.window_search(self.table, info.title if info else None, titles)
         if self.hwnd:
             for panel in self.panels.values():
@@ -627,7 +633,7 @@ class TableHud:
         for panel in self.panels.values():
             if panel._drag_from is not None:
                 continue
-            rx, ry = self.manager.layouts.position(self.max_seats, panel.visual)
+            rx, ry = self.manager.layouts.position(self.max_seats, panel.visual, self.room)
             target = QPoint(int(x0 + rx * w), int(y0 + ry * h))
             if self.cfg.get("hud_keep_on_screen", True):
                 target = keep_on_screen(target, panel.size())
@@ -646,7 +652,7 @@ class TableHud:
             x0, y0, w, h = area
         pos = panel.pos()
         self.manager.layouts.set_position(
-            self.max_seats, panel.visual, (pos.x() - x0) / w, (pos.y() - y0) / h
+            self.max_seats, panel.visual, (pos.x() - x0) / w, (pos.y() - y0) / h, self.room
         )
         self.manager.reposition_all(force=True)
 
@@ -765,9 +771,9 @@ class HudManager(QObject):
             return
         latest: dict[str, Hand] = {}
         for hand in hands:
-            # the panels are laid out on Winamax tables: other rooms are imported, without a HUD
-            if hand.room == "winamax":
-                latest[hand.table] = hand
+            # one HUD per table, every room; two rooms may use the same table name
+            key = hand.table if hand.room == "winamax" else f"{hand.room}:{hand.table}"
+            latest[key] = hand
         for table, hand in latest.items():
             if hand.tournament_id:
                 # Moved to another table of the same tournament: the old one is gone
@@ -777,7 +783,7 @@ class HudManager(QObject):
                     log.info("table closed: %s (moved to %s)", other, table)
             hud = self.tables.get(table)
             if hud is None:
-                hud = TableHud(self, table, hand.max_seats)
+                hud = TableHud(self, hand.table, hand.max_seats, hand.room, hand.tournament_id)
                 self.tables[table] = hud
                 log.info("new table: %s (%s-max)", table, hand.max_seats)
             try:

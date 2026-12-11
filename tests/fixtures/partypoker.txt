@@ -1,0 +1,89 @@
+#Game No : 15500000001
+***** Hand History for Game 15500000001 *****
+$10 USD NL Texas Hold'em - Wednesday,August 31, 01:41:34 MESZ 2016
+Table Juliet  ( Real Money )
+Seat 1 is the button
+Total number of players : 4/6
+Seat 1: Kilo ( $11.84 USD )
+Seat 2: Lima ( $10.05 USD )
+Seat 3: Hero ( $10 USD )
+Seat 5: Mike ( $10.72 USD )
+Lima posts small blind [$0.05 USD].
+Hero posts big blind [$0.10 USD].
+** Dealing down cards **
+Dealt to Hero [ 7h, 6h ]
+Mike raises [ $0.30 USD ]
+Kilo folds
+Lima folds
+Hero calls [ $0.20 USD ]
+** Dealing Flop ** [ 2h, Ts, Qh ]
+Hero checks
+Mike bets [ $0.40 USD ]
+Hero raises [ $1.20 USD ]
+Mike calls [ $0.80 USD ]
+** Dealing Turn ** [ 4h ]
+Hero bets [ $2.00 USD ]
+Mike folds
+Hero does not show cards.
+Hero wins $4.90 USD
+
+***** Hand History For Game 1700000000123abcdef *****
+100/200 Tourney Texas Holdem Game Table (NL) (MTT Tournament #400100200) (Buyin $3.0 + $0.3) - Tue May 04 12:00:14 EDT 2021
+Table (400100200) Table #7 (Real Money) -- Seat 2 is the button
+Total number of players : 4/6
+Seat 1: Hero (10000)
+Seat 2: Foxtrot (8000)
+Seat 3: Golf (12000)
+Seat 5: Hotel (5000)
+Hero posts ante (25)
+Foxtrot posts ante (25)
+Golf posts ante (25)
+Hotel posts ante (25)
+Golf posts small blind (100)
+Hotel posts big blind (200)
+** Dealing down cards **
+Dealt to Hero [ Qs, Qd ]
+Hero raises 500 to 500
+Foxtrot folds
+Golf calls (400)
+Hotel folds
+** Dealing Flop ** : [ 7c, 2d, Jh ]
+Golf checks
+Hero bets (700)
+Golf calls (700)
+** Dealing Turn ** : [ 3s ]
+Golf checks
+Hero bets (1500)
+Golf folds
+** Summary **
+Main Pot: 2700
+Board: [ 7c, 2d, Jh, 3s ]
+Hero balance 11475, bet 2725, collected 4200, net +1475
+Foxtrot balance 7975, lost 25 (folded)
+Golf balance 10775, lost 1225 (folded)
+Hotel balance 4775, lost 225 (folded)
+
+***** Hand History For Game 1700000000456abcdefg *****
+400/800 Tourney Texas Holdem Game Table (NL) (MTT Tournament #400100200) (Buyin $3.0 + $0.3) - Tue May 04 14:10:02 EDT 2021
+Table (400100200) Table #1 (Real Money) -- Seat 1 is the button
+Total number of players : 2/6
+Seat 1: Hero (6000)
+Seat 4: India (54000)
+Hero posts small blind (400)
+India posts big blind (800)
+** Dealing down cards **
+Dealt to Hero [ Ah, 9c ]
+Hero raises 5600 to 6000
+Hero is all-In.
+India calls (5200)
+** Dealing Flop ** : [ Kd, Kc, 4s ]
+** Dealing Turn ** : [ 8h ]
+** Dealing River ** : [ 2c ]
+India shows [ Ks, Th ]
+Hero shows [ Ah, 9c ]
+** Summary **
+Main Pot: 12000
+Board: [ Kd, Kc, 4s, 8h, 2c ]
+India balance 60000, bet 6000, collected 12000, net +6000
+Hero balance 0, lost 6000 [ Ah, 9c ]
+Player Hero finished in 2 place and received $41.50 USD

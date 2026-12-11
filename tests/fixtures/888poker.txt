@@ -1,0 +1,59 @@
+#Game No : 7000000001
+***** 888poker Hand History for Game 7000000001 *****
+$0.05/$0.10 Blinds No Limit Holdem - *** 05 06 2022 23:06:24
+Table Oslo 6 Max (Real Money)
+Seat 2 is the button
+Total number of players : 4
+Seat 2: November ( $10.00 )
+Seat 4: Hero ( $9.72 )
+Seat 6: Oscar ( $25 )
+Seat 7: Papa ( $19.85 )
+Hero posts small blind [$0.05]
+Oscar posts big blind [$0.10]
+** Dealing down cards **
+Dealt to Hero [ Ks, 5h ]
+Papa raises [$0.30]
+November calls [$0.30]
+Hero folds
+Oscar folds
+** Dealing flop ** [ 3c, 2h, 8d ]
+Papa checks
+November checks
+** Dealing turn ** [ 3d ]
+Papa bets [$0.50]
+November calls [$0.50]
+** Dealing river ** [ 3s ]
+Papa bets [$0.75]
+November raises [$3.00]
+Papa folds
+** Summary **
+November did not show his hand
+November collected [ $3.09 ]
+
+#Game No : 7000000500
+***** 888poker Hand History for Game 7000000500 *****
+50/100 Blinds No Limit Holdem - *** 07 06 2022 20:15:00
+Tournament #250000123 $10 + $1 - Table #12 9 Max (Real Money)
+Seat 3 is the button
+Total number of players : 3
+Seat 1: Quebec ( 4,500 )
+Seat 3: Hero ( 6,000 )
+Seat 8: Romeo ( 3,200 )
+Quebec posts ante [10]
+Hero posts ante [10]
+Romeo posts ante [10]
+Romeo posts small blind [50]
+Quebec posts big blind [100]
+** Dealing down cards **
+Dealt to Hero [ Jc, Jd ]
+Hero raises [250]
+Romeo is all-In [3,140]
+Quebec folds
+Hero calls [2,940]
+** Dealing flop ** [ 9s, 4h, 2d ]
+** Dealing turn ** [ Qc ]
+** Dealing river ** [ 6h ]
+** Summary **
+Romeo shows [ Ah, Kh ]
+Hero shows [ Jc, Jd ]
+Hero collected [ 6,510 ]

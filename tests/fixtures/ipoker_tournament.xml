@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<session sessioncode="1000002">
+  <general>
+    <mode>real</mode>
+    <gametype>Holdem NL</gametype>
+    <tablename>Sunday Turbo (#5550001)</tablename>
+    <duration>N/A</duration>
+    <gamecount>1</gamecount>
+    <startdate>2026-02-11 21:00:00</startdate>
+    <currency>EUR</currency>
+    <nickname>Hero</nickname>
+    <tournamentname>Sunday Turbo (#5550001)</tournamentname>
+    <place>2</place>
+    <buyin>€4.50+€0.50</buyin>
+    <totalbuyin>€5</totalbuyin>
+    <win>€12.60</win>
+  </general>
+  <game gamecode="5200000001">
+    <general>
+      <startdate>2026-02-11 21:04:12</startdate>
+      <players>
+        <player seat="1" name="Hero" chips="1500" dealer="0" win="3000" bet="1500" rebuy="0" addon="0" />
+        <player seat="4" name="Delta" chips="1500" dealer="0" win="0" bet="1500" rebuy="0" addon="0" />
+        <player seat="7" name="Echo" chips="1500" dealer="1" win="0" bet="0" rebuy="0" addon="0" />
+      </players>
+    </general>
+    <round no="0">
+      <action no="1" player="Hero" type="1" sum="10" cards="[cards]" />
+      <action no="2" player="Delta" type="2" sum="20" cards="[cards]" />
+    </round>
+    <round no="1">
+      <cards type="Pocket" player="Hero">CA DA</cards>
+      <cards type="Pocket" player="Delta">SK HK</cards>
+      <cards type="Pocket" player="Echo">X X</cards>
+      <action no="3" player="Echo" type="0" sum="0" cards="" />
+      <action no="4" player="Hero" type="7" sum="1490" cards="" />
+      <action no="5" player="Delta" type="3" sum="1480" cards="" />
+    </round>
+    <round no="2">
+      <cards type="Flop" player="">D2 C7 H9</cards>
+    </round>
+    <round no="3">
+      <cards type="Turn" player="">S4</cards>
+    </round>
+    <round no="4">
+      <cards type="River" player="">C5</cards>
+    </round>
+  </game>
+</session>

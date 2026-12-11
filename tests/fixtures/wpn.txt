@@ -1,0 +1,57 @@
+Hand #90000001 - Holdem(No Limit) - $0.05/$0.10 - 2024/03/02 18:20:11 UTC
+Pegasus 6-max Seat #1 is the button
+Seat 1: Sierra ($10.30)
+Seat 2: Tango ($10.00)
+Seat 3: Hero ($10.00)
+Seat 4: Uniform ($20.15)
+Tango posts the small blind $0.05
+Hero posts the big blind $0.10
+*** HOLE CARDS ***
+Dealt to Hero [6s 6d]
+Uniform raises $0.30 to $0.30
+Sierra folds
+Tango folds
+Hero calls $0.20
+*** FLOP *** [Ah 6c 2d]
+Hero checks
+Uniform bets $0.40
+Hero raises $1.20 to $1.20
+Uniform folds
+Uncalled bet ($0.80) returned to Hero
+Hero does not show
+*** SUMMARY ***
+Total pot $1.45 | Rake $0.07
+Board [Ah 6c 2d]
+Seat 1: Sierra (button) folded on the Pre-Flop
+Seat 2: Tango (small blind) folded on the Pre-Flop
+Seat 3: Hero (big blind) did not show and won $1.38
+Seat 4: Uniform folded on the Flop
+
+Game Hand #90000500 - Weekly Turbo Tournament #31000222 - Holdem(No Limit) - Level 3 (50.00/100.00)- 2024/03/03 20:01:44 UTC
+Table '12' 9-max Seat #2 is the button
+Seat 2: Victor (2500.00)
+Seat 4: Hero (3100.00)
+Seat 7: Whiskey (1800.00)
+Victor posts ante 10.00
+Hero posts ante 10.00
+Whiskey posts ante 10.00
+Hero posts the small blind 50.00
+Whiskey posts the big blind 100.00
+*** HOLE CARDS ***
+Main pot 180.00
+Dealt to Hero [Kc Kd]
+Victor folds
+Hero raises 300.00 to 300.00
+Whiskey calls 200.00
+*** FLOP *** [Th 5c 3s]
+Main pot 630.00
+Hero bets 400.00
+Whiskey folds
+Uncalled bet (400.00) returned to Hero
+Hero does not show
+*** SUMMARY ***
+Total pot 630.00
+Board [Th 5c 3s]
+Seat 2: Victor (button) folded on the Pre-Flop
+Seat 4: Hero (small blind) did not show and won 630.00
+Seat 7: Whiskey (big blind) folded on the Flop

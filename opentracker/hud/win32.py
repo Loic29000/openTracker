@@ -85,7 +85,8 @@ def tournament_ids(table_name: str) -> tuple[str, str] | None:
     return (m.group(1), m.group(2)) if m else None
 
 
-def pick_table_window(table_name: str, windows: list[WindowInfo], extra: str = "") -> WindowInfo | None:
+def pick_table_window(table_name: str, windows: list[WindowInfo], extra: str = "",
+                      tournament_id: str | None = None) -> WindowInfo | None:
     """The window of a table among `windows`.
 
     Cash tables are found by name. A tournament window may show the table in
@@ -96,6 +97,16 @@ def pick_table_window(table_name: str, windows: list[WindowInfo], extra: str = "
                and (not extra or extra in w.title.lower())]
     needle = table_name.lower()
     matches = [w for w in windows if needle in w.title.lower()]
+    if not matches:
+        # other rooms: "Alesia, 700000001" or "Oslo 6 Max" are shown as "Alesia" or "Oslo"
+        short = re.split(r",|\s+\d+\s*max\b", needle)[0].strip()
+        if len(short) >= 3 and short != needle and not short.isdigit():
+            matches = [w for w in windows if re.search(rf"(?<!\w){re.escape(short)}(?!\w)", w.title.lower())]
+    if not matches and tournament_id and not tournament_ids(table_name):
+        tid = re.sub(r"^\D+", "", tournament_id)
+        number = re.search(r"#\s*(\d+)\s*$", table_name) or re.fullmatch(r"\s*(\d+)\s*", table_name)
+        if tid:
+            table_name = f"({tid})#{number.group(1) if number else 0}"
     if not matches:
         ids = tournament_ids(table_name)
         if ids:
@@ -110,9 +121,9 @@ def pick_table_window(table_name: str, windows: list[WindowInfo], extra: str = "
     return min(matches, key=lambda w: len(w.title))
 
 
-def find_table_window(table_name: str, extra: str = "") -> WindowInfo | None:
+def find_table_window(table_name: str, extra: str = "", tournament_id: str | None = None) -> WindowInfo | None:
     """Finds the window of a table (see pick_table_window)."""
-    return pick_table_window(table_name, list_windows(), extra)
+    return pick_table_window(table_name, list_windows(), extra, tournament_id)
 
 
 def is_window(hwnd: int) -> bool:
@@ -208,18 +219,30 @@ def window_details() -> list[WindowDetails]:
     return result
 
 
-# PokerStars tables have their own window class; the GGPoker client is
-# recognised by its program, and blocks study tools as long as it runs.
+# PokerStars tables have their own window class. The other clients are
+# recognised by their program, and block study tools as long as they run.
 POKERSTARS_TABLE_CLASS = "PokerStarsTableFrameClass"
 GGPOKER_PROGRAMS = ("ggnet.exe", "ggpoker.exe", "ggpokersite.exe")
+# Words in the program name of the iPoker, partypoker / PMU, 888poker and WPN clients
+ROOM_PROGRAM_WORDS = ("ggnet", "ggpoker", "partypoker", "partygaming", "pmu", "888poker", "pacificpoker",
+                      "americascardroom", "acrpoker", "blackchip", "truepoker", "yapoker", "betclic", "everest",
+                      "turbopoker", "titanpoker", "ipoker")
+# Words looked for in window titles when a table window isn't found (diagnostics)
+ROOM_TITLE_WORDS = ("winamax", "pokerstars", "ggpoker", "betclic", "partypoker", "pmu", "888", "acr", "tournament",
+                    "tournoi")
+
+
+def room_program(exe: str) -> bool:
+    exe = (exe or "").lower()
+    return exe in GGPOKER_PROGRAMS or any(word in exe for word in ROOM_PROGRAM_WORDS)
 
 
 def other_room_table_open() -> bool:
-    """True if a PokerStars table is open or the GGPoker client is running."""
+    """True if a PokerStars table is open or the client of another room runs."""
     if not IS_WINDOWS:
         return False
     try:
-        return any(w.class_name == POKERSTARS_TABLE_CLASS or w.exe in GGPOKER_PROGRAMS for w in window_details())
+        return any(w.class_name == POKERSTARS_TABLE_CLASS or room_program(w.exe) for w in window_details())
     except Exception:
         return True  # when in doubt, block the study tools
 

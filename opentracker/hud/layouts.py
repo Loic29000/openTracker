@@ -40,14 +40,19 @@ class Layouts:
             except (OSError, json.JSONDecodeError):
                 pass
 
-    def position(self, max_seats: int, visual_index: int) -> tuple[float, float]:
-        layout = self.data.get(str(max_seats)) or self._fallback(max_seats)
+    @staticmethod
+    def key(max_seats: int, room: str = "winamax") -> str:
+        """Layouts are kept per room: each client draws its tables its own way."""
+        return str(max_seats) if room == "winamax" else f"{room}:{max_seats}"
+
+    def position(self, max_seats: int, visual_index: int, room: str = "winamax") -> tuple[float, float]:
+        layout = self.data.get(self.key(max_seats, room)) or self.data.get(str(max_seats)) or self._fallback(max_seats)
         x, y = layout[visual_index % len(layout)]
         return x, y
 
-    def set_position(self, max_seats: int, visual_index: int, x: float, y: float) -> None:
-        key = str(max_seats)
-        layout = self.data.get(key) or self._fallback(max_seats)
+    def set_position(self, max_seats: int, visual_index: int, x: float, y: float, room: str = "winamax") -> None:
+        key = self.key(max_seats, room)
+        layout = [list(p) for p in (self.data.get(key) or self.data.get(str(max_seats)) or self._fallback(max_seats))]
         while len(layout) < max_seats:
             layout.append([0.42, 0.42])
         layout[visual_index % max_seats] = [round(x, 4), round(y, 4)]
