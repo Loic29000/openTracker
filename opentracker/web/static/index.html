@@ -672,9 +672,9 @@ tbody tr.sel td:first-child { box-shadow:inset 3px 0 0 var(--acc); }
     <div class="filters">
       <label>Results in <select id="trn-model"><option value="chips">Chips (same stack for everyone)</option>
         <option value="icm">ICM (each stack and the prizes)</option>
-        <option value="bounty">Bounties (knockout tournaments)</option>
-        <option value="icm_bounty">ICM and bounties (knockout tournaments, late)</option></select></label>
-      <label id="trn-pko-l" style="display:none">Bounty type <select id="trn-pko"><option value="0">Fixed: paid in full right away</option>
+        <option value="bounty">Bounties (knockout tournaments)</option></select></label>
+      <label id="trn-pko-l" style="display:none">Bounty type <select id="trn-pko"><option value="none">No bounties</option>
+        <option value="0">Fixed: paid in full right away</option>
         <option value="1">Progressive (PKO): half right away, half on your own bounty</option>
         <option value="mixed">Random: fixed or progressive, spot by spot</option></select></label>
       <label>Game <select id="trn-game"><option value="hu">Heads-up</option><option value="expresso">Expresso (3 players)</option>
@@ -2159,15 +2159,21 @@ function trnGames() {
   $("#trn-game").value = games.some(g => g[0] === keep) ? keep : "sng";
   $("#trn-icm-note").style.display = icm ? "" : "none";
   $("#trn-ko-note").style.display = ko ? "" : "none";
-  $("#trn-icmko-note").style.display = $("#trn-model").value === "icm_bounty" ? "" : "none";
-  const bounty = ko || $("#trn-model").value === "icm_bounty";
-  $("#trn-pko-l").style.display = bounty ? "" : "none";
-  $("#trn-pko-note").style.display = bounty && $("#trn-pko").value !== "0" ? "" : "none";
+  // the bounty type: with ICM, "no bounties" is the plain ICM spots; a knockout table always has bounties
+  const none = $("#trn-pko option[value=none]");
+  none.hidden = none.disabled = ko;
+  if (ko && $("#trn-pko").value === "none") $("#trn-pko").value = "0";
+  const pko = $("#trn-pko").value, bounty = ko || (icm && pko !== "none");
+  $("#trn-pko-l").style.display = icm || ko ? "" : "none";
+  $("#trn-icmko-note").style.display = icm && bounty ? "" : "none";
+  $("#trn-pko-note").style.display = bounty && (pko === "1" || pko === "mixed") ? "" : "none";
 }
 function trnQuery() {
-  const m = $("#trn-model").value;
+  let m = $("#trn-model").value;
+  const pko = $("#trn-pko").value;
+  if (m === "icm" && pko !== "none") m = "icm_bounty";
   return {model: m, game: $("#trn-game").value, level: $("#trn-level").value, situation: $("#trn-situation").value,
-    ...((m === "bounty" || m === "icm_bounty") && $("#trn-pko").value !== "0" ? {pko: $("#trn-pko").value} : {})};
+    ...((m === "bounty" || m === "icm_bounty") && (pko === "1" || pko === "mixed") ? {pko} : {})};
 }
 function trnPrefetch() {
   // the next spot is asked for while you think about this one: an ICM table may take a few seconds the first time
@@ -2245,8 +2251,10 @@ function trnAnswer(choice) {
   trnScore();
 }
 $("#trn-next").onclick = trnNext;
-$("#trn-model").onchange = () => { trnGames(); TRN.right = TRN.total = TRN.lost = 0; TRN.next = null; trnScore(); };
-$("#trn-pko").onchange = () => { trnGames(); TRN.next = null; };
+$("#trn-model").onchange = () => { if ($("#trn-model").value === "icm") $("#trn-pko").value = "none"; trnGames(); TRN.right = TRN.total = TRN.lost = 0; TRN.next = null; trnScore(); };
+$("#trn-pko").onchange = () => {
+  // bounties or not with ICM count in the same unit, but they are not the same game: new score
+  trnGames(); TRN.next = null; TRN.right = TRN.total = TRN.lost = 0; trnScore(); };
 document.addEventListener("keydown", e => {
   if (CURRENT_VIEW !== "trainer" || ["INPUT", "SELECT", "TEXTAREA"].includes(document.activeElement.tagName)) return;
   const k = e.key.toLowerCase();
