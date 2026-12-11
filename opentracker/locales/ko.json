@@ -23,6 +23,7 @@
  "A Windows notification when the session you are playing reaches a limit you set. openTracker never closes a table and never acts in the Winamax client. A session ends after 30 minutes without a hand.": "진행 중인 세션이 설정한 한도에 도달하면 Windows 알림을 보냅니다. openTracker는 테이블을 닫거나 Winamax 클라이언트에서 어떤 동작도 하지 않습니다. 핸드 없이 30분이 지나면 세션이 끝납니다.",
  "A flush is already possible: small bets, check many medium pairs.": "이미 플러시가 가능합니다: 작게 베팅하고 미디엄 페어는 자주 체크하세요.",
  "A little tighter than against the BTN.": "BTN 상대보다 조금 더 타이트하게.",
+ "A new version of openTracker is available": "openTracker 새 버전이 있어요",
  "A problem?": "문제가 있나요?",
  "A rule gives a player a short label when their stats meet all its conditions, once each condition has enough opportunities. Labels show as a coloured ◆ on the HUD panel, and in full in the popup and the player sheet. Like every HUD stat, they only describe hands already played.": "플레이어의 스탯이 규칙의 모든 조건을 충족하면(각 조건의 기회가 충분할 때) 짧은 라벨이 붙습니다. 라벨은 HUD 패널에 색깔 ◆로, 팝업과 플레이어 카드에는 전체 문구로 표시됩니다. 모든 HUD 스탯처럼 이미 끝난 핸드만 설명합니다.",
  "A session ends after 30 minutes without a hand.": "핸드 없이 30분이 지나면 세션이 끝납니다.",

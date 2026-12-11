@@ -23,6 +23,7 @@
  "A Windows notification when the session you are playing reaches a limit you set. openTracker never closes a table and never acts in the Winamax client. A session ends after 30 minutes without a hand.": "Een Windows-melding wanneer de sessie die je speelt een limiet bereikt die je hebt ingesteld. openTracker sluit nooit een tafel en doet nooit iets in de Winamax-client. Een sessie eindigt na 30 minuten zonder hand.",
  "A flush is already possible: small bets, check many medium pairs.": "Een flush is al mogelijk: kleine bets, check veel middenparen.",
  "A little tighter than against the BTN.": "Iets strakker dan tegen de BTN.",
+ "A new version of openTracker is available": "Er is een nieuwe versie van openTracker beschikbaar",
  "A problem?": "Een probleem?",
  "A rule gives a player a short label when their stats meet all its conditions, once each condition has enough opportunities. Labels show as a coloured ◆ on the HUD panel, and in full in the popup and the player sheet. Like every HUD stat, they only describe hands already played.": "Een regel geeft een speler een kort label wanneer zijn stats aan alle voorwaarden voldoen, zodra elke voorwaarde genoeg kansen heeft. Labels verschijnen als een gekleurde ◆ op het HUD-paneel, en voluit in de popup en het spelersprofiel. Net als alle HUD-stats beschrijven ze alleen al gespeelde handen.",
  "A session ends after 30 minutes without a hand.": "Een sessie eindigt na 30 minuten zonder hand.",

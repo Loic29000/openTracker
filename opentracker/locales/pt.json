@@ -23,6 +23,7 @@
  "A Windows notification when the session you are playing reaches a limit you set. openTracker never closes a table and never acts in the Winamax client. A session ends after 30 minutes without a hand.": "Uma notificação do Windows quando a sessão que você está jogando atinge um limite que você definiu. O openTracker nunca fecha uma mesa e nunca age no cliente Winamax. Uma sessão termina após 30 minutos sem mãos.",
  "A flush is already possible: small bets, check many medium pairs.": "Um flush já é possível: apostas pequenas, dê check com muitos pares médios.",
  "A little tighter than against the BTN.": "Um pouco mais fechado do que contra o BTN.",
+ "A new version of openTracker is available": "Há uma nova versão do openTracker disponível",
  "A problem?": "Algum problema?",
  "A rule gives a player a short label when their stats meet all its conditions, once each condition has enough opportunities. Labels show as a coloured ◆ on the HUD panel, and in full in the popup and the player sheet. Like every HUD stat, they only describe hands already played.": "Uma regra dá a um jogador um rótulo curto quando as stats dele atendem a todas as condições, assim que cada condição tem oportunidades suficientes. Os rótulos aparecem como um ◆ colorido no painel do HUD, e por extenso no popup e na ficha do jogador. Como todas as stats do HUD, eles só descrevem mãos já jogadas.",
  "A session ends after 30 minutes without a hand.": "Uma sessão termina após 30 minutos sem mãos.",

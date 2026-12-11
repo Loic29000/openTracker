@@ -50,6 +50,9 @@ nav button { background:none; border:0; color:var(--muted); padding:7px 15px; bo
   font:inherit; font-size:14px; white-space:nowrap; transition:background var(--fast) var(--ease), color var(--fast) var(--ease); }
 nav button:hover { color:var(--text); }
 nav button.on { background:var(--surface-3); color:var(--text); font-weight:500; }
+nav button, #subnav button { position:relative; }
+.has-update::after { content:""; position:absolute; top:4px; right:4px; width:8px; height:8px; border-radius:50%;
+  background:#ffcc00; box-shadow:0 0 0 2px var(--surface); pointer-events:none; }
 
 /* ---------- page head ---------- */
 main { max-width:1320px; margin:0 auto; padding:26px 28px 60px; }
@@ -772,6 +775,7 @@ function show(tab) {
   $("#subnav").innerHTML = views.length > 1 ? views.map(([v, label]) =>
     `<button data-view="${v}" class="${v === tab ? "on" : ""}">${esc(t(label))}</button>`).join("") : "";
   document.querySelectorAll("#subnav button").forEach(b => b.onclick = () => show(b.dataset.view));
+  markUpdateDot();
   document.querySelectorAll(".tab").forEach(el => el.classList.toggle("on", el.id === "tab-" + tab));
   // study views are reloaded each time they are shown (locked while playing)
   if (["gto", "postflop", "gtoreview"].includes(tab)) delete loaded[tab];
@@ -1393,7 +1397,22 @@ function updateText(u) {
   return "";
 }
 let UP_TIMER = null;
+// yellow dot on the Settings tab (and its Tools view) while a new version is available
+let UPDATE_DOT = false;
+function markUpdateDot() {
+  const tip = UPDATE_DOT ? t("A new version of openTracker is available") : "";
+  document.querySelectorAll('#nav button[data-group="settings"], #subnav button[data-view="tools"]').forEach(b => {
+    b.classList.toggle("has-update", UPDATE_DOT);
+    if (tip) b.title = tip; else b.removeAttribute("title");
+  });
+}
+function setUpdateDot(u) {
+  UPDATE_DOT = !!(u && (u.newer || (u.download || {}).status === "ready"));
+  markUpdateDot();
+}
+async function refreshUpdateDot() { try { setUpdateDot(await api("updates")); } catch (e) { /* offline: keep the dot as is */ } }
 function drawUpdates(u) {
+  setUpdateDot(u);
   const d = u.download || {}, can = !u.can_install;
   $("#up-on").checked = u.enabled;
   $("#up-auto").checked = u.auto && can; $("#up-auto").disabled = !can;
@@ -1438,6 +1457,7 @@ $("#up-install").onclick = async () => {
 $("#up-open").onclick = () => api("updates/open", {}, {});
 async function loadUpdateCard() {
   let u; try { u = await api("updates"); } catch (e) { return; }
+  setUpdateDot(u);
   const box = $("#d-update");
   if (!u.asked) {
     box.innerHTML = `<div class="card" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><div style="flex:1;min-width:240px">
@@ -1878,6 +1898,7 @@ $("#fmt").onchange = () => {
     for (const sel of ["#f-bb", "#g-bb", "#fd-bb"]) META.stakes.forEach(b => $(sel).insertAdjacentHTML("beforeend", `<option value="${b}">bb ${b} ${esc(cur())}</option>`));
     show(location.hash.slice(1) || "dashboard");
     setInterval(checkUpdates, 8000);
+    refreshUpdateDot(); setInterval(refreshUpdateDot, 30 * 60 * 1000);
   } catch (e) { document.querySelector("main").innerHTML = `<section><p class="err">${esc(t("Cannot reach openTracker: {error}.", {error: e.message}))}
     ${t("Open the analysis again from the icon menu.")}</p></section>`; }
 })();

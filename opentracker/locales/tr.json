@@ -23,6 +23,7 @@
  "A Windows notification when the session you are playing reaches a limit you set. openTracker never closes a table and never acts in the Winamax client. A session ends after 30 minutes without a hand.": "Oynadığın seans belirlediğin bir sınıra ulaştığında bir Windows bildirimi. openTracker hiçbir zaman masa kapatmaz ve Winamax istemcisinde hiçbir işlem yapmaz. Bir seans, 30 dakika boyunca el oynanmayınca biter.",
  "A flush is already possible: small bets, check many medium pairs.": "Floş zaten mümkün: küçük bet'ler, birçok orta per ile check yap.",
  "A little tighter than against the BTN.": "BTN'a karşı olduğundan biraz daha sıkı.",
+ "A new version of openTracker is available": "openTracker'ın yeni bir sürümü var",
  "A problem?": "Bir sorun mu var?",
  "A rule gives a player a short label when their stats meet all its conditions, once each condition has enough opportunities. Labels show as a coloured ◆ on the HUD panel, and in full in the popup and the player sheet. Like every HUD stat, they only describe hands already played.": "Bir kural, bir oyuncunun istatistikleri tüm koşullarını sağladığında ona kısa bir etiket verir; bunun için her koşulun yeterli fırsatı olmalıdır. Etiketler HUD panelinde renkli bir ◆ olarak, açılır pencerede ve oyuncu kartında tam olarak görünür. Tüm HUD istatistikleri gibi yalnızca oynanmış elleri anlatır.",
  "A session ends after 30 minutes without a hand.": "El oynanmadan geçen 30 dakikadan sonra seans sona erer.",
