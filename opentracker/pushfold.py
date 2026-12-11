@@ -333,6 +333,25 @@ GAMES = {  # players, stacks offered, ante (share of the big blind)
 }
 # A hand counts as a trainer question if choosing wrong costs at least this many bb
 LEVELS = {"easy": 1.0, "medium": 0.3, "hard": 0.0}
+# ICM spots: how many players can be left, the prizes of the places still to
+# play for, the stacks drawn and the ante. A fixed set of tables per game, so
+# that each is solved once and then comes back instantly.
+ICM_GAMES = {
+    "sng": ((3, 4, 5, 6), (65, 35), (3, 20), 0.125),
+    "mtt": ((4, 5, 6, 7, 8, 9), (30, 20, 14, 10, 8, 6, 5, 4, 3), (3, 25), 0.125),
+}
+ICM_TABLES = 12
+# the same, in shares of the prize pool
+ICM_LEVELS = {"easy": 0.005, "medium": 0.0015, "hard": 0.0}
+
+
+def icm_table(game: str, number: int) -> tuple[int, list[float], list[float], float]:
+    """Table `number` of an ICM trainer game: players, stacks, prizes, ante."""
+    counts, prizes, (low, high), ante = ICM_GAMES[game]
+    rng = random.Random(f"opentracker-icm-{game}-{number}")
+    players = rng.choice(counts)
+    stacks = [rng.randrange(2 * low, 2 * high + 1) / 2 for _ in range(players)]
+    return players, stacks, list(prizes[:players]), ante
 SUITS = "shdc"
 
 
@@ -349,14 +368,25 @@ def deal(cls: int, rng: random.Random) -> str:
     return f"{name[0]}{a} {name[1]}{b}"
 
 
-def trainer_spot(game: str, level: str, situation: str, rng: random.Random | None = None) -> dict:
-    """A random push/fold question and its answer (EV of each choice)."""
+def trainer_spot(game: str, level: str, situation: str, rng: random.Random | None = None,
+                 model: str = "chips") -> dict:
+    """A random push/fold question and its answer (EV of each choice).
+    model "chips": equal stacks, EV in bb; "icm": a sit and go or final table
+    with a stack per player, EV in % of the prize pool."""
     rng = rng or random.Random()
-    if game not in GAMES or level not in LEVELS or situation not in ("push", "call", "both"):
+    icm = model == "icm"
+    if (model not in ("chips", "icm") or game not in (ICM_GAMES if icm else GAMES)
+            or level not in LEVELS or situation not in ("push", "call", "both")):
         raise ValueError("unknown trainer setting")
-    players, stacks, ante = GAMES[game]
-    stack = float(rng.choice(list(stacks)))
-    spot = solve(players, stack, ante)
+    if icm:
+        players, stacks, prizes, ante = icm_table(game, rng.randrange(ICM_TABLES))
+        spot = solve(players, min(stacks), ante, stacks, prizes)
+        stack = None
+    else:
+        players, offered, ante = GAMES[game]
+        stack = float(rng.choice(list(offered)))
+        spot = solve(players, stack, ante)
+        prizes = None
     names = positions(players)
     kind = situation if situation != "both" else rng.choice(["push", "call"])
     if kind == "push":
@@ -366,13 +396,17 @@ def trainer_spot(game: str, level: str, situation: str, rng: random.Random | Non
         against = rng.randrange(players - 1)
         seat = rng.randrange(against + 1, players)
         ev = spot.call_ev[against][seat]
-    least = LEVELS[level]
+    least = (ICM_LEVELS if icm else LEVELS)[level]
     pool = [h for h in range(169) if abs(ev[h]) >= least] or list(range(169))
     cls = rng.choices(pool, weights=[COMBOS[h] for h in pool])[0]
     return {
-        "game": game, "players": players, "stack": stack, "ante": ante, "kind": kind,
+        "game": game, "model": model, "unit": "icm" if icm else "bb",
+        "players": players, "stack": stack if stack is not None else spot.stacks[seat], "ante": ante, "kind": kind,
+        "stacks": spot.stacks, "prizes": [round(100 * p, 2) for p in spot.payouts] if icm else None,
+        "equity": round(100 * spot.now[seat], 2) if icm else None,
         "positions": names, "seat": names[seat], "against": names[against] if against is not None else None,
         "hand": CLASSES[cls], "cards": deal(cls, rng),
-        "ev": round(ev[cls], 3),  # gain of pushing / calling over folding, in bb
+        # gain of pushing / calling over folding, in bb or in % of the prize pool
+        "ev": round(100 * ev[cls] if icm else ev[cls], 3),
         "best": ("push" if kind == "push" else "call") if ev[cls] > 0 else "fold",
     }

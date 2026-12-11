@@ -642,7 +642,11 @@ tbody tr.sel td:first-child { box-shadow:inset 3px 0 0 var(--acc); }
     <h2>Push/fold trainer (away from the tables only)</h2>
     <p class="note">Short-stack spots drawn at random: decide, then see what your choice is worth against players who
       play the equilibrium. Keys: P or C to push or call, F to fold, Enter for the next spot. Refused while a Winamax table is open.</p>
+    <p class="note" id="trn-icm-note" style="display:none">With ICM, each spot is a sit and go or a final table with its own
+      stacks, and results are counted in % of the prize pool. Each table is computed the first time it comes up, then instantly.</p>
     <div class="filters">
+      <label>Results in <select id="trn-model"><option value="chips">Chips (same stack for everyone)</option>
+        <option value="icm">ICM (each stack and the prizes)</option></select></label>
       <label>Game <select id="trn-game"><option value="hu">Heads-up</option><option value="expresso">Expresso (3 players)</option>
         <option value="sng" selected>Sit and go (6 players)</option><option value="mtt">Tournament (9 players)</option></select></label>
       <label>Level <select id="trn-level"><option value="easy">Easy</option><option value="medium" selected>Medium</option><option value="hard">Hard</option></select></label>
@@ -2093,27 +2097,56 @@ for (const id of ["#pfs-against", "#pfs-ante"]) $(id).onchange = drawPushfold;
 $("#pfs-go").onclick = drawPushfold;
 
 // ---------------- trainer ----------------
-const TRN = {spot: null, done: false, right: 0, total: 0, lost: 0, timer: null};
+const TRN = {spot: null, done: false, right: 0, total: 0, lost: 0, timer: null, next: null, nextKey: ""};
+const trnIcm = () => $("#trn-model").value === "icm";
+const trnUnit = (v, icm) => icm ? t("{value} % of the prize pool", {value: v}) : `${v} bb`;
 function trnScore() {
-  $("#trn-score").textContent = TRN.total ? t("{right}/{total} right ({pct} %) · EV given away: {lost} bb", {right: TRN.right,
-    total: TRN.total, pct: Math.round(100 * TRN.right / TRN.total), lost: TRN.lost.toFixed(2)}) : "";
+  $("#trn-score").textContent = TRN.total ? t("{right}/{total} right ({pct} %) · EV given away: {lost}", {right: TRN.right,
+    total: TRN.total, pct: Math.round(100 * TRN.right / TRN.total), lost: trnUnit(TRN.lost.toFixed(2), trnIcm())}) : "";
+}
+function trnGames() {
+  const icm = trnIcm(), keep = $("#trn-game").value;
+  const games = icm ? [["sng", t("Sit and go: 3 to 6 players left, 2 paid")], ["mtt", t("Final table: 4 to 9 players left")]]
+    : [["hu", t("Heads-up")], ["expresso", t("Expresso (3 players)")], ["sng", t("Sit and go (6 players)")], ["mtt", t("Tournament (9 players)")]];
+  $("#trn-game").innerHTML = games.map(([v, l]) => `<option value="${v}">${esc(l)}</option>`).join("");
+  $("#trn-game").value = games.some(g => g[0] === keep) ? keep : "sng";
+  $("#trn-icm-note").style.display = icm ? "" : "none";
+}
+function trnQuery() {
+  return {model: $("#trn-model").value, game: $("#trn-game").value, level: $("#trn-level").value, situation: $("#trn-situation").value};
+}
+function trnPrefetch() {
+  // the next spot is asked for while you think about this one: an ICM table may take a few seconds the first time
+  const q = trnQuery();
+  TRN.nextKey = JSON.stringify(q);
+  TRN.next = api("equity/trainer", q);
+  TRN.next.catch(() => {});
 }
 async function trnNext() {
   clearInterval(TRN.timer);
   let s;
   $("#trn-next").disabled = true;
+  const q = trnQuery(), key = JSON.stringify(q);
+  const slow = setTimeout(() => { $("#trn-out").innerHTML = `<p class="note">${esc(t("Computing the equilibrium of this table: a few seconds the first time, then instant."))}</p>`; }, 400);
   try {
-    s = await api("equity/trainer", {game: $("#trn-game").value, level: $("#trn-level").value, situation: $("#trn-situation").value});
+    s = await (TRN.next && TRN.nextKey === key ? TRN.next : api("equity/trainer", q));
+    TRN.next = null;
     showLock("trn"); $("#trn-body").style.display = "";
   } catch (e) {
+    TRN.next = null;
     if (showLock("trn", e)) { $("#trn-body").style.display = "none"; return; }
     $("#trn-out").innerHTML = `<p class="err">${esc(e.message)}</p>`; return;
-  } finally { $("#trn-next").disabled = false; }
+  } finally { clearTimeout(slow); $("#trn-next").disabled = false; }
   TRN.spot = s; TRN.done = false;
   $("#trn-next").textContent = t("Next spot");
   $("#trn-card").hidden = false;
-  const table = t("{players} players · {stack} bb each · ante {ante} % of the big blind", {players: s.players, stack: s.stack, ante: +(s.ante * 100).toFixed(1)});
-  $("#trn-spot").innerHTML = `<p class="note">${esc(table)}</p><b>${esc(s.kind === "push"
+  const ante = +(s.ante * 100).toFixed(1);
+  const table = s.unit === "icm"
+    ? `${t("{players} players left · prizes {prizes} · ante {ante} % of the big blind", {players: s.players, prizes: s.prizes.map(p => `${+p.toFixed(1)} %`).join(" / "), ante})}<br>`
+      + s.positions.map((p, i) => p === s.seat ? `<b>${esc(p)} ${s.stacks[i]} bb</b>` : `${esc(p)} ${s.stacks[i]} bb`).join(" · ")
+      + `<br>${esc(t("Your ICM equity: {value}", {value: trnUnit(s.equity.toFixed(1), true)}))}`
+    : esc(t("{players} players · {stack} bb each · ante {ante} % of the big blind", {players: s.players, stack: s.stack, ante}));
+  $("#trn-spot").innerHTML = `<p class="note">${table}</p><b>${esc(s.kind === "push"
     ? t("Everyone folds to you in the {seat}.", {seat: s.seat})
     : t("The {against} goes all-in, everyone else folds. You are in the {seat}.", {against: s.against, seat: s.seat}))}</b>`;
   $("#trn-hand").innerHTML = cards(s.cards);
@@ -2121,6 +2154,7 @@ async function trnNext() {
   $("#trn-actions").innerHTML = `<button class="b p" data-a="${go}">${go === "push" ? t("Push") : t("Call")}</button><button class="b" data-a="fold">${t("Fold")}</button>`;
   document.querySelectorAll("#trn-actions [data-a]").forEach(b => b.onclick = () => trnAnswer(b.dataset.a));
   $("#trn-out").innerHTML = "";
+  trnPrefetch();
   const secs = +$("#trn-timer").value;
   $("#trn-bar").hidden = !secs;
   if (secs) {
@@ -2139,14 +2173,16 @@ function trnAnswer(choice) {
   const right = choice === s.best;
   const cost = choice === null ? Math.abs(s.ev) : right ? 0 : Math.abs(s.ev);
   TRN.total++; if (right) TRN.right++; TRN.lost += cost;
-  const ev = `${s.ev >= 0 ? "+" : ""}${s.ev.toFixed(2)} bb`;
+  const icm = s.unit === "icm", ev = trnUnit(`${s.ev >= 0 ? "+" : ""}${s.ev.toFixed(2)}`, icm);
   const verdict = choice === null ? t("Too slow.") : right ? t("Right.") : t("Not quite.");
   $("#trn-out").innerHTML = `<p><b class="${right ? "pos" : "neg"}">${esc(verdict)}</b> ${esc(t("The equilibrium plays: {action}.", {action: name(s.best)}))}</p>
     <p class="note">${esc(t("{hand}: {action} earns {ev} compared with folding.", {hand: s.hand, action: name(go), ev}))}
-    ${cost > 0 ? esc(t("Your choice gives away {cost} bb.", {cost: cost.toFixed(2)})) : ""}</p>`;
+    ${cost > 0 ? esc(icm ? t("Your choice gives away {cost} % of the prize pool.", {cost: cost.toFixed(2)})
+      : t("Your choice gives away {cost} bb.", {cost: cost.toFixed(2)})) : ""}</p>`;
   trnScore();
 }
 $("#trn-next").onclick = trnNext;
+$("#trn-model").onchange = () => { trnGames(); TRN.right = TRN.total = TRN.lost = 0; TRN.next = null; trnScore(); };
 document.addEventListener("keydown", e => {
   if (CURRENT_VIEW !== "trainer" || ["INPUT", "SELECT", "TEXTAREA"].includes(document.activeElement.tagName)) return;
   const k = e.key.toLowerCase();
@@ -2155,7 +2191,7 @@ document.addEventListener("keydown", e => {
   else if (TRN.spot && !TRN.done && k === "f") trnAnswer("fold");
 });
 
-const LOADERS = {dashboard: loadDashboard, pushfold: loadPushfold, trainer: async () => { showLock("trn"); trnScore(); }, gtoreview: loadGtoReview, gto: loadGtoSpots, postflop: loadPostflop, settings: loadSettings, opponents: loadOpponents, progress: async () => { await loadGoals(); loadCompare(); }, hands: async () => { await loadMarkTags(); loadHands(); }, ranges: loadRanges, ev: loadEv, sessions: async () => { await loadGuard(); loadSessions(); }, stats: loadCustom,
+const LOADERS = {dashboard: loadDashboard, pushfold: loadPushfold, trainer: async () => { showLock("trn"); trnGames(); trnScore(); }, gtoreview: loadGtoReview, gto: loadGtoSpots, postflop: loadPostflop, settings: loadSettings, opponents: loadOpponents, progress: async () => { await loadGoals(); loadCompare(); }, hands: async () => { await loadMarkTags(); loadHands(); }, ranges: loadRanges, ev: loadEv, sessions: async () => { await loadGuard(); loadSessions(); }, stats: loadCustom,
   equity: () => {}, tools: async () => { await loadBackups(); loadShare(); loadUpdates(); },
   calendar: loadCalendar, field: loadField, autonotes: loadAutoNotes};
 

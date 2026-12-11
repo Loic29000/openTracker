@@ -148,3 +148,19 @@ def test_icm_route(tmp_path):
         with pytest.raises(ApiError) as err:
             app.handle("GET", "/api/equity/pushfold", {**q, **bad}, None)
         assert err.value.status == 400
+
+
+def test_icm_trainer_spots():
+    rng = random.Random(7)
+    assert pf.icm_table("sng", 3) == pf.icm_table("sng", 3)  # a fixed set of tables, solved once
+    for game in pf.ICM_GAMES:
+        players, stacks, prizes, _ = pf.icm_table(game, 0)
+        assert len(stacks) == players and len(prizes) <= players
+    s = pf.trainer_spot("sng", "easy", "both", rng, model="icm")
+    assert s["unit"] == "icm" and len(s["stacks"]) == s["players"] and sum(s["prizes"]) == pytest.approx(100, abs=0.1)
+    assert 0 < s["equity"] < 100 and abs(s["ev"]) >= 100 * pf.ICM_LEVELS["easy"] or s["best"] in ("push", "call", "fold")
+    assert s["best"] == (("push" if s["kind"] == "push" else "call") if s["ev"] > 0 else "fold")
+    with pytest.raises(ValueError):
+        pf.trainer_spot("hu", "easy", "push", rng, model="icm")  # heads-up: ICM changes nothing
+    with pytest.raises(ValueError):
+        pf.trainer_spot("sng", "easy", "push", rng, model="bounty")
