@@ -22,6 +22,11 @@ MAX_PLAYERS = 9
 def icm_equities(stacks: list[float], payouts: list[float]) -> list[float]:
     """Expected prize of each player (players with no chips get nothing more
     than the places left once everyone else is placed)."""
+    return [round(v, 4) for v in icm_raw(stacks, payouts)]
+
+
+def icm_raw(stacks: list[float], payouts: list[float]) -> list[float]:
+    """icm_equities without rounding."""
     n = len(stacks)
     if not 1 <= n <= MAX_PLAYERS:
         raise ValueError(f"1 to {MAX_PLAYERS} players")
@@ -53,7 +58,7 @@ def icm_equities(stacks: list[float], payouts: list[float]) -> list[float]:
         left = prizes[len(alive):len(alive) + len(busted)]
         for i in busted:
             result[i] = sum(left) / len(busted)
-    return [round(v, 4) for v in result]
+    return result
 
 
 def needed_equity(stacks: list[float], payouts: list[float], hero: int, villain: int) -> float | None:

@@ -9,7 +9,7 @@ from opentracker import pushfold as pf
 
 @pytest.fixture(autouse=True)
 def no_disk_cache(monkeypatch, tmp_path):
-    monkeypatch.setattr(pf, "_cache_file", lambda p, s, a: tmp_path / f"{p}_{s:g}_{a:g}.json")
+    monkeypatch.setattr(pf, "_cache_file", lambda p, s, a, extra="": tmp_path / f"{p}_{s:g}_{a:g}{extra}.json")
     pf._memory.clear()
     yield
     pf._memory.clear()
@@ -99,3 +99,52 @@ def test_routes_refused_while_playing(tmp_path):
         with pytest.raises(ApiError) as err:
             playing.handle("GET", path, {}, None)
         assert err.value.status == 423
+
+
+def test_icm_winner_takes_all_is_chip_ev():
+    # with a single prize, ICM equity is the share of the chips: same ranges as chip EV
+    chips = pf.solve(3, 8, 0.1)
+    icm = pf.solve(3, 8, 0.1, payouts=[100])
+    for p in range(2):
+        assert pf.share(icm.push[p]) == pytest.approx(pf.share(chips.push[p]), abs=0.01)
+    assert pf.share(icm.call[0][2]) == pytest.approx(pf.share(chips.call[0][2]), abs=0.01)
+
+
+def test_icm_bubble_calls_tighter():
+    stacks, prizes = [10, 10, 10, 10], [50, 30, 20]  # 4 left, 3 paid
+    chips, icm = pf.solve(4, 10, 0.125, stacks), pf.solve(4, 10, 0.125, stacks, prizes)
+    assert icm.payouts and chips.payouts is None
+    for j in (1, 2, 3):
+        assert pf.share(icm.call[0][j]) < pf.share(chips.call[0][j]) - 0.05
+    c = pf.chart(4, 10, 0.125, 3, against=0, stacks=stacks, payouts=prizes)
+    assert c["unit"] == "icm" and sum(c["equities"]) == pytest.approx(100, abs=0.1)
+    assert pf.chart(4, 10, 0.125, 0)["unit"] == "bb"
+
+
+def test_unequal_stacks():
+    # the short stack covers nobody: whoever calls it risks only its stack
+    spot = pf.solve(3, 10, 0, stacks=[20, 4, 20])
+    assert spot.stacks == [20, 4, 20] and spot.pot(0, 1) == 4 + 4 + 1
+    assert pf.share(spot.call[1][2]) > pf.share(spot.call[0][2])  # calling the short stack costs less
+    with pytest.raises(ValueError):
+        pf.solve(3, 10, 0, stacks=[10, 10])
+    with pytest.raises(ValueError):
+        pf.solve(3, 10, 0, payouts=[50, 30, 20, 10])
+
+
+def test_icm_route(tmp_path):
+    from opentracker.config import DEFAULT_CONFIG
+    from opentracker.db import Database
+    from opentracker.web import routes
+    from opentracker.web.server import AnalysisApp, ApiError
+
+    Database(tmp_path / "x.db").close()
+    app = AnalysisApp(tmp_path / "x.db", dict(DEFAULT_CONFIG), table_open=lambda: False)
+    routes.install(app)
+    q = {"players": "3", "ante": "0", "seat": "2", "against": "0", "stacks": "12, 6, 9", "payouts": "65; 35"}
+    _, c = app.handle("GET", "/api/equity/pushfold", q, None)
+    assert c["unit"] == "icm" and c["stacks"] == [12, 6, 9] and len(c["equities"]) == 3
+    for bad in ({"stacks": "12, 6"}, {"stacks": "12, 6, 90"}, {"payouts": "50, 30, 20, 10"}, {"payouts": "-5"}):
+        with pytest.raises(ApiError) as err:
+            app.handle("GET", "/api/equity/pushfold", {**q, **bad}, None)
+        assert err.value.status == 400

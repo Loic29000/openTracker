@@ -686,7 +686,7 @@ def install(app: AnalysisApp) -> None:
     def pushfold_chart(app, _id, query, _body):
         """Push/fold equilibrium chart of one seat: study material, refused
         while a Winamax table is open."""
-        from opentracker.pushfold import MAX_PLAYERS, chart
+        from opentracker.pushfold import MAX_PLAYERS, MAX_SEAT_STACK, chart, normalise_payouts
         _study_allowed(app)
         try:
             players = int(query.get("players") or 9)
@@ -697,7 +697,20 @@ def install(app: AnalysisApp) -> None:
             against = int(against) if against not in (None, "") else None
             if not 2 <= players <= MAX_PLAYERS:
                 raise ValueError
-            return "json", chart(players, stack, ante, seat, against)
+            stacks = [float(x) for x in (query.get("stacks") or "").replace(";", ",").split(",") if x.strip()] or None
+        except ValueError:
+            raise ApiError(HTTPStatus.BAD_REQUEST,
+                           _("Choose 2 to 9 players, a stack from 1 to 25 bb, an ante from 0 to 50 % and a seat that can act."))
+        try:
+            payouts = [float(x) for x in (query.get("payouts") or "").replace(";", ",").split(",") if x.strip()] or None
+            if payouts:
+                normalise_payouts(payouts, players)
+        except ValueError:
+            raise ApiError(HTTPStatus.BAD_REQUEST, _("Enter the prizes as positive numbers, at most one per player."))
+        if stacks and len(stacks) != players or stacks and not all(1 <= x <= MAX_SEAT_STACK for x in stacks):
+            raise ApiError(HTTPStatus.BAD_REQUEST, _("Give each player a stack from 1 to 50 bb."))
+        try:
+            return "json", chart(players, stack, ante, seat, against, stacks, payouts)
         except ValueError:
             raise ApiError(HTTPStatus.BAD_REQUEST,
                            _("Choose 2 to 9 players, a stack from 1 to 25 bb, an ante from 0 to 50 % and a seat that can act."))

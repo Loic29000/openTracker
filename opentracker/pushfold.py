@@ -3,11 +3,13 @@
 Study material for tournaments (Expresso, sit and go, the end of a multi-table
 tournament): refused while a Winamax table is open, like the other study tools.
 
-The game: everyone has the same stack (the effective stack, in big blinds).
+The game: everyone has the same stack (the effective stack, in big blinds),
+or each seat its own stack.
 When the action is folded to a player, they either go all-in or fold; the
 players behind either call or fold. The first caller plays the all-in alone,
 the others fold (the usual simplification of push/fold charts). Results are in
-chips (chip EV), without ICM.
+chips (chip EV), or, given the prizes, in ICM equity: what each final stack
+is worth in prizes (Malmuth-Harville). Seats can then have different stacks.
 
 The equilibrium is found by fictitious play: every player in turn plays the
 best answer to what the others have done on average so far, and the average
@@ -85,12 +87,19 @@ def share(frequencies: list[float]) -> float:
 
 
 class Spot:
-    """Every push range and call range of one table, and the EVs behind them."""
+    """Every push range and call range of one table, and the EVs behind them.
 
-    def __init__(self, players: int, stack: float, ante: float):
+    `stacks`: each seat's chips in big blinds, blinds and ante included.
+    `payouts`: None for chip EV; otherwise the prizes (shares of the prize
+    pool) and every result is valued by ICM instead of chips."""
+
+    def __init__(self, players: int, stack: float, ante: float,
+                 stacks: list[float] | None = None, payouts: list[float] | None = None):
         self.players, self.stack, self.ante = players, stack, ante
-        self.posts = posts(players, ante)
+        self.stacks = list(stacks) if stacks else [stack] * players
+        self.payouts = list(payouts) if payouts else None
         n = players
+        self.posts = [min(c, s) for c, s in zip(posts(players, ante), self.stacks)]
         # push[p][h]: frequency of pushing h when folded to seat p (the BB never opens)
         self.push = [[0.5] * 169 for _ in range(n - 1)]
         # call[p][j][h]: frequency of seat j calling with h a push from p, the seats between having folded
@@ -98,33 +107,91 @@ class Spot:
         self.push_ev: list[list[float]] = []
         self.call_ev: dict[int, dict[int, list[float]]] = {}
         self.fold_equity: list[float] = []
+        self._outcomes()
+
+    # Every way the hand can end, and what each seat ends up with ---------
+    def _value(self, final: list[float]) -> list[float]:
+        """What each seat's final stack is worth: chips, or ICM equity."""
+        if self.payouts is None:
+            return list(final)
+        from opentracker.icm import icm_raw
+        return icm_raw(final, self.payouts)
+
+    def _outcomes(self) -> None:
+        n, s, c = self.players, self.stacks, self.posts
+        base = [s[i] - c[i] for i in range(n)]
+        total = sum(c)
+        self.steal = []  # steal[p]: everyone folds to p's push (p = n-1: a walk for the BB)
+        for p in range(n):
+            final = list(base)
+            final[p] += total
+            self.steal.append(self._value(final))
+        self.win, self.lose = {}, {}  # (p, j): the pusher p wins / loses the all-in against j
+        for p in range(n - 1):
+            for j in range(p + 1, n):
+                e = min(s[p], s[j])
+                pot = 2 * e + total - c[p] - c[j]
+                won, lost = list(base), list(base)
+                won[p], won[j] = s[p] - e + pot, s[j] - e
+                lost[p], lost[j] = s[p] - e, s[j] - e + pot
+                self.win[p, j], self.lose[p, j] = self._value(won), self._value(lost)
+        self.now = self._value(self.stacks) if self.payouts else None
 
     def pot(self, p: int, j: int) -> float:
-        """Pot of an all-in between p and j: both stacks and what the others left in."""
-        return 2 * self.stack + sum(v for i, v in enumerate(self.posts) if i not in (p, j))
+        """Pot of an all-in between p and j: the effective stack of each and what the others left in."""
+        e = min(self.stacks[p], self.stacks[j])
+        return 2 * e + sum(v for i, v in enumerate(self.posts) if i not in (p, j))
 
     def evaluate(self) -> None:
         """EV of pushing (or calling) each hand, compared with folding, against
-        the current ranges of the others."""
-        n, s = self.players, self.stack
+        the current ranges of the others. Folding is valued by what happens
+        next: the players behind still play, which matters under ICM."""
+        n = self.players
+        push_share = [share(r) for r in self.push]
+        eq_push = [equity_vs(r) if push_share[p] > 0 else [0.5] * 169 for p, r in enumerate(self.push)]
+        call_share = {p: {j: share(r) for j, r in row.items()} for p, row in self.call.items()}
+        # eq_push[p][h]: equity of a caller's hand h against p's push range
+        # caller_wins: chance the caller j wins when calling p, over both ranges
+        caller_wins = {}
+        for p in range(n - 1):
+            for j in range(p + 1, n):
+                r, q = self.call[p][j], call_share[p][j]
+                caller_wins[p, j] = (sum(COMBOS[h] * r[h] * eq_push[p][h] for h in range(169))
+                                     / (1326 * q) if q > 0 else 0.5)
+        # facing[p][j]: what each seat gets when p has pushed and it is j's turn
+        facing = {}
+        for p in range(n - 1):
+            row = {n: self.steal[p]}
+            for j in range(n - 1, p, -1):
+                q, w = call_share[p][j], caller_wins[p, j]
+                row[j] = [q * (w * lo + (1 - w) * wi) + (1 - q) * nx
+                          for lo, wi, nx in zip(self.lose[p, j], self.win[p, j], row[j + 1])]
+            facing[p] = row
+        # folded[p]: what each seat gets when the action is folded to p
+        folded = {n - 1: self.steal[n - 1]}
+        for p in range(n - 2, -1, -1):
+            a = push_share[p]
+            folded[p] = [a * x + (1 - a) * y for x, y in zip(facing[p][p + 1], folded[p + 1])]
+
         self.push_ev, self.call_ev, self.fold_equity = [], {}, []
         for p in range(n - 1):
-            dead = sum(v for i, v in enumerate(self.posts) if i != p)
+            fold = folded[p + 1][p]
             ev = [0.0] * 169
             reach = 1.0
             for j in range(p + 1, n):
-                q = share(self.call[p][j])
+                q = call_share[p][j]
                 if q > 0:
                     eq = equity_vs(self.call[p][j])
-                    win = reach * q
-                    pot = self.pot(p, j)
+                    wi, lo = self.win[p, j][p], self.lose[p, j][p]
                     for h in range(169):
-                        ev[h] += win * (eq[h] * pot - s)
+                        ev[h] += reach * q * (eq[h] * wi + (1 - eq[h]) * lo)
                 reach *= 1 - q
             self.fold_equity.append(reach)
-            self.push_ev.append([v + reach * dead + self.posts[p] for v in ev])
-            eq_push = equity_vs(self.push[p]) if share(self.push[p]) > 0 else [0.5] * 169
-            self.call_ev[p] = {j: [e * self.pot(p, j) - s + self.posts[j] for e in eq_push] for j in range(p + 1, n)}
+            self.push_ev.append([v + reach * self.steal[p][p] - fold for v in ev])
+            self.call_ev[p] = {}
+            for j in range(p + 1, n):
+                wi, lo, fold_j = self.lose[p, j][j], self.win[p, j][j], facing[p][j + 1][j]
+                self.call_ev[p][j] = [e * wi + (1 - e) * lo - fold_j for e in eq_push[p]]
 
     def solve(self, rounds: int) -> "Spot":
         for t in range(rounds):
@@ -145,41 +212,71 @@ def rounds_for(players: int) -> int:
 
 
 SOLVER_VERSION = 1  # bump when the model changes: solutions saved on disk are then recomputed
+MAX_SEAT_STACK = 50.0  # when every seat has its own stack
 _lock = threading.Lock()
 _memory: dict[tuple, Spot] = {}
 
 
-def _cache_file(players: int, stack: float, ante: float) -> Path | None:
+def _cache_file(players: int, stack: float, ante: float, extra: str = "") -> Path | None:
     try:
         from opentracker.config import app_dir
-        return app_dir() / "pushfold" / f"v{SOLVER_VERSION}_{players}_{stack:g}_{ante:g}.json"
+        return app_dir() / "pushfold" / f"v{SOLVER_VERSION}_{players}_{stack:g}_{ante:g}{extra}.json"
     except Exception:
         return None
 
 
-def solve(players: int, stack: float, ante: float) -> Spot:
+def normalise_payouts(payouts: list[float] | None, players: int) -> tuple[float, ...] | None:
+    """Prizes as shares of the prize pool (any unit in, fractions out)."""
+    if not payouts:
+        return None
+    if len(payouts) > players or any(p < 0 for p in payouts) or sum(payouts) <= 0:
+        raise ValueError("prizes")
+    total = sum(payouts)
+    return tuple(round(p / total, 6) for p in payouts)
+
+
+def solve(players: int, stack: float, ante: float,
+          stacks: list[float] | None = None, payouts: list[float] | None = None) -> Spot:
     """Equilibrium of a table. A spot is solved once (a few seconds at 9
-    players), then kept in memory and in the openTracker folder."""
+    players), then kept in memory and in the openTracker folder.
+
+    Without `stacks`, every seat has `stack`; without `payouts`, results are
+    in chips. With payouts, every result is valued by ICM."""
     if not 2 <= players <= MAX_PLAYERS:
         raise ValueError(f"2 to {MAX_PLAYERS} players")
-    if not 1 <= stack <= MAX_STACK:
-        raise ValueError(f"1 to {MAX_STACK:g} big blinds")
     if not 0 <= ante <= 0.5:
         raise ValueError("ante from 0 to 50 % of the big blind")
-    stack, ante = round(stack * 2) / 2, round(ante, 3)
-    key = (players, stack, ante)
+    ante = round(ante, 3)
+    if stacks:
+        if len(stacks) != players or not all(1 <= x <= MAX_SEAT_STACK for x in stacks):
+            raise ValueError(f"one stack per seat, from 1 to {MAX_SEAT_STACK:g} big blinds")
+        stacks = tuple(round(x * 10) / 10 for x in stacks)
+        if len(set(stacks)) == 1:
+            stack, stacks = stacks[0], None
+    if not stacks:
+        if not 1 <= stack <= MAX_STACK:
+            raise ValueError(f"1 to {MAX_STACK:g} big blinds")
+        stack = round(stack * 2) / 2
+    else:
+        stack = min(stacks)
+    prizes = normalise_payouts(payouts, players)
+    key = (players, stack, ante, stacks, prizes)
+    extra = ""
+    if stacks or prizes:
+        import hashlib
+        extra = "_" + hashlib.sha1(repr((stacks, prizes)).encode()).hexdigest()[:16]
     with _lock:
         if key in _memory:
             return _memory[key]
-        spot = Spot(players, stack, ante)
-        path = _cache_file(*key)
+        spot = Spot(players, stack, ante, stacks, prizes)
+        path = _cache_file(players, stack, ante, extra) if extra else _cache_file(players, stack, ante)
         try:
             saved = json.loads(path.read_text(encoding="utf-8")) if path else None
             spot.push = saved["push"]
             spot.call = {int(p): {int(j): v for j, v in row.items()} for p, row in saved["call"].items()}
             spot.evaluate()
         except (OSError, ValueError, KeyError, TypeError, AttributeError):
-            spot = Spot(players, stack, ante).solve(rounds_for(players))
+            spot = Spot(players, stack, ante, stacks, prizes).solve(rounds_for(players))
             if path:
                 try:
                     path.parent.mkdir(parents=True, exist_ok=True)
@@ -194,11 +291,12 @@ def solve(players: int, stack: float, ante: float) -> Spot:
         return spot
 
 
-def chart(players: int, stack: float, ante: float, seat: int, against: int | None = None) -> dict:
+def chart(players: int, stack: float, ante: float, seat: int, against: int | None = None,
+          stacks: list[float] | None = None, payouts: list[float] | None = None) -> dict:
     """The 13 x 13 chart of one seat: pushing when folded to it, or calling a
-    push from `against`. Each class: equilibrium frequency and EV in bb
-    compared with folding."""
-    spot = solve(players, stack, ante)
+    push from `against`. Each class: equilibrium frequency and EV compared
+    with folding, in bb (chips) or in % of the prize pool (ICM)."""
+    spot = solve(players, stack, ante, stacks, payouts)
     names = positions(players)
     if against is None:
         if not 0 <= seat < players - 1:
@@ -210,10 +308,14 @@ def chart(players: int, stack: float, ante: float, seat: int, against: int | Non
             raise ValueError("the caller sits after the pusher")
         freq, ev = spot.call[against][seat], spot.call_ev[against][seat]
         fold_equity = None
+    icm = spot.payouts is not None
+    scale, digits = (100, 3) if icm else (1, 3)
     return {
-        "players": players, "stack": stack, "ante": ante, "positions": names,
+        "players": players, "stack": spot.stack, "ante": ante, "positions": names,
+        "stacks": spot.stacks, "unit": "icm" if icm else "bb",
+        "equities": [round(100 * v, 2) for v in spot.now] if icm else None,
         "seat": names[seat], "against": names[against] if against is not None else None,
-        "cells": [{"hand": CLASSES[h], "freq": round(freq[h], 3), "ev": round(ev[h], 3)} for h in range(169)],
+        "cells": [{"hand": CLASSES[h], "freq": round(freq[h], 3), "ev": round(scale * ev[h], digits)} for h in range(169)],
         "range": round(100 * share(freq), 1),
         "fold_equity": None if fold_equity is None else round(100 * fold_equity, 1),
     }

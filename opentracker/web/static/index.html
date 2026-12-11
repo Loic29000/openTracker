@@ -607,12 +607,15 @@ tbody tr.sel td:first-child { box-shadow:inset 3px 0 0 var(--acc); }
   <section id="pfs-body">
     <h2>Push or fold (away from the tables only)</h2>
     <p class="note">The Nash equilibrium of short-stack play: when the action is folded to you, go all-in or fold; facing an
-      all-in, call or fold. Everyone has the effective stack, the first caller plays the all-in alone, and results are in chips
-      (no ICM). Each hand shows how often the equilibrium plays it and what it earns compared with folding, in big blinds.
-      Study material: refused while a Winamax table is open.</p>
+      all-in, call or fold. The first caller plays the all-in alone. In chips, everyone has the effective stack and each hand
+      shows what it earns compared with folding, in big blinds. With ICM, each player has their own stack and results are
+      counted in prizes, in % of the prize pool: losing your chips then costs more than winning chips gains. Study material:
+      refused while a Winamax table is open.</p>
     <div class="filters">
       <label>Players <select id="pfs-players"></select></label>
-      <label>Effective stack (bb) <input id="pfs-stack" type="number" min="1" max="25" step="0.5" value="10" style="width:80px"></label>
+      <label>Results in <select id="pfs-model"><option value="chips">Chips (same stack for everyone)</option>
+        <option value="icm">ICM (each stack and the prizes)</option></select></label>
+      <label id="pfs-stack-l">Effective stack (bb) <input id="pfs-stack" type="number" min="1" max="25" step="0.5" value="10" style="width:80px"></label>
       <label>Ante (% of the big blind) <select id="pfs-ante"><option value="0">0</option><option value="10">10</option>
         <option value="12.5" selected>12.5</option><option value="15">15</option><option value="20">20</option><option value="25">25</option></select></label>
       <label>Situation <select id="pfs-kind"><option value="push">Folded to me: push or fold</option><option value="call">Facing an all-in: call or fold</option></select></label>
@@ -620,10 +623,16 @@ tbody tr.sel td:first-child { box-shadow:inset 3px 0 0 var(--acc); }
       <label id="pfs-against-l">All-in from <select id="pfs-against"></select></label>
       <button class="b p" id="pfs-go">Compute</button>
     </div>
+    <div class="filters" id="pfs-icm" style="display:none">
+      <span id="pfs-stacks" style="display:contents"></span>
+      <label>Prizes (in order, any unit) <input id="pfs-payouts" type="text" value="50, 30, 20" style="width:160px"></label>
+    </div>
+    <p class="note" id="pfs-icm-note" style="display:none">Every player still in the tournament must be at this table: ICM shares
+      the prizes among the stacks entered here.</p>
     <p class="note" id="pfs-wait" hidden>Computing the equilibrium of this table: a few seconds the first time, then instant.</p>
     <div id="pfs-sum" class="kpis"></div>
     <div class="grid13" id="pfs-grid"></div>
-    <p class="note">Hover a hand for its frequency and its EV. A hand close to 0 bb hardly matters either way.</p>
+    <p class="note" id="pfs-hover">Hover a hand for its frequency and its EV. A hand close to 0 bb hardly matters either way.</p>
   </section>
 </div>
 
@@ -2024,6 +2033,20 @@ function pfSeats() {
   if ([...$("#pfs-against").options].some(o => o.value === keepA)) $("#pfs-against").value = keepA;
   else $("#pfs-against").value = Math.max(0, seat - 1);
   $("#pfs-against-l").style.display = call ? "" : "none";
+  pfStacks();
+}
+const PF_PRIZES = {2: "100", 3: "65, 35"};
+function pfStacks() {
+  const icm = $("#pfs-model").value === "icm", n = +$("#pfs-players").value, names = pfPositions(n);
+  $("#pfs-icm").style.display = $("#pfs-icm-note").style.display = icm ? "" : "none";
+  $("#pfs-stack-l").style.display = icm ? "none" : "";
+  const old = [...$("#pfs-stacks").querySelectorAll("input")].map(i => i.value);
+  if (old.length !== n) {
+    const v = $("#pfs-stack").value || "10";
+    $("#pfs-stacks").innerHTML = names.map((p, i) => `<label>${esc(t("{seat} stack (bb)", {seat: p}))}
+      <input type="number" min="1" max="50" step="0.5" value="${esc(old[i] || v)}" style="width:72px"></label>`).join("");
+    $("#pfs-payouts").value = PF_PRIZES[n] || "50, 30, 20";
+  }
 }
 async function loadPushfold() {
   if (!$("#pfs-players").options.length) {
@@ -2037,8 +2060,11 @@ async function drawPushfold() {
   $("#pfs-wait").hidden = false;
   let c;
   try {
+    const icm = $("#pfs-model").value === "icm";
     c = await api("equity/pushfold", {players: $("#pfs-players").value, stack: $("#pfs-stack").value, ante: $("#pfs-ante").value,
-      seat: $("#pfs-seat").value, ...(call ? {against: $("#pfs-against").value} : {})});
+      seat: $("#pfs-seat").value, ...(call ? {against: $("#pfs-against").value} : {}),
+      ...(icm ? {stacks: [...$("#pfs-stacks").querySelectorAll("input")].map(i => i.value).join(","),
+                 payouts: $("#pfs-payouts").value} : {})});
     showLock("pfs"); $("#pfs-body").style.display = "";
   } catch (e) {
     $("#pfs-wait").hidden = true;
@@ -2047,16 +2073,21 @@ async function drawPushfold() {
   } finally { $("#pfs-wait").hidden = true; }
   const act = call ? t("Call") : t("Push");
   $("#pfs-sum").innerHTML = `<div><span>${call ? t("{seat} calls with", {seat: c.seat}) : t("{seat} pushes", {seat: c.seat})}</span><b>${c.range.toFixed(1)} %</b><span>${t("of hands")}</span></div>`
-    + (c.fold_equity != null ? `<div><span>${t("Fold equity")}</span><b>${c.fold_equity.toFixed(0)} %</b><span>${t("everyone folds behind")}</span></div>` : "");
+    + (c.fold_equity != null ? `<div><span>${t("Fold equity")}</span><b>${c.fold_equity.toFixed(0)} %</b><span>${t("everyone folds behind")}</span></div>` : "")
+    + (c.equities ? `<div><span>${t("ICM equity of the {seat}", {seat: c.seat})}</span><b>${c.equities[c.positions.indexOf(c.seat)].toFixed(1)} %</b><span>${t("of the prize pool, before the hand")}</span></div>` : "");
+  const icm = c.unit === "icm", unit = icm ? t("% of the prize pool") : "bb";
+  $("#pfs-hover").textContent = icm ? t("Hover a hand for its frequency and its EV, in % of the prize pool. A hand close to 0 hardly matters either way.")
+    : t("Hover a hand for its frequency and its EV. A hand close to 0 bb hardly matters either way.");
   $("#pfs-grid").innerHTML = c.cells.map(x => {
     const on = x.freq, bg = on >= 0.999 ? "var(--acc)" : on <= 0.001 ? "var(--surface-2)"
       : `linear-gradient(90deg, var(--acc) ${on * 100}%, var(--surface-2) ${on * 100}%)`;
     const ev = `${x.ev >= 0 ? "+" : ""}${x.ev.toFixed(2)}`;
     return `<div style="background:${bg};color:${on > 0.5 ? "var(--on-acc)" : "var(--text)"}"
-      title="${esc(`${x.hand}: ${act} ${Math.round(on * 100)} % · EV ${ev} bb`)}"><b>${x.hand}</b><small>${ev}</small></div>`; }).join("");
+      title="${esc(`${x.hand}: ${act} ${Math.round(on * 100)} % · EV ${ev} ${unit}`)}"><b>${x.hand}</b><small>${ev}</small></div>`; }).join("");
 }
 $("#pfs-players").onchange = () => { pfSeats(); drawPushfold(); };
 $("#pfs-kind").onchange = () => { pfSeats(); drawPushfold(); };
+$("#pfs-model").onchange = () => { pfStacks(); drawPushfold(); };
 $("#pfs-seat").onchange = () => { pfSeats(); drawPushfold(); };
 for (const id of ["#pfs-against", "#pfs-ante"]) $(id).onchange = drawPushfold;
 $("#pfs-go").onclick = drawPushfold;
