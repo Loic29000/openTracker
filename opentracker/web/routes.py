@@ -718,7 +718,8 @@ def install(app: AnalysisApp) -> None:
             raise ApiError(HTTPStatus.BAD_REQUEST, _("Give each player a bounty up to the whole prize pool, in the unit of the prizes.")
                            if payouts else _("Give each player a bounty from 0 to 100 bb."))
         try:
-            return "json", chart(players, stack, ante, seat, against, stacks, payouts, bounties)
+            return "json", chart(players, stack, ante, seat, against, stacks, payouts, bounties,
+                                 progressive=query.get("pko") in ("1", "true"))
         except ValueError:
             raise ApiError(HTTPStatus.BAD_REQUEST,
                            _("Choose 2 to 9 players, a stack from 1 to 25 bb, an ante from 0 to 50 % and a seat that can act."))

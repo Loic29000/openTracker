@@ -225,3 +225,22 @@ def test_icm_with_bounties():
     assert c["unit"] == "icm" and c["bounties"] == [10, 10, 10]
     s = pf.trainer_spot("sng", "easy", "both", random.Random(5), model="icm_bounty")
     assert s["unit"] == "icm" and len(s["bounties"]) == s["players"] and all(0 < b < 20 for b in s["bounties"])
+
+
+def test_progressive_bounties():
+    stacks = [20, 6, 20]
+    fixed = pf.solve(3, 10, 0, stacks, bounties=[6, 6, 6])
+    pko = pf.solve(3, 10, 0, stacks, bounties=[6, 6, 6], progressive=True)
+    plain = pf.solve(3, 10, 0, stacks)
+    assert pko.progressive == pf.PKO_CASH_SHARE and fixed.progressive is None
+    # in chips, only the cash half counts: between no bounty and a fixed bounty
+    assert pko.win[0, 1][0] == pytest.approx(plain.win[0, 1][0] + 3)
+    assert pf.share(plain.call[1][2]) < pf.share(pko.call[1][2]) < pf.share(fixed.call[1][2])
+    # with ICM, the half on your own head counts for your chance of winning (share of the chips)
+    icm = pf.Spot(3, 10, 0, [12, 6, 9], payouts=[0.65, 0.35], bounties=[0.1, 0.1, 0.1], progressive=0.5)
+    base = pf.Spot(3, 10, 0, [12, 6, 9], payouts=[0.65, 0.35])
+    # the BTN (12) busts the SB (6): BTN 12 - 6 + pot 13 = 19, SB 0, BB 9 - 1 = 8
+    gain = icm.win[0, 1][0] - base.win[0, 1][0]
+    assert gain == pytest.approx(0.05 + 0.05 * 19 / 27)  # half in cash, half on the head times the chance to win
+    c = pf.chart(3, 10, 0, 2, against=1, stacks=stacks, bounties=[6, 6, 6], progressive=True)
+    assert c["progressive"] is True

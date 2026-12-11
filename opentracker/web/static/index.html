@@ -630,6 +630,14 @@ tbody tr.sel td:first-child { box-shadow:inset 3px 0 0 var(--acc); }
     </div>
     <div class="filters" id="pfs-icm-ko" style="display:none"><span id="pfs-icm-bounties" style="display:contents"></span></div>
     <div class="filters" id="pfs-ko" style="display:none"><span id="pfs-bounties" style="display:contents"></span></div>
+    <div class="filters" id="pfs-pko-row" style="display:none">
+      <label>Bounty type <select id="pfs-pko"><option value="0">Fixed: paid in full right away</option>
+        <option value="1">Progressive (PKO): half right away, half on your own bounty</option></select></label>
+    </div>
+    <p class="note" id="pfs-pko-note" style="display:none">In a progressive knockout, enter each player's whole bounty, as
+      shown at the table. Busting a player pays you half of it right away; the other half goes on your own bounty, which you
+      only collect by winning the tournament. With ICM, that half counts for your chance of finishing first (your share of
+      the chips). In chips, far from the end, it is not counted.</p>
     <p class="note" id="pfs-icm-note" style="display:none">Every player still in the tournament must be at this table: ICM shares
       the prizes among the stacks entered here. In a knockout tournament, enter each bounty in the unit of the prizes (0 if
       there is none): what busting that player pays you right away, added to the ICM equity.</p>
@@ -2070,6 +2078,8 @@ function pfStacks() {
     $("#pfs-payouts").value = PF_PRIZES[n] || "50, 30, 20";
   }
   $("#pfs-icm-ko").style.display = icm ? "" : "none";
+  $("#pfs-pko-row").style.display = icm || ko ? "" : "none";
+  $("#pfs-pko-note").style.display = (icm || ko) && $("#pfs-pko").value === "1" ? "" : "none";
   const bountyInputs = (id, label, def) => {
     const old = [...$(id).querySelectorAll("input")].map(i => i.value);
     if (old.length !== n)
@@ -2095,7 +2105,8 @@ async function drawPushfold() {
     c = await api("equity/pushfold", {players: $("#pfs-players").value, stack: $("#pfs-stack").value, ante: $("#pfs-ante").value,
       seat: $("#pfs-seat").value, ...(call ? {against: $("#pfs-against").value} : {}),
       ...(model === "icm" ? {stacks: list("#pfs-stacks"), payouts: $("#pfs-payouts").value, bounties: list("#pfs-icm-bounties")} : {}),
-      ...(model === "bounty" ? {stacks: list("#pfs-stacks"), bounties: list("#pfs-bounties")} : {})});
+      ...(model === "bounty" ? {stacks: list("#pfs-stacks"), bounties: list("#pfs-bounties")} : {}),
+      ...(model !== "chips" && $("#pfs-pko").value === "1" ? {pko: 1} : {})});
     showLock("pfs"); $("#pfs-body").style.display = "";
   } catch (e) {
     $("#pfs-wait").hidden = true;
@@ -2119,6 +2130,7 @@ async function drawPushfold() {
 $("#pfs-players").onchange = () => { pfSeats(); drawPushfold(); };
 $("#pfs-kind").onchange = () => { pfSeats(); drawPushfold(); };
 $("#pfs-model").onchange = () => { pfStacks(); drawPushfold(); };
+$("#pfs-pko").onchange = () => { pfStacks(); drawPushfold(); };
 $("#pfs-seat").onchange = () => { pfSeats(); drawPushfold(); };
 for (const id of ["#pfs-against", "#pfs-ante"]) $(id).onchange = drawPushfold;
 $("#pfs-go").onclick = drawPushfold;

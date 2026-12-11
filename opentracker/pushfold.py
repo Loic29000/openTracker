@@ -95,15 +95,18 @@ class Spot:
     `bounties`: knockout tournaments: what busting each seat pays, in big
     blinds worth of chips, or with ICM in shares of the prize pool (money,
     added to the ICM equity). Only a player who covers the other (as many
-    chips or more) can bust them and collect it."""
+    chips or more) can bust them and collect it.
+    `progressive`: progressive knockout (PKO): the share of a bounty paid in
+    cash (0.5 on Winamax); the rest is added to the winner's own bounty."""
 
     def __init__(self, players: int, stack: float, ante: float,
                  stacks: list[float] | None = None, payouts: list[float] | None = None,
-                 bounties: list[float] | None = None):
+                 bounties: list[float] | None = None, progressive: float | None = None):
         self.players, self.stack, self.ante = players, stack, ante
         self.stacks = list(stacks) if stacks else [stack] * players
         self.payouts = list(payouts) if payouts else None
         self.bounties = list(bounties) if bounties else None
+        self.progressive = progressive if bounties else None  # PKO: share of a bounty paid in cash
         n = players
         self.posts = [min(c, s) for c, s in zip(posts(players, ante), self.stacks)]
         # push[p][h]: frequency of pushing h when folded to seat p (the BB never opens)
@@ -123,6 +126,19 @@ class Spot:
         from opentracker.icm import icm_raw
         return icm_raw(final, self.payouts)
 
+    def _bounty(self, bounty: float, final: list[float], winner: int) -> float:
+        """What busting a player with this bounty is worth to the winner.
+        Fixed bounty: all of it, right away. Progressive (PKO): the cash
+        share right away; the rest goes on the winner's own head, which they
+        collect only by winning the tournament: with ICM, their chance of
+        finishing first is their share of the chips; without prizes the
+        tournament is far from over and that part is not counted."""
+        if self.progressive is None:
+            return bounty
+        head = (1 - self.progressive) * bounty
+        chance = final[winner] / sum(final) if self.payouts else 0.0
+        return self.progressive * bounty + head * chance
+
     def _outcomes(self) -> None:
         n, s, c = self.players, self.stacks, self.posts
         base = [s[i] - c[i] for i in range(n)]
@@ -137,15 +153,15 @@ class Spot:
             for j in range(p + 1, n):
                 e = min(s[p], s[j])
                 pot = 2 * e + total - c[p] - c[j]
-                won, lost = list(base), list(base)
-                won[p], won[j] = s[p] - e + pot, s[j] - e
-                lost[p], lost[j] = s[p] - e, s[j] - e + pot
-                won, lost = self._value(won), self._value(lost)
+                won_s, lost_s = list(base), list(base)
+                won_s[p], won_s[j] = s[p] - e + pot, s[j] - e
+                lost_s[p], lost_s[j] = s[p] - e, s[j] - e + pot
+                won, lost = self._value(won_s), self._value(lost_s)
                 if self.bounties:
                     if s[j] <= s[p]:  # p covers j: j is out when losing
-                        won[p] += self.bounties[j]
+                        won[p] += self._bounty(self.bounties[j], won_s, p)
                     if s[p] <= s[j]:
-                        lost[j] += self.bounties[p]
+                        lost[j] += self._bounty(self.bounties[p], lost_s, j)
                 self.win[p, j], self.lose[p, j] = won, lost
         self.now = self._value(self.stacks) if self.payouts else None
 
@@ -226,6 +242,7 @@ def rounds_for(players: int) -> int:
 SOLVER_VERSION = 1  # bump when the model changes: solutions saved on disk are then recomputed
 MAX_SEAT_STACK = 50.0  # when every seat has its own stack
 MAX_BOUNTY = 100.0  # bb
+PKO_CASH_SHARE = 0.5  # progressive knockouts on Winamax: half in cash, half on your own bounty
 _lock = threading.Lock()
 _memory: dict[tuple, Spot] = {}
 
@@ -250,7 +267,7 @@ def normalise_payouts(payouts: list[float] | None, players: int) -> tuple[float,
 
 def solve(players: int, stack: float, ante: float,
           stacks: list[float] | None = None, payouts: list[float] | None = None,
-          bounties: list[float] | None = None) -> Spot:
+          bounties: list[float] | None = None, progressive: bool = False) -> Spot:
     """Equilibrium of a table. A spot is solved once (a few seconds at 9
     players), then kept in memory and in the openTracker folder.
 
@@ -291,15 +308,17 @@ def solve(players: int, stack: float, ante: float,
             bounties = tuple(round(b * 10) / 10 for b in bounties)
         if not any(bounties):
             bounties = None
-    key = (players, stack, ante, stacks, prizes) + ((bounties,) if bounties else ())
+    pko = PKO_CASH_SHARE if progressive and bounties else None
+    key = (players, stack, ante, stacks, prizes) + ((bounties, pko) if bounties else ())
     extra = ""
     if stacks or prizes or bounties:
         import hashlib
-        extra = "_" + hashlib.sha1(repr((stacks, prizes) + ((bounties,) if bounties else ())).encode()).hexdigest()[:16]
+        tail = ((bounties,) + ((pko,) if pko else ())) if bounties else ()
+        extra = "_" + hashlib.sha1(repr((stacks, prizes) + tail).encode()).hexdigest()[:16]
     with _lock:
         if key in _memory:
             return _memory[key]
-        spot = Spot(players, stack, ante, stacks, prizes, bounties)
+        spot = Spot(players, stack, ante, stacks, prizes, bounties, pko)
         path = _cache_file(players, stack, ante, extra) if extra else _cache_file(players, stack, ante)
         try:
             saved = json.loads(path.read_text(encoding="utf-8")) if path else None
@@ -307,7 +326,7 @@ def solve(players: int, stack: float, ante: float,
             spot.call = {int(p): {int(j): v for j, v in row.items()} for p, row in saved["call"].items()}
             spot.evaluate()
         except (OSError, ValueError, KeyError, TypeError, AttributeError):
-            spot = Spot(players, stack, ante, stacks, prizes, bounties).solve(rounds_for(players))
+            spot = Spot(players, stack, ante, stacks, prizes, bounties, pko).solve(rounds_for(players))
             if path:
                 try:
                     path.parent.mkdir(parents=True, exist_ok=True)
@@ -324,11 +343,11 @@ def solve(players: int, stack: float, ante: float,
 
 def chart(players: int, stack: float, ante: float, seat: int, against: int | None = None,
           stacks: list[float] | None = None, payouts: list[float] | None = None,
-          bounties: list[float] | None = None) -> dict:
+          bounties: list[float] | None = None, progressive: bool = False) -> dict:
     """The 13 x 13 chart of one seat: pushing when folded to it, or calling a
     push from `against`. Each class: equilibrium frequency and EV compared
     with folding, in bb (chips) or in % of the prize pool (ICM)."""
-    spot = solve(players, stack, ante, stacks, payouts, bounties)
+    spot = solve(players, stack, ante, stacks, payouts, bounties, progressive)
     names = positions(players)
     if against is None:
         if not 0 <= seat < players - 1:
@@ -347,6 +366,7 @@ def chart(players: int, stack: float, ante: float, seat: int, against: int | Non
         "stacks": spot.stacks, "unit": "icm" if icm else "bb",
         "bounties": None if not spot.bounties else [round(100 * b, 2) for b in spot.bounties] if icm else spot.bounties,
         "equities": [round(100 * v, 2) for v in spot.now] if icm else None,
+        "progressive": spot.progressive is not None,
         "seat": names[seat], "against": names[against] if against is not None else None,
         "cells": [{"hand": CLASSES[h], "freq": round(freq[h], 3), "ev": round(scale * ev[h], digits)} for h in range(169)],
         "range": round(100 * share(freq), 1),
