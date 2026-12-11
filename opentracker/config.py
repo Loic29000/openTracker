@@ -126,8 +126,11 @@ DEFAULT_CONFIG: dict = {
     # Filters of the displayed stats, depending on the table being played:
     # seats: "all" (every format), "same" (same max number of seats),
     #        "hu_apart" (heads-up separated from tables of 3+ players)
-    # stakes: "all" (every stake) or "same" (same big blind)
-    "stats_filter": {"seats": "all", "stakes": "all"},
+    # stakes: "all" (every stake) or "same" (same big blind; same buy-in at
+    #         a tournament table)
+    # game: "same" (same game format as the table: cash, Expresso, sit and go
+    # or multi-table), "family" (cash games and tournaments kept apart) or "all"
+    "stats_filter": {"seats": "all", "stakes": "all", "game": "same"},
     # Automatic profile badge (fish, nit, TAG, LAG, maniac) computed from
     # VPIP, PFR and AF, shown from profile_min_hands hands
     "show_profile": True,
@@ -173,9 +176,10 @@ DEFAULT_CONFIG: dict = {
     "poll_interval_ms": 1000,
     # Text to look for in the window title besides the table name
     "window_title_contains": "",
-    # Also import tournament hands (chips): off so that cash game stats and
-    # winnings are not skewed
-    "include_tournaments": False,
+    # Game formats to import: cash (including ESCAPE), expresso, sng (sit and
+    # go) and mtt (multi-table tournaments). Tournament results are in chips:
+    # the analysis shows one format at a time, so they never mix with euros.
+    "game_formats": ["cash", "expresso", "sng", "mtt"],
     # Also import play money tables
     "include_play_money": False,
     # Width/height ratio of the Winamax table window when the table fills it

@@ -8,6 +8,7 @@ import json
 import logging
 import secrets
 import threading
+import time
 import webbrowser
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -15,6 +16,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 from opentracker.db import Database
+from opentracker.parser import FORMATS
 
 log = logging.getLogger("opentracker")
 STATIC = Path(__file__).parent / "static"
@@ -54,6 +56,25 @@ class AnalysisApp:
             finally:
                 self._local.db = None
 
+    def format_counts(self, db: Database) -> dict[str, int]:
+        """Hands per game format, cached for a few seconds (asked on every request)."""
+        cached = getattr(self, "_format_counts", None)
+        if cached and time.monotonic() - cached[0] < 5:
+            return cached[1]
+        counts = db.format_counts()
+        self._format_counts = (time.monotonic(), counts)
+        return counts
+
+    def game_format(self, db: Database, wanted: str | None) -> str:
+        """The game format the analysis shows: the one asked for, otherwise
+        cash games, or the most played format when there are none."""
+        if wanted in FORMATS:
+            return wanted
+        counts = self.format_counts(db)
+        if counts.get("cash") or not counts:
+            return "cash"
+        return max(counts, key=counts.get)
+
     def route(self, name: str):
         def deco(fn):
             self.routes[name] = fn
@@ -65,6 +86,9 @@ class AnalysisApp:
         from opentracker.web import routes  # registers the routes on the first request
         routes.install(self)
         key = f"{method} {path}"
+        # Every analysis shows one game format: tournament chips never mix with euros
+        db = self.db()
+        db.set_scope([self.game_format(db, query.get("fmt"))])
         fn = self.routes.get(key)
         if fn is None:
             # routes with an id: /api/hand/<id>

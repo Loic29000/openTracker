@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import sqlite3
 from dataclasses import dataclass
 from datetime import datetime
@@ -9,12 +10,12 @@ from pathlib import Path
 from typing import Iterable
 
 from opentracker.i18n import _
-from opentracker.parser import Hand
+from opentracker.parser import FORMATS, Hand
 from opentracker.stats import ALL_COUNTERS, FLOAT_COUNTERS, hand_counters, positions
 from opentracker.summary import ShownHand, shown_hands
 
 # Schema version: data of older databases is completed when they are opened
-SCHEMA_VERSION = 5
+SCHEMA_VERSION = 6
 
 _SCHEMA = f"""
 CREATE TABLE IF NOT EXISTS hands (
@@ -99,7 +100,11 @@ class PlayerNote:
 
 
 # Columns added to `hands` over the versions (name, type)
-_HAND_EXTRA = [("pot", "REAL"), ("rake", "REAL"), ("hero_cards", "TEXT")]
+_HAND_EXTRA = [("pot", "REAL"), ("rake", "REAL"), ("hero_cards", "TEXT"),
+               ("format", "TEXT"), ("tournament_id", "TEXT"), ("buyin", "REAL")]
+
+# Tournament history files are named "<date>_<name>(<id>)_real_holdem_..."
+_TOURNAMENT_FILE = re.compile(r"\(\d+\)_")
 
 
 class Database:
@@ -115,6 +120,8 @@ class Database:
         self._ensure_columns()
         self.conn.execute("CREATE INDEX IF NOT EXISTS idx_player_hands_pos ON player_hands(player, position)")
         self.conn.execute("CREATE INDEX IF NOT EXISTS idx_hands_hero ON hands(hero, played_at)")
+        self.conn.execute("CREATE INDEX IF NOT EXISTS idx_hands_fmt ON hands(format)")
+        self.scope: tuple[str, ...] | None = None
         self._migrate()
 
     def _ensure_columns(self) -> None:
@@ -137,6 +144,13 @@ class Database:
         version = int(row[0]) if row else 1
         if version < SCHEMA_VERSION and self.hand_count():
             self.rebuild_derived()
+        if version < 6:
+            # Tournaments used to be skipped at import: their files are read
+            # again (hands already stored are ignored).
+            paths = [r[0] for r in self.conn.execute("SELECT path FROM files")]
+            with self.conn:
+                self.conn.executemany("DELETE FROM files WHERE path = ?",
+                                      [(p,) for p in paths if _TOURNAMENT_FILE.search(Path(p).name)])
         if version != SCHEMA_VERSION:
             with self.conn:
                 self.conn.execute("INSERT OR REPLACE INTO meta VALUES('schema_version', ?)", (str(SCHEMA_VERSION),))
@@ -150,9 +164,9 @@ class Database:
         from opentracker.parser import parse_hand
         total = self.hand_count()
         done = 0
-        rows = self.conn.execute("SELECT raw FROM hands").fetchall()
+        rows = self.conn.execute("SELECT raw FROM main.hands").fetchall()
         with self.conn:
-            self.conn.execute("DELETE FROM shown_hands")
+            self.conn.execute("DELETE FROM main.shown_hands")
             for (raw,) in rows:
                 try:
                     hand = parse_hand(raw)
@@ -167,11 +181,12 @@ class Database:
     def _write_derived(self, hand: Hand) -> None:
         cols = ", ".join(["hand_id", "player", "seat", "position", *ALL_COUNTERS])
         marks = ", ".join("?" * (4 + len(ALL_COUNTERS)))
-        self.conn.execute("UPDATE hands SET pot=?, rake=?, hero_cards=? WHERE hand_id=?",
-                          (hand.total_pot, hand.rake, hand.hero_cards, hand.hand_id))
+        self.conn.execute("UPDATE main.hands SET pot=?, rake=?, hero_cards=?, format=?, tournament_id=?, buyin=? "
+                          "WHERE hand_id=?", (hand.total_pot, hand.rake, hand.hero_cards, hand.format,
+                                              hand.tournament_id, hand.buyin, hand.hand_id))
         pos = positions(hand)
         self.conn.executemany(
-            f"INSERT OR REPLACE INTO player_hands ({cols}) VALUES ({marks})",
+            f"INSERT OR REPLACE INTO main.player_hands ({cols}) VALUES ({marks})",
             [(hand.hand_id, player, hand.seat_of(player), pos.get(player), *(c[k] for k in ALL_COUNTERS))
              for player, c in hand_counters(hand).items()],
         )
@@ -181,7 +196,7 @@ class Database:
         rows = shown_hands(hand)
         for sh in rows:
             self.conn.execute(
-                "INSERT OR REPLACE INTO shown_hands VALUES (?,?,?,?,?,?,?,?,?)",
+                "INSERT OR REPLACE INTO main.shown_hands VALUES (?,?,?,?,?,?,?,?,?)",
                 (sh.hand_id, sh.player, sh.played_at, sh.cards, sh.board, sh.line, sh.net, sh.net_bb, sh.bb),
             )
         return len(rows)
@@ -210,7 +225,7 @@ class Database:
         with self.conn:
             for hand in hands:
                 cur = self.conn.execute(
-                    "INSERT OR IGNORE INTO hands (hand_id, table_name, kind, game, played_at, sb, bb, "
+                    "INSERT OR IGNORE INTO main.hands (hand_id, table_name, kind, game, played_at, sb, bb, "
                     "max_seats, hero, raw) VALUES (?,?,?,?,?,?,?,?,?,?)",
                     (
                         hand.hand_id, hand.table, hand.kind, hand.game,
@@ -226,40 +241,76 @@ class Database:
 
     def last_shown(self, player: str, limit: int = 8) -> list[ShownHand]:
         rows = self.conn.execute(
-            "SELECT hand_id, player, played_at, cards, board, line, net, net_bb, bb FROM shown_hands "
-            "WHERE player=? ORDER BY played_at DESC, hand_id DESC LIMIT ?", (player, limit),
+            "SELECT s.hand_id, s.player, s.played_at, s.cards, s.board, s.line, s.net, s.net_bb, s.bb, "
+            "COALESCE(h.format, 'cash') FROM shown_hands s LEFT JOIN main.hands h ON h.hand_id = s.hand_id "
+            "WHERE s.player=? ORDER BY s.played_at DESC, s.hand_id DESC LIMIT ?", (player, limit),
         ).fetchall()
         return [ShownHand(*r) for r in rows]
 
     def hand_count(self) -> int:
         return self.conn.execute("SELECT COUNT(*) FROM hands").fetchone()[0]
 
+    def format_counts(self) -> dict[str, int]:
+        """Number of stored hands per game format (whatever the scope)."""
+        return {fmt or "cash": n for fmt, n in self.conn.execute(
+            "SELECT format, COUNT(*) FROM main.hands GROUP BY format")}
+
+    def set_scope(self, formats) -> None:
+        """Restricts every later read on this connection to some game formats.
+
+        Temporary views named like the tables hide them (SQLite looks in the
+        temp schema first), so every query of the analysis sees only these
+        formats, without each one having to filter. Writes name `main.`
+        explicitly. None removes the restriction."""
+        scope = tuple(f for f in FORMATS if f in formats) if formats is not None else None
+        if scope == self.scope:
+            return
+        with self.conn:
+            for view in ("hands", "player_hands", "shown_hands"):
+                self.conn.execute(f"DROP VIEW IF EXISTS temp.{view}")
+            if scope is not None:
+                cond = f"COALESCE(format, 'cash') IN ({', '.join(repr(f) for f in scope) or 'NULL'})"
+                self.conn.execute(f"CREATE TEMP VIEW hands AS SELECT * FROM main.hands WHERE {cond}")
+                for table in ("player_hands", "shown_hands"):
+                    self.conn.execute(
+                        f"CREATE TEMP VIEW {table} AS SELECT * FROM main.{table} WHERE hand_id IN "
+                        f"(SELECT hand_id FROM main.hands WHERE {cond})")
+        self.scope = scope
+
     # -- stats ---------------------------------------------------------------
     def totals(self, players: Iterable[str], max_seats: int | None = None, bb: float | None = None,
-               seats_mode: str = "all", stakes_mode: str = "all") -> dict[str, dict[str, float]]:
+               seats_mode: str = "all", stakes_mode: str = "all", game_format: str | None = None,
+               buyin: float | None = None, game_mode: str = "all") -> dict[str, dict[str, float]]:
         """Counter sums per player.
 
         Filters (context = the current table):
         - seats_mode "all": all formats; "same": same number of seats as
           `max_seats`; "hu_apart": heads-up on one side, 3+ handed on the other;
-        - stakes_mode "all": all stakes; "same": same big blind as `bb`.
+        - stakes_mode "all": all stakes; "same": same big blind as `bb` (same
+          `buyin` when `game_format` is a tournament);
+        - game_mode "all": every game format; "same": the same format as
+          `game_format`; "family": cash games or tournaments, as `game_format`.
         """
         players = list(players)
         if not players:
             return {}
-        rows = self._grouped(players, "ph.player", max_seats, bb, seats_mode, stakes_mode)
+        rows = self._grouped(players, "ph.player", max_seats, bb, seats_mode, stakes_mode,
+                             game_format, buyin, game_mode)
         result = {p: {k: 0.0 for k in ALL_COUNTERS} for p in players}
         for row in rows:
             result[row[0]] = dict(zip(ALL_COUNTERS, (v or 0 for v in row[1:])))
         return result
 
     def position_totals(self, player: str, max_seats: int | None = None, bb: float | None = None,
-                        seats_mode: str = "all", stakes_mode: str = "all") -> dict[str, dict[str, float]]:
+                        seats_mode: str = "all", stakes_mode: str = "all", game_format: str | None = None,
+                        buyin: float | None = None, game_mode: str = "all") -> dict[str, dict[str, float]]:
         """A player's counters by position (UTG, HJ, CO, BTN, SB, BB...)."""
-        rows = self._grouped([player], "ph.position", max_seats, bb, seats_mode, stakes_mode)
+        rows = self._grouped([player], "ph.position", max_seats, bb, seats_mode, stakes_mode,
+                             game_format, buyin, game_mode)
         return {r[0]: dict(zip(ALL_COUNTERS, (v or 0 for v in r[1:]))) for r in rows if r[0]}
 
-    def _grouped(self, players: list[str], group: str, max_seats, bb, seats_mode, stakes_mode) -> list:
+    def _grouped(self, players: list[str], group: str, max_seats, bb, seats_mode, stakes_mode,
+                 game_format=None, buyin=None, game_mode="all") -> list:
         sums = ", ".join(f"SUM(ph.{k})" for k in ALL_COUNTERS)
         marks = ", ".join("?" * len(players))
         where, params = [f"ph.player IN ({marks})"], list(players)
@@ -268,9 +319,18 @@ class Database:
             params.append(max_seats)
         elif seats_mode == "hu_apart" and max_seats:
             where.append("h.max_seats <= 2" if max_seats <= 2 else "h.max_seats > 2")
-        if stakes_mode == "same" and bb:
+        tournament = bool(game_format) and game_format != "cash"
+        if stakes_mode == "same" and tournament:
+            where.append("ABS(COALESCE(h.buyin, 0) - ?) < 1e-6")
+            params.append(buyin or 0)
+        elif stakes_mode == "same" and bb:
             where.append("ABS(h.bb - ?) < 1e-6")
             params.append(bb)
+        if game_mode == "same" and game_format:
+            where.append("COALESCE(h.format, 'cash') = ?")
+            params.append(game_format)
+        elif game_mode == "family" and game_format:
+            where.append("COALESCE(h.format, 'cash') " + ("!= 'cash'" if tournament else "= 'cash'"))
         join = " JOIN hands h ON h.hand_id = ph.hand_id" if len(where) > 1 else ""
         return self.conn.execute(
             f"SELECT {group}, {sums} FROM player_hands ph{join} WHERE {' AND '.join(where)} GROUP BY {group}",

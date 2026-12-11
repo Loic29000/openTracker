@@ -6,6 +6,7 @@ the program works (floating HUD, tests).
 
 from __future__ import annotations
 
+import re
 import sys
 from dataclasses import dataclass
 
@@ -65,19 +66,41 @@ def list_windows() -> list[WindowInfo]:
     return result
 
 
-def find_table_window(table_name: str, extra: str = "") -> WindowInfo | None:
-    """Finds the window whose title contains the table name."""
-    needle = table_name.lower()
+def tournament_ids(table_name: str) -> tuple[str, str] | None:
+    """(tournament id, table number) of a tournament table name such as
+    'Expresso(123456789)#0' or 'Sunday(123)#0012'."""
+    m = re.search(r"\((\d+)\)#(\d+)\s*$", table_name)
+    return (m.group(1), m.group(2)) if m else None
+
+
+def pick_table_window(table_name: str, windows: list[WindowInfo], extra: str = "") -> WindowInfo | None:
+    """The window of a table among `windows`.
+
+    Cash tables are found by name. A tournament window may show the table in
+    another way than the hand history ('Expresso(123)#0'), so its tournament
+    id is enough, preferably with its table number."""
     extra = extra.lower()
-    matches = [
-        w for w in list_windows()
-        if needle in w.title.lower() and (not extra or extra in w.title.lower())
-        and "opentracker" not in w.title.lower()
-    ]
+    windows = [w for w in windows if "opentracker" not in w.title.lower()
+               and (not extra or extra in w.title.lower())]
+    needle = table_name.lower()
+    matches = [w for w in windows if needle in w.title.lower()]
+    if not matches:
+        ids = tournament_ids(table_name)
+        if ids:
+            tid, number = ids
+            matches = [w for w in windows if re.search(rf"(?<!\d){tid}(?!\d)", w.title)]
+            numbered = [w for w in matches
+                        if re.search(rf"(?:#|\btable\s*|\btisch\s*|\bmesa\s*)0*{int(number)}\b", w.title, re.I)]
+            matches = numbered or matches
     if not matches:
         return None
     # prefer the shortest title (avoids windows like "Historique - Nice 05 ...")
     return min(matches, key=lambda w: len(w.title))
+
+
+def find_table_window(table_name: str, extra: str = "") -> WindowInfo | None:
+    """Finds the window of a table (see pick_table_window)."""
+    return pick_table_window(table_name, list_windows(), extra)
 
 
 def is_window(hwnd: int) -> bool:

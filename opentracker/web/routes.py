@@ -102,7 +102,9 @@ def _dashboard(app: AnalysisApp, hero: str) -> dict:
 
 SETTINGS_KEYS = ("hud_lines", "popup_stats", "colors", "font_size", "opacity", "hud_theme", "ui_theme",
                  "language", "show_hero", "show_profile", "min_hands_for_colors", "profile_min_hands", "shown_hands_count",
-                 "session_guard", "day_start_hour", "check_updates", "show_auto_notes", "auto_notes")
+                 "session_guard", "day_start_hour", "check_updates", "show_auto_notes", "auto_notes",
+                 "game_formats", "stats_filter")
+FILTER_CHOICES = {"game": ("same", "family", "all"), "seats": ("all", "same", "hu_apart"), "stakes": ("all", "same")}
 
 
 def validate_settings(body: dict) -> dict:
@@ -159,6 +161,15 @@ def validate_settings(body: dict) -> dict:
             value = None if value is None else clean_rules(value)
         elif key == "day_start_hour":
             value = max(0, min(12, int(value)))
+        elif key == "game_formats":
+            from opentracker.parser import FORMATS
+            if not isinstance(value, list) or not value or any(f not in FORMATS for f in value):
+                raise ValueError(_("choose at least one game format"))
+            value = [f for f in FORMATS if f in value]
+        elif key == "stats_filter":
+            if not isinstance(value, dict) or any(value.get(k, c[0]) not in c for k, c in FILTER_CHOICES.items()):
+                raise ValueError(_("invalid stats filter"))
+            value = {k: value.get(k, c[0]) for k, c in FILTER_CHOICES.items()}
         else:  # whole numbers
             value = max(0, min(10000, int(value)))
         out[key] = value
@@ -202,6 +213,8 @@ def install(app: AnalysisApp) -> None:
             "table_open": bool(app.table_open()),
             "last_hand": db.conn.execute("SELECT MAX(played_at) FROM hands").fetchone()[0],
             "ui_theme": app.cfg.get("ui_theme", "dark"),
+            "format": db.scope[0] if db.scope else "cash",
+            "formats": app.format_counts(db),
         }
 
     @app.route("GET /api/i18n")

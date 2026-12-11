@@ -177,8 +177,10 @@ def review_cbet(hand: Hand, hero: str) -> dict | None:
 
 
 def review_hand(hand: Hand, hero: str) -> dict:
-    decisions = review_preflop(hand, hero)
-    cbet = review_cbet(hand, hero)
+    # The reference ranges are for deep cash games: they say nothing useful
+    # about tournament stacks.
+    decisions = [] if hand.is_tournament else review_preflop(hand, hero)
+    cbet = None if hand.is_tournament else review_cbet(hand, hero)
     if cbet:
         decisions.append(cbet)
     worst = next((d["verdict"] for d in decisions if d["verdict"] in (TROP_LARGE, TROP_SERRE, AUTRE)), None)

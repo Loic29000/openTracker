@@ -18,7 +18,10 @@ from opentracker.i18n import N_, _, available_languages, current_language
 
 SEATS_CHOICES = [("all", N_("All table formats")), ("same", N_("Same format as the table")),
                  ("hu_apart", N_("Heads-up kept apart"))]
-STAKES_CHOICES = [("all", N_("All stakes")), ("same", N_("Same stakes as the table"))]
+STAKES_CHOICES = [("all", N_("All stakes")), ("same", N_("Same stakes or buy-in as the table"))]
+GAME_CHOICES = [("same", N_("Same game format as the table")),
+                ("family", N_("Cash games and tournaments kept apart")), ("all", N_("All game formats"))]
+FILTER_DEFAULTS = {"seats": "all", "stakes": "all", "game": "same"}
 
 log = logging.getLogger("opentracker")
 
@@ -101,6 +104,7 @@ class Tray:
         self.icon.setContextMenu(self.menu)
         self.icon.activated.connect(self._on_activated)
         self.menu.aboutToShow.connect(self.refresh_status)
+        self.menu.aboutToShow.connect(self._sync_filter_menu)  # settings changed in the analysis app
         self.refresh_status()
 
         self.available = QSystemTrayIcon.isSystemTrayAvailable()
@@ -240,7 +244,7 @@ class Tray:
     def _build_filter_menu(self) -> None:
         sub = self.menu.addMenu(_("Stats filter"))
         self.filter_actions: dict[tuple[str, str], QAction] = {}
-        for field, choices in (("seats", SEATS_CHOICES), ("stakes", STAKES_CHOICES)):
+        for field, choices in (("game", GAME_CHOICES), ("seats", SEATS_CHOICES), ("stakes", STAKES_CHOICES)):
             group = QActionGroup(sub)
             group.setExclusive(True)
             for value, label in choices:
@@ -255,7 +259,7 @@ class Tray:
     def _sync_filter_menu(self) -> None:
         filt = self.manager.cfg.get("stats_filter") or {}
         for (field, value), action in self.filter_actions.items():
-            action.setChecked(filt.get(field, "all") == value)
+            action.setChecked(filt.get(field, FILTER_DEFAULTS[field]) == value)
 
     def set_filter(self, field: str, value: str) -> None:
         """Change a filter, save it in the configuration and refresh the panels."""

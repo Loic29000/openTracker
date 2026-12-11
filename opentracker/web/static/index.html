@@ -56,6 +56,8 @@ main { max-width:1320px; margin:0 auto; padding:26px 28px 60px; }
 .page-head { display:flex; align-items:flex-end; justify-content:space-between; gap:16px; margin:4px 0 18px; }
 .page-head h1 { margin:0; font-size:34px; line-height:1.06; font-weight:700; letter-spacing:-.028em; }
 #who { margin-top:6px; color:var(--muted); font-size:17px; letter-spacing:-.01em; }
+.fmt-pick { display:flex; flex-direction:column; gap:4px; font-size:12px; color:var(--muted); }
+.fmt-pick select { min-width:190px; }
 #subnav { display:inline-flex; gap:2px; padding:3px; margin:0 0 18px; background:var(--surface); border-radius:var(--r);
   max-width:100%; overflow-x:auto; scrollbar-width:none; }
 #subnav::-webkit-scrollbar { display:none; }
@@ -253,14 +255,15 @@ tbody tr.sel td:first-child { box-shadow:inset 3px 0 0 var(--acc); }
   </nav>
 </header>
 <main>
-<div class="page-head"><div><h1 id="page-title">Home</h1><div id="who"></div></div></div>
+<div class="page-head"><div><h1 id="page-title">Home</h1><div id="who"></div></div>
+  <label class="fmt-pick" id="fmt-pick" hidden><span>Game format</span><select id="fmt" aria-label="Game format"></select></label></div>
 <div id="subnav"></div>
 
 <!-- ======================= Dashboard ======================= -->
 <div class="tab on" id="tab-dashboard">
   <div id="d-update"></div>
   <div class="kpis" id="d-kpis"></div>
-  <section><h2>Winnings graph (€)</h2><div id="d-money"></div></section>
+  <section><h2 data-cur>Winnings graph (€)</h2><div id="d-money"></div></section>
   <section><h2>Winnings graph (big blinds)</h2><div id="d-bb"></div></section>
   <div class="row">
     <section class="grow"><h2>Possible leaks</h2>
@@ -302,7 +305,7 @@ tbody tr.sel td:first-child { box-shadow:inset 3px 0 0 var(--acc); }
     <section class="grow" id="replayer" style="flex-basis:560px">
       <div class="rp-head">
         <div><h2 id="r-title" style="margin:0">Replayer</h2><div id="r-sub" class="note" style="margin:2px 0 0">Pick a hand in the list.</div></div>
-        <div class="seg" id="r-unit"><button data-u="eur" class="on">€</button><button data-u="bb">bb</button></div>
+        <div class="seg" id="r-unit"><button data-u="eur" class="on" data-cur>€</button><button data-u="bb">bb</button></div>
       </div>
       <div id="r-table" class="rp-table"></div>
       <div class="rp-now" id="r-now"></div>
@@ -392,7 +395,7 @@ tbody tr.sel td:first-child { box-shadow:inset 3px 0 0 var(--acc); }
       <h2 id="cal-month" title="Select the whole month"></h2>
       <button class="b icon" id="cal-next" title="Next month">▶</button>
       <span class="grow-gap"></span>
-      <div class="seg" id="cal-unit"><button data-u="eur" class="on">€</button><button data-u="bb">bb</button></div>
+      <div class="seg" id="cal-unit"><button data-u="eur" class="on" data-cur>€</button><button data-u="bb">bb</button></div>
       <label class="note" style="flex-direction:row;gap:6px;align-items:center">Day starts at <select id="cal-start"></select></label>
     </div>
     <div class="cal" id="cal-grid"></div>
@@ -599,6 +602,21 @@ tbody tr.sel td:first-child { box-shadow:inset 3px 0 0 var(--acc); }
         <label style="flex-direction:row;gap:8px;align-items:center"><input type="checkbox" id="st-show_profile"> Automatic profile badge</label>
       </div></section>
   </div>
+  <section><h2>Game formats</h2>
+    <p class="note">openTracker reads cash games (ESCAPE included), Expresso, sit and go and multi-table tournaments, at every
+      table size. The HUD adapts to the table it sits on; here you choose which formats to import and which hands feed its stats.</p>
+    <div class="row">
+      <div class="grow"><h3>Formats to import</h3><div id="st-formats" class="filters" style="flex-direction:column;align-items:stretch"></div>
+        <p class="note">Only new hands follow a change: hands already skipped are not read again.</p></div>
+      <div class="grow filters" style="flex-direction:column;align-items:stretch"><h3>HUD stats come from</h3>
+        <label>Game format <select id="st-f-game"><option value="same">Same game format as the table</option>
+          <option value="family">Cash games and tournaments kept apart</option><option value="all">All game formats</option></select></label>
+        <label>Table size <select id="st-f-seats"><option value="all">All table formats</option>
+          <option value="same">Same format as the table</option><option value="hu_apart">Heads-up kept apart</option></select></label>
+        <label>Stakes <select id="st-f-stakes"><option value="all">All stakes</option>
+          <option value="same">Same stakes or buy-in as the table</option></select></label></div>
+    </div>
+  </section>
   <section><h2>Stat colours</h2>
     <p class="note" data-i18n>For each stat: the value takes the colour of the first line whose threshold is above it;
       the last colour applies beyond. Example for VPIP: &lt; 15 blue, &lt; 25 green, &lt; 35 yellow, otherwise red.</p>
@@ -659,14 +677,20 @@ tbody tr.sel td:first-child { box-shadow:inset 3px 0 0 var(--acc); }
 const T = new URLSearchParams(location.search).get("t");
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+// Game format shown (cash, expresso, sng, mtt): tournament results are in chips
+let FMT = (() => { try { return localStorage.getItem("ot-fmt") || ""; } catch (e) { return ""; } })();
+const FORMAT_LABELS = () => ({cash: t("Cash games"), expresso: t("Expresso"), sng: t("Sit & Go"), mtt: t("Multi-table tournaments")});
+const chipsMode = () => (META.format || "cash") !== "cash";
+const cur = () => chipsMode() ? t("chips") : "€";
 async function api(path, params = {}, body = null) {
-  const q = new URLSearchParams({...params, t: T});
+  const q = new URLSearchParams({...(FMT ? {fmt: FMT} : {}), ...params, t: T});
   const r = await fetch(`/api/${path}?${q}`, body ? {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body)} : {});
   const data = await r.json().catch(() => ({error: t("unreadable response ({status})", {status: r.status})}));
   if (!r.ok) throw Object.assign(new Error(data.error || r.status), {status: r.status});
   return data;
 }
-const money = v => `${v >= 0 ? "+" : ""}${(v ?? 0).toFixed(2)} €`;
+const money = v => chipsMode() ? `${v >= 0 ? "+" : ""}${Math.round(v ?? 0).toLocaleString(LANG)} ${t("chips")}`
+  : `${v >= 0 ? "+" : ""}${(v ?? 0).toFixed(2)} €`;
 const cls = v => v > 0 ? "pos" : v < 0 ? "neg" : "";
 const SUIT = {s:"♠",h:"♥",d:"♦",c:"♣"};
 const card = c => c ? `<b class="c-${c.slice(-1).toLowerCase()}">${esc(c.slice(0,-1))}${SUIT[c.slice(-1).toLowerCase()]||""}</b>` : "";
@@ -747,14 +771,14 @@ function lineChart(series, unit) {
   const x = i => L + (W - L - R) * i / n, y = v => Tp + (H - Tp - B) * (hi - v) / (hi - lo);
   let g = "";
   for (let k = 0; k <= 4; k++) { const v = lo + (hi - lo) * k / 4;
-    g += `<line class="grid" x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end">${v.toFixed(hi - lo < 2 ? 2 : 1)}</text>`; }
+    g += `<line class="grid" x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end">${v.toFixed(unit === cur() && chipsMode() ? 0 : hi - lo < 2 ? 2 : 1)}</text>`; }
   g += `<line class="zero" x1="${L}" x2="${W-R}" y1="${y(0)}" y2="${y(0)}"/><text x="${W-R}" y="${H-6}" text-anchor="end">${t("{count} hands", {count: n})}</text>`;
   for (const s of series) {
     const step = Math.max(1, Math.floor(s.values.length / 1500));
     const pts = s.values.map((v, i) => i % step === 0 || i === s.values.length - 1 ? `${x(i).toFixed(1)},${y(v).toFixed(1)}` : null).filter(Boolean).join(" ");
     g += `<polyline points="${pts}" fill="none" stroke="${s.color}" stroke-width="${s.width||1.6}"/>`;
   }
-  const legend = series.map(s => `<span><i style="background:${s.color}"></i>${esc(s.name)} <b>${(s.values.at(-1)||0).toFixed(2)} ${unit}</b></span>`).join("");
+  const legend = series.map(s => `<span><i style="background:${s.color}"></i>${esc(s.name)} <b>${(s.values.at(-1)||0).toFixed(unit === cur() && chipsMode() ? 0 : 2)} ${unit}</b></span>`).join("");
   return `<div class="legend">${legend}</div><svg class="chart" viewBox="0 0 ${W} ${H}">${g}</svg>`;
 }
 
@@ -802,7 +826,8 @@ $("#f-go").onclick = () => loadHands();
 $("#h-more").onclick = () => loadHands(true);
 
 let UNIT = "eur", PLAY = null;
-const amt = v => UNIT === "bb" && CURRENT && CURRENT.bb ? `${(v / CURRENT.bb).toFixed(1)} bb` : `${v.toFixed(2)} €`;
+const amt = v => UNIT === "bb" && CURRENT && CURRENT.bb ? `${(v / CURRENT.bb).toFixed(1)} bb`
+  : chipsMode() ? `${Math.round(v).toLocaleString(LANG)} ${t("chips")}` : `${v.toFixed(2)} €`;
 const STREET_NAMES = {preflop: N_("Preflop"), flop: N_("Flop"), turn: N_("Turn"), river: N_("River"), showdown: N_("Showdown"), end: N_("Result")};
 const streetName = st => STREET_NAMES[st] ? t(STREET_NAMES[st]) : st;
 async function openHand(id) {
@@ -1094,7 +1119,7 @@ async function loadEv() {
       <div><span>${t("Luck")}</span><b class="${cls(d.actual - d.ev)}">${money(d.actual - d.ev)}</b></div>
       <div><span>${t("All-ins analysed")}</span><b>${d.allins.length}</b></div>`;
     $("#ev-chart").innerHTML = lineChart([{name:t("Actual winnings"), color:"#30d158", values:d.curve_actual, width:2},
-      {name:t("All-in EV"), color:"#ffa94d", values:d.curve_ev}], "€");
+      {name:t("All-in EV"), color:"#ffa94d", values:d.curve_ev}], cur());
     $("#ev-rows").innerHTML = d.allins.slice().reverse().slice(0, 300).map(a => `<tr class="click" data-id="${esc(a.hand_id)}"><td>${fmtDate(a.played_at)}</td>
       <td>${cards(a.cards)}</td><td>${a.opponents.map(cards).join(" ")}</td><td>${cards(a.board)}</td><td class="n">${(100*a.equity).toFixed(0)} %</td>
       <td class="n ${cls(a.net)}">${money(a.net)}</td><td class="n ${cls(a.ev)}">${money(a.ev)}</td></tr>`).join("");
@@ -1230,7 +1255,7 @@ async function selectPeriod(from, to, kind) {
   const c = await api("calendar/curve", {day_from: from, day_to: to, unit});
   $("#cal-curve").innerHTML = lineChart([{name: t("Without showdown"), color: "#ff453a", values: c.nsd},
     {name: t("At showdown"), color: "#0a84ff", values: c.sd}, {name: t("Winnings"), color: "#30d158", values: c.total, width: 2.2}],
-    unit === "bb" ? "bb" : "€");
+    unit === "bb" ? "bb" : cur());
 }
 $("#cal-prev").onclick = () => { CAL_MONTH = new Date(CAL_MONTH.getFullYear(), CAL_MONTH.getMonth() - 1, 1); drawCalendar(); };
 $("#cal-next").onclick = () => { CAL_MONTH = new Date(CAL_MONTH.getFullYear(), CAL_MONTH.getMonth() + 1, 1); drawCalendar(); };
@@ -1438,7 +1463,7 @@ async function loadDashboard() {
       <span>${ls ? `${new Date(ls.start).toLocaleString(LANG,{dateStyle:"short",timeStyle:"short"})} · ${t("{count} hands", {count: ls.hands})}` : ""}</span></div>`;
   const curve = (c, unit) => lineChart([{name:t("Without showdown"), color:"#ff453a", values:c.nsd},
     {name:t("At showdown"), color:"#0a84ff", values:c.sd}, {name:t("Winnings"), color:"#30d158", values:c.total, width:2.2}], unit);
-  $("#d-money").innerHTML = curve(d.curves.money, "€");
+  $("#d-money").innerHTML = curve(d.curves.money, cur());
   $("#d-bb").innerHTML = curve(d.curves.bb, "bb");
   const sevColor = {high:"var(--neg)", medium:"var(--yel)", low:"var(--muted)"};
   $("#d-leaks").innerHTML = d.leaks.map(l => `<tr><td style="color:${sevColor[l.severity]};width:80px">${esc(t(l.severity))}</td><td>${esc(l.message)}</td></tr>`).join("")
@@ -1562,6 +1587,11 @@ async function loadSettings() {
   langSel.value = SET.language || "auto";
   for (const k of ["hud_theme", "ui_theme", "font_size", "opacity", "min_hands_for_colors", "profile_min_hands", "shown_hands_count"]) $("#st-" + k).value = SET[k];
   $("#st-show_hero").checked = !!SET.show_hero; $("#st-show_profile").checked = SET.show_profile !== false;
+  const formats = SET.game_formats || Object.keys(FORMAT_LABELS());
+  $("#st-formats").innerHTML = Object.entries(FORMAT_LABELS()).map(([f, label]) => `<label style="flex-direction:row;gap:8px;align-items:center">
+    <input type="checkbox" value="${f}" ${formats.includes(f) ? "checked" : ""}> ${esc(label)}</label>`).join("");
+  const filt = SET.stats_filter || {};
+  $("#st-f-game").value = filt.game || "same"; $("#st-f-seats").value = filt.seats || "all"; $("#st-f-stakes").value = filt.stakes || "all";
   drawLines(); drawPopupStats();
   $("#st-color-stat").innerHTML = STATS_LIST.filter(s => s.kind !== "count" && s.kind !== "money")
     .map(s => `<option value="${s.key}">${esc(s.label)} — ${esc(s.description)}${SET.colors[s.key] ? " ●" : ""}</option>`).join("");
@@ -1615,7 +1645,9 @@ $("#st-save").onclick = async () => {
   for (const rules of Object.values(SET.colors)) if (rules.length) rules[rules.length - 1][0] = 999999;
   const body = {hud_lines: SET.hud_lines.filter(l => l.length), colors: SET.colors,
     popup_stats: [...document.querySelectorAll("#st-popup input:checked")].map(c => c.value),
-    show_hero: $("#st-show_hero").checked, show_profile: $("#st-show_profile").checked, language: $("#st-language").value};
+    show_hero: $("#st-show_hero").checked, show_profile: $("#st-show_profile").checked, language: $("#st-language").value,
+    game_formats: [...document.querySelectorAll("#st-formats input:checked")].map(c => c.value),
+    stats_filter: {game: $("#st-f-game").value, seats: $("#st-f-seats").value, stakes: $("#st-f-stakes").value}};
   for (const k of ["hud_theme", "ui_theme", "font_size", "opacity", "min_hands_for_colors", "profile_min_hands", "shown_hands_count"]) body[k] = $("#st-" + k).value;
   const langChanged = body.language !== (SET.language || "auto");
   try { await api("settings", {}, body); SET.language = body.language;
@@ -1746,6 +1778,26 @@ async function checkUpdates() {
   } catch (e) { /* openTracker closed: try again later */ }
 }
 
+// ---------------- game format ----------------
+function applyFormat() {
+  const counts = META.formats || {};
+  const sel = $("#fmt");
+  sel.innerHTML = Object.entries(FORMAT_LABELS()).filter(([f]) => counts[f] || f === META.format)
+    .map(([f, label]) => `<option value="${f}"${f === META.format ? " selected" : ""}>${esc(label)} (${(counts[f] || 0).toLocaleString(LANG)})</option>`).join("");
+  $("#fmt-pick").hidden = sel.options.length < 2;
+  document.body.classList.toggle("chips", chipsMode());
+  // € in the static labels become chips in tournaments
+  document.querySelectorAll("[data-cur]").forEach(el => {
+    if (el.dataset.eur === undefined) el.dataset.eur = el.textContent;
+    el.textContent = chipsMode() ? el.dataset.eur.replace("€", t("chips")) : el.dataset.eur;
+  });
+}
+$("#fmt").onchange = () => {
+  FMT = $("#fmt").value;
+  try { localStorage.setItem("ot-fmt", FMT); } catch (e) { /* private window */ }
+  location.reload();  // every view, filter and cached list follows the new format
+};
+
 // ---------------- startup ----------------
 (async () => {
   try {
@@ -1759,8 +1811,9 @@ async function checkUpdates() {
     META = await api("meta");
     applyTheme(META.ui_theme);
     $("#who").textContent = `${META.hero || "?"} · ${t("{count} hands in the database", {count: META.hands})}`;
+    applyFormat();
     for (const sel of ["#f-pos", "#g-pos"]) META.positions.forEach(p => $(sel).insertAdjacentHTML("beforeend", `<option>${p}</option>`));
-    for (const sel of ["#f-bb", "#g-bb", "#fd-bb"]) META.stakes.forEach(b => $(sel).insertAdjacentHTML("beforeend", `<option value="${b}">bb ${b} €</option>`));
+    for (const sel of ["#f-bb", "#g-bb", "#fd-bb"]) META.stakes.forEach(b => $(sel).insertAdjacentHTML("beforeend", `<option value="${b}">bb ${b} ${esc(cur())}</option>`));
     show(location.hash.slice(1) || "dashboard");
     setInterval(checkUpdates, 8000);
   } catch (e) { document.querySelector("main").innerHTML = `<section><p class="err">${esc(t("Cannot reach openTracker: {error}.", {error: e.message}))}

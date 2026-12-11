@@ -116,14 +116,13 @@ Seat 3: C won 30
 """
 
 
-def test_tournaments_skipped_by_default(tmp_path):
+def test_tournaments_imported_unless_left_out(tmp_path):
     (tmp_path / "t.txt").write_text(TOURNAMENT_HAND, encoding="utf-8")
-    db = Database(":memory:")
     hand = next(iter_hands(TOURNAMENT_HAND))
     assert hand.is_tournament and not hand.is_cash
-    assert HistoryWatcher(db, [tmp_path]).poll() == []
-    db2 = Database(":memory:")
-    assert len(HistoryWatcher(db2, [tmp_path], include_tournaments=True).poll()) == 1
+    assert len(HistoryWatcher(Database(":memory:"), [tmp_path]).poll()) == 1
+    assert HistoryWatcher(Database(":memory:"), [tmp_path], formats=["cash"]).poll() == []
+    assert len(HistoryWatcher(Database(":memory:"), [tmp_path], formats=["cash", hand.format]).poll()) == 1
 
 
 def test_play_money_skipped_by_default(tmp_path):

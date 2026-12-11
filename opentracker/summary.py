@@ -107,6 +107,7 @@ class ShownHand:
     net: float
     net_bb: float
     bb: float
+    format: str = "cash"  # tournaments: net is in chips
 
 
 def shown_hands(hand: Hand) -> list[ShownHand]:
