@@ -707,6 +707,7 @@ tbody tr.sel td:first-child { box-shadow:inset 3px 0 0 var(--acc); }
       <div id="trn-out"></div>
     </div>
     <div id="trn-mistakes" class="card" hidden></div>
+    <div id="trn-history" class="card" hidden></div>
   </section>
 </div>
 
@@ -2245,14 +2246,42 @@ $("#pfs-rand").onclick = pfRandom;
 // ---------------- trainer ----------------
 const TRN = {spot: null, done: false, right: 0, total: 0, lost: 0, lostIcm: 0, timer: null, next: null, nextKey: ""};
 const trnMix = () => $("#trn-model").value === "random";
-function trnReset() { TRN.right = TRN.total = TRN.lost = TRN.lostIcm = 0; TRN.mistakes = []; trnScore(); trnMistakes(); }
+function trnReset() { TRN.right = TRN.total = TRN.lost = TRN.lostIcm = 0; TRN.mistakes = []; TRN.replay = []; trnScore(); trnMistakes(); }
 function trnMistakes() {
   const list = TRN.mistakes || [];
   $("#trn-mistakes").hidden = !list.length;
-  $("#trn-mistakes").innerHTML = `<h3>${esc(t("Your mistakes this session"))}</h3>` + list.map((m, k) =>
+  $("#trn-mistakes").innerHTML = `<h3>${esc(t("Your mistakes this session"))}</h3>
+    <p><button class="b p" id="trn-replay">${esc(t("Replay my mistakes"))}</button></p>` + list.map((m, k) =>
     `<p>${esc(`${m.spot.hand} · ${m.spot.seat} · ${m.spot.kind === "push" ? t("Push or fold") : t("Call or fold")} · −${trnUnit(m.cost.toFixed(2), m.spot.unit === "icm")}`)}
       <button class="b" data-m="${k}">${esc(t("See it in the solver"))}</button></p>`).join("");
   document.querySelectorAll("#trn-mistakes [data-m]").forEach(b => b.onclick = () => pfFromSpot(list[+b.dataset.m].spot));
+  if (list.length) $("#trn-replay").onclick = () => { TRN.replay = [...list].reverse().map(m => m.spot); trnNext(); };
+}
+// the history kept between sessions: counters only, per mode, situation and seat
+const TRN_MODELS = {chips: () => t("Chips"), icm: () => t("ICM"), bounty: () => t("Bounties"), icm_bounty: () => t("ICM with bounties")};
+async function trnHistory(h) {
+  try { h = h && h.models ? h : await api("equity/trainer/history"); } catch (e) { return; }
+  $("#trn-history").hidden = !h.total;
+  if (!h.total) return;
+  const lost = r => [r.bb ? `${(r.bb / r.n).toFixed(2)} bb` : "", r.icm ? t("{value} % of the prize pool", {value: (r.icm / r.n).toFixed(3)}) : ""]
+    .filter(Boolean).join(" + ") || "0";
+  const table = (title, rows, label) => `<table><thead><tr><th>${esc(title)}</th><th class="n">${esc(t("Spots"))}</th>
+    <th class="n">${esc(t("Right answers"))}</th><th class="n">${esc(t("EV given away per spot"))}</th></tr></thead><tbody>`
+    + rows.map(r => `<tr><td>${esc(label(r.name))}</td><td class="n">${r.n}</td><td class="n">${r.pct.toFixed(0)} %</td><td class="n">${esc(lost(r))}</td></tr>`).join("")
+    + "</tbody></table>";
+  const kind = k => k === "push" ? t("Push or fold") : t("Call or fold");
+  const w = h.weakest;
+  $("#trn-history").innerHTML = `<h3>${esc(t("Your history"))}</h3>
+    <p class="note">${esc(t("{count} answers since the start, kept between sessions: counters only, no hands.", {count: h.total}))}</p>
+    ${w ? `<p><b>${esc(t("Your weakest spot: {situation} in the {seat}, {pct} % right over {count} spots.", {situation: kind(w.kind), seat: w.seat, pct: w.pct.toFixed(0), count: w.n}))}</b></p>` : ""}
+    <div class="scroll">${table(t("Results in"), h.models, m => (TRN_MODELS[m] || (() => m))())}</div>
+    <div class="scroll">${table(t("Situation"), h.kinds, kind)}</div>
+    <div class="scroll">${table(t("Position"), h.seats, x => x)}</div>
+    <p><button class="b" id="trn-history-reset">${esc(t("Reset the history"))}</button></p>`;
+  $("#trn-history-reset").onclick = async () => {
+    if (!confirm(t("Reset the trainer history? Your counters will be lost."))) return;
+    trnHistory(await api("equity/trainer/history/reset", {}, {}));
+  };
 }
 const trnIcm = () => $("#trn-model").value.startsWith("icm");
 const trnUnit = (v, icm) => icm ? t("{value} % of the prize pool", {value: v}) : `${v} bb`;
@@ -2305,6 +2334,7 @@ function trnPrefetch() {
 }
 async function trnNext() {
   clearInterval(TRN.timer);
+  if (TRN.replay && TRN.replay.length) { const r = TRN.replay.shift(); r.replayed = true; trnShow(r); return; }
   let s;
   $("#trn-next").disabled = $("#trn-rand").disabled = true;
   const key = trnKey();
@@ -2318,6 +2348,9 @@ async function trnNext() {
     if (showLock("trn", e)) { $("#trn-body").style.display = "none"; return; }
     $("#trn-out").innerHTML = `<p class="err">${esc(e.message)}</p>`; return;
   } finally { clearTimeout(slow); $("#trn-next").disabled = $("#trn-rand").disabled = false; }
+  trnShow(s);
+}
+function trnShow(s) {
   TRN.spot = s; TRN.done = false;
   $("#trn-next").textContent = t("Next spot");
   $("#trn-card").hidden = false;
@@ -2336,7 +2369,8 @@ async function trnNext() {
     : esc(t("{players} players · {stack} bb each · ante {ante} % of the big blind", {players: s.players, stack: s.stack, ante}));
   const kindOfBounty = !s.bounties ? "" : s.progressive ? t("Progressive bounties (PKO): half paid right away.")
     : $("#trn-pko").value === "mixed" || trnMix() ? t("Fixed bounties: paid in full right away.") : "";
-  $("#trn-spot").innerHTML = `<p class="note">${table}${kindOfBounty ? `<br><b>${esc(kindOfBounty)}</b>` : ""}</p><b>${esc(s.kind === "push"
+  const replay = s.replayed ? `<p class="note"><b>${esc(t("Replay of a mistake: {left} left after this one.", {left: TRN.replay.length}))}</b></p>` : "";
+  $("#trn-spot").innerHTML = `${replay}<p class="note">${table}${kindOfBounty ? `<br><b>${esc(kindOfBounty)}</b>` : ""}</p><b>${esc(s.kind === "push"
     ? t("Everyone folds to you in the {seat}.", {seat: s.seat})
     : t("The {against} goes all-in, everyone else folds. You are in the {seat}.", {against: s.against, seat: s.seat}))}</b>`;
   $("#trn-hand").innerHTML = cards(s.cards);
@@ -2344,7 +2378,7 @@ async function trnNext() {
   $("#trn-actions").innerHTML = `<button class="b p" data-a="${go}">${go === "push" ? t("Push") : t("Call")}</button><button class="b" data-a="fold">${t("Fold")}</button>`;
   document.querySelectorAll("#trn-actions [data-a]").forEach(b => b.onclick = () => trnAnswer(b.dataset.a));
   $("#trn-out").innerHTML = "";
-  trnPrefetch();
+  if (!s.replayed) trnPrefetch();
   const secs = +$("#trn-timer").value;
   $("#trn-bar").hidden = !secs;
   if (secs) {
@@ -2363,7 +2397,12 @@ function trnAnswer(choice) {
   const right = choice === s.best;
   const cost = choice === null ? Math.abs(s.ev) : right ? 0 : Math.abs(s.ev);
   TRN.total++; if (right) TRN.right++;
-  if (cost > 0) { TRN.mistakes = [{spot: s, cost}, ...(TRN.mistakes || [])].slice(0, 30); trnMistakes(); }
+  const mistakes = TRN.mistakes || [];
+  if (cost > 0 && !mistakes.some(m => m.spot === s)) TRN.mistakes = [{spot: s, cost}, ...mistakes].slice(0, 30);
+  if (right && s.replayed) TRN.mistakes = mistakes.filter(m => m.spot !== s);
+  trnMistakes();
+  api("equity/trainer/result", {}, {model: s.model, kind: s.kind, seat: s.seat, right, cost})
+    .then(trnHistory, () => {});
   if (s.unit === "icm") TRN.lostIcm += cost; else TRN.lost += cost;
   const icm = s.unit === "icm", ev = trnUnit(`${s.ev >= 0 ? "+" : ""}${s.ev.toFixed(2)}`, icm);
   const verdict = choice === null ? t("Too slow.") : right ? t("Right.") : t("Not quite.");
@@ -2400,7 +2439,7 @@ document.addEventListener("keydown", e => {
   else if (TRN.spot && !TRN.done && k === "f") trnAnswer("fold");
 });
 
-const LOADERS = {dashboard: loadDashboard, pushfold: loadPushfold, trainer: async () => { showLock("trn"); trnGames(); trnScore(); }, gtoreview: loadGtoReview, gto: loadGtoSpots, postflop: loadPostflop, settings: loadSettings, opponents: loadOpponents, progress: async () => { await loadGoals(); loadCompare(); }, hands: async () => { await loadMarkTags(); loadHands(); }, ranges: loadRanges, ev: loadEv, sessions: async () => { await loadGuard(); loadSessions(); }, stats: loadCustom,
+const LOADERS = {dashboard: loadDashboard, pushfold: loadPushfold, trainer: async () => { showLock("trn"); trnGames(); trnScore(); trnHistory(); }, gtoreview: loadGtoReview, gto: loadGtoSpots, postflop: loadPostflop, settings: loadSettings, opponents: loadOpponents, progress: async () => { await loadGoals(); loadCompare(); }, hands: async () => { await loadMarkTags(); loadHands(); }, ranges: loadRanges, ev: loadEv, sessions: async () => { await loadGuard(); loadSessions(); }, stats: loadCustom,
   equity: () => {}, tools: async () => { await loadBackups(); loadShare(); loadUpdates(); },
   calendar: loadCalendar, field: loadField, autonotes: loadAutoNotes};
 

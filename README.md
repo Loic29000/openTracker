@@ -107,7 +107,7 @@ GPL. Everyone runs their own copy at home.
   blinds, as a 13 x 13 chart with the EV of each hand, in chips, with ICM (each player's stack and
   the prizes, for sit and go bubbles and final tables), with bounties (knockout tournaments, fixed or
   progressive) or with both, plus a button that draws a random table in the chosen mode, and the range in short notation, ready to copy. And a trainer that deals random short-stack
-  spots, in chips, with ICM (sit and go and final tables), with bounties (knockout tables, fixed or progressive) or with both, with a random spot button too, or a random mode that mixes them spot by spot, and scores your choices against it, with your mistakes of the session one click away from their chart in the solver. The study tools are **refused while a Winamax table is
+  spots, in chips, with ICM (sit and go and final tables), with bounties (knockout tables, fixed or progressive) or with both, with a random spot button too, or a random mode that mixes them spot by spot, and scores your choices against it, with your mistakes of the session one click away from their chart in the solver or to replay, and a history kept between sessions that shows your weakest spot. The study tools are **refused while a Winamax table is
   open**.
 
 **Everyday comfort**
@@ -309,6 +309,7 @@ Stats by street (`bet_f`, `fvb_t`…), fold versus bet size (`fv_small`, `fv_med
 | v1.16.0 | Trainer: random spot, with fixed or PKO bounties |
 | v1.17.0 | Trainer: random mode mixing chips, ICM and bounties |
 | v1.18.0 | Trainer spots and mistakes in the solver, range in short notation |
+| v1.19.0 | Trainer: replay your mistakes, history kept between sessions |
 | next | Translations reviewed by native speakers (help welcome, see [CONTRIBUTING](CONTRIBUTING.md)) |
 | later | Ideas from the community: tell us in the [issues](https://github.com/loic29000/openTracker/issues/new/choose) |
 

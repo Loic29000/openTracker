@@ -263,3 +263,47 @@ def test_mixed_bounty_spots():
     assert kinds == {True, False}  # both kinds come up
     with pytest.raises(ValueError):
         pf.trainer_spot("sng", "easy", "both", rng, model="bounty", progressive="sometimes")
+
+
+def test_trainer_history(tmp_path, monkeypatch):
+    from opentracker import trainer_history as th
+    from opentracker.config import DEFAULT_CONFIG
+    from opentracker.db import Database
+    from opentracker.web import routes
+    from opentracker.web.server import AnalysisApp, ApiError
+
+    monkeypatch.setattr(th, "_path", lambda: tmp_path / "history.json")
+    assert th.summary() == {"total": 0, "models": [], "kinds": [], "seats": [], "weakest": None}
+    for k in range(12):
+        th.record("chips", "push", "SB", k % 3 == 0, 0 if k % 3 == 0 else 0.5)
+        th.record("icm_bounty", "call", "BB", True, 0)
+    th.record("icm", "call", "BB", False, 0.25)
+    s = th.summary()
+    assert s["total"] == 25
+    assert [r["name"] for r in s["models"]] == ["chips", "icm", "icm_bounty"]
+    sb = next(r for r in s["seats"] if r["name"] == "SB")
+    assert (sb["n"], sb["right"], sb["bb"], sb["icm"]) == (12, 4, 4.0, 0)
+    bb = next(r for r in s["seats"] if r["name"] == "BB")
+    assert (bb["n"], bb["icm"]) == (13, 0.25)
+    assert s["weakest"]["kind"] == "push" and s["weakest"]["seat"] == "SB"
+    for bad in (("cash", "push", "SB"), ("chips", "raise", "SB"), ("chips", "push", "UTG+9")):
+        with pytest.raises(ValueError):
+            th.record(*bad, True, 0)
+    with pytest.raises(ValueError):
+        th.record("chips", "push", "SB", False, -1)
+
+    Database(tmp_path / "x.db").close()
+    app = AnalysisApp(tmp_path / "x.db", dict(DEFAULT_CONFIG), table_open=lambda: False)
+    routes.install(app)
+    app.handle("POST", "/api/equity/trainer/result", {}, {"model": "bounty", "kind": "call", "seat": "CO", "right": False, "cost": 1.5})
+    _, h = app.handle("GET", "/api/equity/trainer/history", {}, None)
+    assert h["total"] == 26
+    with pytest.raises(ApiError):
+        app.handle("POST", "/api/equity/trainer/result", {}, {"model": "bounty", "kind": "call", "seat": "XX"})
+    _, h = app.handle("POST", "/api/equity/trainer/history/reset", {}, None)
+    assert h["total"] == 0
+    playing = AnalysisApp(tmp_path / "x.db", dict(DEFAULT_CONFIG), table_open=lambda: True)
+    routes.install(playing)
+    with pytest.raises(ApiError) as err:
+        playing.handle("GET", "/api/equity/trainer/history", {}, None)
+    assert err.value.status == 423

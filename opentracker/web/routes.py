@@ -738,6 +738,32 @@ def install(app: AnalysisApp) -> None:
         except ValueError:
             raise ApiError(HTTPStatus.BAD_REQUEST, _("Unknown trainer setting."))
 
+    @app.route("POST /api/equity/trainer/result")
+    def trainer_result(app, _id, _query, body):
+        """Count one trainer answer in the history kept between sessions."""
+        from opentracker import trainer_history
+        _study_allowed(app)
+        body = body or {}
+        try:
+            trainer_history.record(str(body.get("model")), str(body.get("kind")), str(body.get("seat")),
+                                   bool(body.get("right")), float(body.get("cost", 0)))
+        except (TypeError, ValueError):
+            raise ApiError(HTTPStatus.BAD_REQUEST, _("Unknown trainer setting."))
+        return "json", {"ok": True}
+
+    @app.route("GET /api/equity/trainer/history")
+    def trainer_history_view(app, _id, _query, _body):
+        from opentracker import trainer_history
+        _study_allowed(app)
+        return "json", trainer_history.summary()
+
+    @app.route("POST /api/equity/trainer/history/reset")
+    def trainer_history_reset(app, _id, _query, _body):
+        from opentracker import trainer_history
+        _study_allowed(app)
+        trainer_history.reset()
+        return "json", trainer_history.summary()
+
     @app.route("POST /api/equity/icm")
     def icm_calc(app, _id, query, body):
         """ICM and risk premium of a tournament spot: study material, refused
