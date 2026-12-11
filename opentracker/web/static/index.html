@@ -614,7 +614,8 @@ tbody tr.sel td:first-child { box-shadow:inset 3px 0 0 var(--acc); }
     <div class="filters">
       <label>Players <select id="pfs-players"></select></label>
       <label>Results in <select id="pfs-model"><option value="chips">Chips (same stack for everyone)</option>
-        <option value="icm">ICM (each stack and the prizes)</option></select></label>
+        <option value="icm">ICM (each stack and the prizes)</option>
+        <option value="bounty">Bounties (knockout tournaments)</option></select></label>
       <label id="pfs-stack-l">Effective stack (bb) <input id="pfs-stack" type="number" min="1" max="25" step="0.5" value="10" style="width:80px"></label>
       <label>Ante (% of the big blind) <select id="pfs-ante"><option value="0">0</option><option value="10">10</option>
         <option value="12.5" selected>12.5</option><option value="15">15</option><option value="20">20</option><option value="25">25</option></select></label>
@@ -625,10 +626,14 @@ tbody tr.sel td:first-child { box-shadow:inset 3px 0 0 var(--acc); }
     </div>
     <div class="filters" id="pfs-icm" style="display:none">
       <span id="pfs-stacks" style="display:contents"></span>
-      <label>Prizes (in order, any unit) <input id="pfs-payouts" type="text" value="50, 30, 20" style="width:160px"></label>
+      <label id="pfs-payouts-l">Prizes (in order, any unit) <input id="pfs-payouts" type="text" value="50, 30, 20" style="width:160px"></label>
     </div>
+    <div class="filters" id="pfs-ko" style="display:none"><span id="pfs-bounties" style="display:contents"></span></div>
     <p class="note" id="pfs-icm-note" style="display:none">Every player still in the tournament must be at this table: ICM shares
       the prizes among the stacks entered here.</p>
+    <p class="note" id="pfs-ko-note" style="display:none">Each bounty is what busting that player pays you right away, in big
+      blinds worth of chips. You can only bust a player you cover, so a bounty counts only against a stack no bigger than
+      yours. Results are in chips, bounties included, without ICM.</p>
     <p class="note" id="pfs-wait" hidden>Computing the equilibrium of this table: a few seconds the first time, then instant.</p>
     <div id="pfs-sum" class="kpis"></div>
     <div class="grid13" id="pfs-grid"></div>
@@ -2046,9 +2051,12 @@ function pfSeats() {
 }
 const PF_PRIZES = {2: "100", 3: "65, 35"};
 function pfStacks() {
-  const icm = $("#pfs-model").value === "icm", n = +$("#pfs-players").value, names = pfPositions(n);
-  $("#pfs-icm").style.display = $("#pfs-icm-note").style.display = icm ? "" : "none";
-  $("#pfs-stack-l").style.display = icm ? "none" : "";
+  const model = $("#pfs-model").value, icm = model === "icm", ko = model === "bounty";
+  const n = +$("#pfs-players").value, names = pfPositions(n);
+  $("#pfs-icm").style.display = icm || ko ? "" : "none";
+  $("#pfs-icm-note").style.display = $("#pfs-payouts-l").style.display = icm ? "" : "none";
+  $("#pfs-ko").style.display = $("#pfs-ko-note").style.display = ko ? "" : "none";
+  $("#pfs-stack-l").style.display = icm || ko ? "none" : "";
   const old = [...$("#pfs-stacks").querySelectorAll("input")].map(i => i.value);
   if (old.length !== n) {
     const v = $("#pfs-stack").value || "10";
@@ -2056,6 +2064,10 @@ function pfStacks() {
       <input type="number" min="1" max="50" step="0.5" value="${esc(old[i] || v)}" style="width:72px"></label>`).join("");
     $("#pfs-payouts").value = PF_PRIZES[n] || "50, 30, 20";
   }
+  const oldB = [...$("#pfs-bounties").querySelectorAll("input")].map(i => i.value);
+  if (oldB.length !== n)
+    $("#pfs-bounties").innerHTML = names.map((p, i) => `<label>${esc(t("{seat} bounty (bb)", {seat: p}))}
+      <input type="number" min="0" max="100" step="0.5" value="${esc(oldB[i] || "3")}" style="width:72px"></label>`).join("");
 }
 async function loadPushfold() {
   if (!$("#pfs-players").options.length) {
@@ -2069,11 +2081,11 @@ async function drawPushfold() {
   $("#pfs-wait").hidden = false;
   let c;
   try {
-    const icm = $("#pfs-model").value === "icm";
+    const model = $("#pfs-model").value, list = id => [...$(id).querySelectorAll("input")].map(i => i.value).join(",");
     c = await api("equity/pushfold", {players: $("#pfs-players").value, stack: $("#pfs-stack").value, ante: $("#pfs-ante").value,
       seat: $("#pfs-seat").value, ...(call ? {against: $("#pfs-against").value} : {}),
-      ...(icm ? {stacks: [...$("#pfs-stacks").querySelectorAll("input")].map(i => i.value).join(","),
-                 payouts: $("#pfs-payouts").value} : {})});
+      ...(model === "icm" ? {stacks: list("#pfs-stacks"), payouts: $("#pfs-payouts").value} : {}),
+      ...(model === "bounty" ? {stacks: list("#pfs-stacks"), bounties: list("#pfs-bounties")} : {})});
     showLock("pfs"); $("#pfs-body").style.display = "";
   } catch (e) {
     $("#pfs-wait").hidden = true;

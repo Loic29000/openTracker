@@ -312,11 +312,12 @@ def solve(players: int, stack: float, ante: float,
 
 
 def chart(players: int, stack: float, ante: float, seat: int, against: int | None = None,
-          stacks: list[float] | None = None, payouts: list[float] | None = None) -> dict:
+          stacks: list[float] | None = None, payouts: list[float] | None = None,
+          bounties: list[float] | None = None) -> dict:
     """The 13 x 13 chart of one seat: pushing when folded to it, or calling a
     push from `against`. Each class: equilibrium frequency and EV compared
     with folding, in bb (chips) or in % of the prize pool (ICM)."""
-    spot = solve(players, stack, ante, stacks, payouts)
+    spot = solve(players, stack, ante, stacks, payouts, bounties)
     names = positions(players)
     if against is None:
         if not 0 <= seat < players - 1:
@@ -332,7 +333,7 @@ def chart(players: int, stack: float, ante: float, seat: int, against: int | Non
     scale, digits = (100, 3) if icm else (1, 3)
     return {
         "players": players, "stack": spot.stack, "ante": ante, "positions": names,
-        "stacks": spot.stacks, "unit": "icm" if icm else "bb",
+        "stacks": spot.stacks, "unit": "icm" if icm else "bb", "bounties": spot.bounties,
         "equities": [round(100 * v, 2) for v in spot.now] if icm else None,
         "seat": names[seat], "against": names[against] if against is not None else None,
         "cells": [{"hand": CLASSES[h], "freq": round(freq[h], 3), "ev": round(scale * ev[h], digits)} for h in range(169)],

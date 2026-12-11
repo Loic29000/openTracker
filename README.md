@@ -104,8 +104,8 @@ GPL. Everyone runs their own copy at home.
 - An equity calculator, and an ICM and risk premium calculator for sit and go, Expresso and final
   tables.
 - A push/fold solver: the Nash equilibrium of short-stack play, from 2 to 9 players and 1 to 25 big
-  blinds, as a 13 x 13 chart with the EV of each hand, in chips or with ICM (each player's stack and
-  the prizes, for sit and go bubbles and final tables). And a trainer that deals random short-stack
+  blinds, as a 13 x 13 chart with the EV of each hand, in chips, with ICM (each player's stack and
+  the prizes, for sit and go bubbles and final tables) or with bounties (knockout tournaments). And a trainer that deals random short-stack
   spots, in chips, with ICM (sit and go and final tables) or with bounties (knockout tables), and scores your choices against it. The study tools are **refused while a Winamax table is
   open**.
 
@@ -297,6 +297,7 @@ Stats by street (`bet_f`, `fvb_t`…), fold versus bet size (`fv_small`, `fv_med
 | v1.5.0 | ICM in the push/fold solver, a stack for each player |
 | v1.6.0 | ICM in the push/fold trainer |
 | v1.7.0 | Bounty spots in the push/fold trainer |
+| v1.8.0 | Bounties in the push/fold solver |
 | next | Translations reviewed by native speakers (help welcome, see [CONTRIBUTING](CONTRIBUTING.md)) |
 | later | Ideas from the community: tell us in the [issues](https://github.com/loic29000/openTracker/issues/new/choose) |
 

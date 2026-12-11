@@ -686,7 +686,7 @@ def install(app: AnalysisApp) -> None:
     def pushfold_chart(app, _id, query, _body):
         """Push/fold equilibrium chart of one seat: study material, refused
         while a Winamax table is open."""
-        from opentracker.pushfold import MAX_PLAYERS, MAX_SEAT_STACK, chart, normalise_payouts
+        from opentracker.pushfold import MAX_BOUNTY, MAX_PLAYERS, MAX_SEAT_STACK, chart, normalise_payouts
         _study_allowed(app)
         try:
             players = int(query.get("players") or 9)
@@ -710,7 +710,13 @@ def install(app: AnalysisApp) -> None:
         if stacks and len(stacks) != players or stacks and not all(1 <= x <= MAX_SEAT_STACK for x in stacks):
             raise ApiError(HTTPStatus.BAD_REQUEST, _("Give each player a stack from 1 to 50 bb."))
         try:
-            return "json", chart(players, stack, ante, seat, against, stacks, payouts)
+            bounties = [float(x) for x in (query.get("bounties") or "").replace(";", ",").split(",") if x.strip()] or None
+            if bounties and (payouts or len(bounties) != players or not all(0 <= x <= MAX_BOUNTY for x in bounties)):
+                raise ValueError
+        except ValueError:
+            raise ApiError(HTTPStatus.BAD_REQUEST, _("Give each player a bounty from 0 to 100 bb."))
+        try:
+            return "json", chart(players, stack, ante, seat, against, stacks, payouts, bounties)
         except ValueError:
             raise ApiError(HTTPStatus.BAD_REQUEST,
                            _("Choose 2 to 9 players, a stack from 1 to 25 bb, an ante from 0 to 50 % and a seat that can act."))

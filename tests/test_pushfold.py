@@ -191,3 +191,23 @@ def test_bounty_trainer_spots():
     assert s["best"] == (("push" if s["kind"] == "push" else "call") if s["ev"] > 0 else "fold")
     with pytest.raises(ValueError):
         pf.trainer_spot("expresso", "easy", "push", rng, model="bounty")
+
+
+def test_bounty_chart_route(tmp_path):
+    from opentracker.config import DEFAULT_CONFIG
+    from opentracker.db import Database
+    from opentracker.web import routes
+    from opentracker.web.server import AnalysisApp, ApiError
+
+    Database(tmp_path / "x.db").close()
+    app = AnalysisApp(tmp_path / "x.db", dict(DEFAULT_CONFIG), table_open=lambda: False)
+    routes.install(app)
+    q = {"players": "3", "ante": "0", "seat": "2", "against": "1", "stacks": "20, 6, 20", "bounties": "3, 3, 3"}
+    _, c = app.handle("GET", "/api/equity/pushfold", q, None)
+    assert c["bounties"] == [3, 3, 3] and c["unit"] == "bb"
+    _, plain = app.handle("GET", "/api/equity/pushfold", {**q, "bounties": ""}, None)
+    assert plain["bounties"] is None and c["range"] > plain["range"]  # the BB covers the short stack: calls wider
+    for bad in ({"bounties": "3, 3"}, {"bounties": "3, 3, 300"}, {"payouts": "65, 35"}):
+        with pytest.raises(ApiError) as err:
+            app.handle("GET", "/api/equity/pushfold", {**q, **bad}, None)
+        assert err.value.status == 400
