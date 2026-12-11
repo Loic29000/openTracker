@@ -106,7 +106,7 @@ GPL. Everyone runs their own copy at home.
 - A push/fold solver: the Nash equilibrium of short-stack play, from 2 to 9 players and 1 to 25 big
   blinds, as a 13 x 13 chart with the EV of each hand, in chips, with ICM (each player's stack and
   the prizes, for sit and go bubbles and final tables), with bounties (knockout tournaments, fixed or
-  progressive) or with both. And a trainer that deals random short-stack
+  progressive) or with both, plus a button that draws a random table in the chosen mode. And a trainer that deals random short-stack
   spots, in chips, with ICM (sit and go and final tables), with bounties (knockout tables, fixed or progressive) or with both, and scores your choices against it. The study tools are **refused while a Winamax table is
   open**.
 
@@ -305,6 +305,7 @@ Stats by street (`bet_f`, `fvb_t`…), fold versus bet size (`fv_small`, `fv_med
 | v1.12.0 | Trainer: fixed and progressive bounties mixed at random |
 | v1.13.0 | Trainer: bounty type right in the ICM mode |
 | v1.14.0 | Solver: bounty type right in the ICM mode |
+| v1.15.0 | Solver: random spot, with fixed or PKO bounties |
 | next | Translations reviewed by native speakers (help welcome, see [CONTRIBUTING](CONTRIBUTING.md)) |
 | later | Ideas from the community: tell us in the [issues](https://github.com/loic29000/openTracker/issues/new/choose) |
 

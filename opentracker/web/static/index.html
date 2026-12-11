@@ -623,6 +623,7 @@ tbody tr.sel td:first-child { box-shadow:inset 3px 0 0 var(--acc); }
       <label>My seat <select id="pfs-seat"></select></label>
       <label id="pfs-against-l">All-in from <select id="pfs-against"></select></label>
       <button class="b p" id="pfs-go">Compute</button>
+      <button class="b" id="pfs-rand" title="Draws a table in the chosen mode: players, stacks, ante, seat and, with bounties, fixed or progressive (PKO).">Random spot</button>
     </div>
     <div class="filters" id="pfs-icm" style="display:none">
       <span id="pfs-stacks" style="display:contents"></span>
@@ -2149,6 +2150,32 @@ $("#pfs-pko").onchange = () => { pfStacks(); drawPushfold(); };
 $("#pfs-seat").onchange = () => { pfSeats(); drawPushfold(); };
 for (const id of ["#pfs-against", "#pfs-ante"]) $(id).onchange = drawPushfold;
 $("#pfs-go").onclick = drawPushfold;
+// a random table in the chosen mode, bounty type (fixed or PKO) included
+function pfRandom() {
+  const pick = list => list[Math.floor(Math.random() * list.length)];
+  const between = (lo, hi) => Math.round((lo + Math.random() * (hi - lo)) * 2) / 2;
+  const model = $("#pfs-model").value, icm = model === "icm", ko = model === "bounty";
+  const n = icm ? pick([3, 4, 5, 6]) : pick(PF_PLAYERS);
+  $("#pfs-players").value = n;
+  $("#pfs-kind").value = pick(["push", "call"]);
+  $("#pfs-ante").value = pick([...$("#pfs-ante").options].map(o => o.value));
+  if (icm || ko) $("#pfs-pko").value = pick(icm ? ["none", "0", "1"] : ["0", "1"]);
+  pfSeats();
+  $("#pfs-seat").value = pick([...$("#pfs-seat").options].map(o => o.value));
+  pfSeats();
+  $("#pfs-against").value = pick([...$("#pfs-against").options].map(o => o.value));
+  $("#pfs-stack").value = between(3, 20);
+  const stacks = [...$("#pfs-stacks").querySelectorAll("input")];
+  stacks.forEach(i => { i.value = between(2, 25); });
+  if (icm) $("#pfs-payouts").value = PF_PRIZES[n] || "50, 30, 20";
+  // bigger stacks tend to carry bigger bounties, as at the tables
+  const bounties = (id, extra) => [...$(id).querySelectorAll("input")]
+    .forEach((i, k) => { i.value = 1 + Math.floor(Math.random() * 5) + (+stacks[k].value > extra ? 1 : 0); });
+  bounties("#pfs-bounties", 20);
+  bounties("#pfs-icm-bounties", 15);
+  drawPushfold();
+}
+$("#pfs-rand").onclick = pfRandom;
 
 // ---------------- trainer ----------------
 const TRN = {spot: null, done: false, right: 0, total: 0, lost: 0, timer: null, next: null, nextKey: ""};
