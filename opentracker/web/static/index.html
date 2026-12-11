@@ -1406,7 +1406,8 @@ function drawHand() {
     g += `<text x="${G.bx}" y="${G.potY}" text-anchor="middle" fill="#fff" font-size="19" font-weight="600" ${shadow}>Pot ${amt(st.pot)}</text>`;
     if (live > 0) g += `<text x="${G.bx}" y="${G.potY + 18}" text-anchor="middle" fill="#fff" fill-opacity=".75" font-size="12.5" ${shadow}>${t("with the current bets: {amount}", {amount: amt(st.pot + live)})}</text>`;
   } else if (live > 0) {
-    g += `<text x="${G.bx}" y="${G.potY}" text-anchor="middle" fill="#fff" font-size="17" font-weight="600" ${shadow}>${t("Current bets {amount}", {amount: amt(live)})}</text>`;
+    // no pot yet (preflop): written across the empty board, clear of the top seats' bets
+    g += `<text x="${G.bx}" y="${G.boardY + G.board * 0.7 + 6}" text-anchor="middle" fill="#fff" font-size="17" font-weight="600" ${shadow}>${t("Current bets {amount}", {amount: amt(live)})}</text>`;
   }
   const bw = G.board, bh = bw * 1.4;
   for (let i = 0; i < 5; i++) {

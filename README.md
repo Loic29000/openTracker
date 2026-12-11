@@ -2,10 +2,10 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/hero-dark.png">
-  <img src="docs/hero-light.png" alt="openTracker: free, open-source poker HUD and tracker for Winamax" width="760">
+  <img src="docs/hero-light.png" alt="openTracker: free, open-source poker HUD and tracker for Winamax and other rooms" width="760">
 </picture>
 
-**A free poker HUD and tracker for Winamax: cash games, Expresso, sit and go and tournaments. No account, no subscription, your hands stay on your PC.**
+**A free poker HUD and tracker for Winamax, PokerStars, GGPoker, iPoker, partypoker / PMU, 888poker and WPN: cash games, Expresso, sit and go and tournaments. No account, no subscription, your hands stay on your PC.**
 
 [![Stars](https://img.shields.io/github/stars/loic29000/openTracker?style=flat-square&labelColor=0c0e12&color=21b5a0)](https://github.com/loic29000/openTracker/stargazers)
 [![Release](https://img.shields.io/github/v/release/loic29000/openTracker?style=flat-square&labelColor=0c0e12&color=21b5a0)](https://github.com/loic29000/openTracker/releases/latest)
@@ -28,21 +28,35 @@
 ## Why openTracker
 
 Trackers like PokerTracker 4 or Hand2Note are great, but they cost money and Winamax support is
-often an afterthought. openTracker does the part most cash-game players actually use (a HUD on
-the tables, the same core stats, and a way to review your game afterwards) for free, under the
-GPL. Everyone runs their own copy at home.
+often an afterthought. openTracker started with Winamax and now reads seven rooms. It does the
+part most players actually use (a HUD on the tables, the same core stats, and a way to review
+your game afterwards) for free, under the GPL. Everyone runs their own copy at home.
 
-- **It reads files, nothing else.** openTracker only reads the hand histories the Winamax client
-  writes to your disk. No screen reading, no clicks, no hooking into the Winamax software.
+- **It reads files, nothing else.** openTracker only reads the hand histories the poker clients
+  write to your disk. No screen reading, no clicks, no hooking into any poker software.
 - **No help during a hand.** There is no real-time advice. The study tools (reference ranges,
-  equity calculator, replayer decision figures) lock themselves as long as a Winamax table is
+  equity calculator, replayer decision figures) lock themselves as long as a poker table is
   open. [What openTracker does while you play](docs/fair-play.md) lists it feature by feature, and
   tests keep it that way.
 - **Your data stays home.** No server, no account, no telemetry. Everything lives in a local
   SQLite database you can back up or delete. The only request to the internet is an optional
   daily check for a new version, off until you say yes.
 - **Checked hand by hand.** Every hand is verified (winnings and pot recalculated against what
-  Winamax wrote) and anything that doesn't add up is flagged.
+  the room wrote) and anything that doesn't add up is flagged.
+
+## A desktop-like app
+
+<p align="center">
+  <img src="docs/app_preview.jpg" alt="The analysis app: the side menu with the My hands group open and two bookmarks, the back and forward buttons, the path My hands › Hand review, the Go to box, the hand list and the replayer" width="820">
+</p>
+
+The analysis app opens in its own window and works like a desktop program:
+
+- a **side menu** grouped by theme (Home, My hands, Progress, Opponents, Study, Settings);
+- **back and forward** through the pages you opened, with the mouse buttons too, and a path of where you are;
+- **Go to…** (Ctrl K): type a few letters to jump to any page or bookmark;
+- **bookmarks**: star a page and it comes back with its room and game format in one click;
+- **quick access** tiles on the home page, a room and a game format picker at the top of every page.
 
 ## Features
 
@@ -74,7 +88,7 @@ GPL. Everyone runs their own copy at home.
 - A dashboard of your own game: winnings in € and in big blinds (with and without showdown),
   all-in EV, results by position, stakes, format and session, and a card for the session in
   progress that updates after each hand.
-- Tournament results read from the summary files Winamax writes: buy-ins, places, prizes, ROI,
+- Tournament results read from the summary files the rooms write: buy-ins, places, prizes, ROI,
   ITM, results by buy-in and the latest tournaments.
 - For each regular opponent, the money that went between you, blinds and multiway pots included.
 - Other rooms: PokerStars, iPoker (Betclic and the other skins), partypoker / PMU, 888poker and
@@ -98,10 +112,6 @@ GPL. Everyone runs their own copy at home.
 - Leak detection against indicative 6-max cash-game ranges, goals and progress tracking, and a
   list of your regular opponents.
 - Custom stats written as formulas over the counters, usable in the HUD and the popup.
-- Navigation like a desktop app: a side menu grouped by theme, back and forward buttons that also
-  follow the mouse and browser buttons, a path of where you are, **Go to…** (Ctrl K) to jump to
-  any page by typing a few letters, quick-access tiles on the home page, and bookmarks that keep a
-  page together with its room and game format.
 
 <p align="center">
   <img src="docs/replayer.jpg" alt="The hand replayer: a top-down poker table with the board, the players' panels, bets and the action of the current step" width="760">
@@ -135,8 +145,11 @@ GPL. Everyone runs their own copy at home.
    [latest release](https://github.com/loic29000/openTracker/releases/latest).
 2. Unzip it anywhere (for example `Documents\openTracker`) and run `openTracker\openTracker.exe`.
    Python is not needed.
-3. In the Winamax client options, make sure hand history recording is turned on. openTracker
-   finds the folder by itself and imports your past hands.
+3. In your poker client's options, make sure hand history recording is turned on (and, for
+   tournaments, the tournament summaries). openTracker finds the usual folders of Winamax,
+   PokerStars, iPoker, partypoker / PMU, 888poker and WPN by itself and imports your past hands;
+   add any other folder in **Settings › Poker rooms**. GGPoker hands are downloaded from
+   PokerCraft and dropped in the import folder shown there.
 4. Open a table: the HUD appears after the first hand. Everything is driven from the openTracker
    icon (a green chip) next to the clock; right-click it. **Installation** in that menu creates
    the shortcuts and can start openTracker with Windows.
@@ -232,7 +245,7 @@ Panel positions are stored in `%APPDATA%\openTracker\layouts.json`.
 ## How it works
 
 ```
-Winamax client ──writes──▶ hand history files
+poker clients ──write──▶ hand history files
                                  │  watched and parsed
                                  ▼
                   openTracker ──▶ SQLite database ──▶ HUD panels on the tables
@@ -240,9 +253,10 @@ Winamax client ──writes──▶ hand history files
                                  └──▶ analysis app (local page on 127.0.0.1)
 ```
 
-- **`opentracker/parser.py`** reads Winamax hand histories and **`watcher.py`** follows the files
-  as the client writes them. Only cash-game hands (regular tables and ESCAPE) are imported by
-  default.
+- **`opentracker/parser.py`** reads Winamax hand histories, **`parser_stars.py`** PokerStars,
+  GGPoker and WPN ones, **`parser_rooms.py`** iPoker, partypoker / PMU and 888poker ones, and
+  **`tournaments.py`** the tournament summaries. **`watcher.py`** follows the files as the clients
+  write them; the game formats to import are chosen in **Settings**.
 - **`stats.py`** computes the PokerTracker-style stats from counters stored per player, so the HUD
   stays fast however many hands you have. **`formulas.py`** evaluates custom stats.
 - **`hud/`** is the PySide6 overlay and tray icon. It finds the table windows by their title
@@ -260,7 +274,8 @@ Winamax client ──writes──▶ hand history files
 | `%APPDATA%\openTracker\config.before-import.json` | Your settings before the last HUD import |
 | `%APPDATA%\openTracker\update_check.json` | When the optional update check last ran |
 | `%APPDATA%\openTracker\updates\` | A downloaded update waiting to be installed, and the last install log |
-| `%APPDATA%\openTracker\layouts.json` | Panel positions |
+| `%APPDATA%\openTracker\layouts.json` | Panel positions, per room and table size |
+| `%APPDATA%\openTracker\bookmarks.json` | Your bookmarks of the analysis app (page names only) |
 | `%APPDATA%\openTracker\opentracker.log` | The log |
 | `%APPDATA%\openTracker\diagnostic\` | Hands that couldn't be read or don't add up |
 | `Documents\openTracker\backups\` | Daily backups (10 kept) |
