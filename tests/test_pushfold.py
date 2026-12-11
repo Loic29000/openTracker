@@ -244,3 +244,14 @@ def test_progressive_bounties():
     assert gain == pytest.approx(0.05 + 0.05 * 19 / 27)  # half in cash, half on the head times the chance to win
     c = pf.chart(3, 10, 0, 2, against=1, stacks=stacks, bounties=[6, 6, 6], progressive=True)
     assert c["progressive"] is True
+
+
+def test_pko_trainer_spots():
+    rng = random.Random(9)
+    for model in ("bounty", "icm_bounty"):
+        s = pf.trainer_spot("sng", "easy", "both", rng, model=model, progressive=True)
+        assert s["progressive"] is True and s["bounties"]
+        assert s["best"] == (("push" if s["kind"] == "push" else "call") if s["ev"] > 0 else "fold")
+    s = pf.trainer_spot("sng", "easy", "both", rng, model="bounty")
+    assert s["progressive"] is False
+    assert pf.trainer_spot("hu", "easy", "push", rng, progressive=True)["progressive"] is False  # no bounties: nothing to change

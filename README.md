@@ -107,7 +107,7 @@ GPL. Everyone runs their own copy at home.
   blinds, as a 13 x 13 chart with the EV of each hand, in chips, with ICM (each player's stack and
   the prizes, for sit and go bubbles and final tables), with bounties (knockout tournaments, fixed or
   progressive) or with both. And a trainer that deals random short-stack
-  spots, in chips, with ICM (sit and go and final tables), with bounties (knockout tables) or with both, and scores your choices against it. The study tools are **refused while a Winamax table is
+  spots, in chips, with ICM (sit and go and final tables), with bounties (knockout tables, fixed or progressive) or with both, and scores your choices against it. The study tools are **refused while a Winamax table is
   open**.
 
 **Everyday comfort**
@@ -301,6 +301,7 @@ Stats by street (`bet_f`, `fvb_t`…), fold versus bet size (`fv_small`, `fv_med
 | v1.8.0 | Bounties in the push/fold solver |
 | v1.9.0 | ICM and bounties together, in the solver and the trainer |
 | v1.10.0 | Progressive bounties (PKO) in the push/fold solver |
+| v1.11.0 | Progressive bounties (PKO) in the push/fold trainer |
 | next | Translations reviewed by native speakers (help welcome, see [CONTRIBUTING](CONTRIBUTING.md)) |
 | later | Ideas from the community: tell us in the [issues](https://github.com/loic29000/openTracker/issues/new/choose) |
 

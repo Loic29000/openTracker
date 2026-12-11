@@ -453,11 +453,12 @@ def deal(cls: int, rng: random.Random) -> str:
 
 
 def trainer_spot(game: str, level: str, situation: str, rng: random.Random | None = None,
-                 model: str = "chips") -> dict:
+                 model: str = "chips", progressive: bool = False) -> dict:
     """A random push/fold question and its answer (EV of each choice).
     model "chips": equal stacks, EV in bb; "icm": a sit and go or final table
     with a stack per player, EV in % of the prize pool; "bounty": a knockout
-    table with a stack and a bounty per player, EV in bb."""
+    table with a stack and a bounty per player, EV in bb; "icm_bounty": both.
+    `progressive`: the bounties are progressive (PKO) instead of fixed."""
     rng = rng or random.Random()
     icm, ko = model in ("icm", "icm_bounty"), model == "bounty"
     games = ICM_GAMES if icm else KO_GAMES if ko else GAMES
@@ -466,7 +467,7 @@ def trainer_spot(game: str, level: str, situation: str, rng: random.Random | Non
         raise ValueError("unknown trainer setting")
     if model == "icm_bounty":
         players, stacks, prizes, bounties, ante = icm_ko_table(game, rng.randrange(ICM_TABLES))
-        spot = solve(players, min(stacks), ante, stacks, prizes, bounties)
+        spot = solve(players, min(stacks), ante, stacks, prizes, bounties, progressive)
         stack = None
     elif icm:
         players, stacks, prizes, ante = icm_table(game, rng.randrange(ICM_TABLES))
@@ -474,7 +475,7 @@ def trainer_spot(game: str, level: str, situation: str, rng: random.Random | Non
         stack = None
     elif ko:
         players, stacks, bounties, ante = ko_table(game, rng.randrange(KO_TABLES))
-        spot = solve(players, min(stacks), ante, stacks, bounties=bounties)
+        spot = solve(players, min(stacks), ante, stacks, bounties=bounties, progressive=progressive)
         stack, prizes = None, None
     else:
         players, offered, ante = GAMES[game]
@@ -499,6 +500,7 @@ def trainer_spot(game: str, level: str, situation: str, rng: random.Random | Non
         "stacks": spot.stacks, "prizes": [round(100 * p, 2) for p in spot.payouts] if icm else None,
         "bounties": None if not spot.bounties else [round(100 * b, 2) for b in spot.bounties] if icm else spot.bounties,
         "equity": round(100 * spot.now[seat], 2) if icm else None,
+        "progressive": spot.progressive is not None,
         "positions": names, "seat": names[seat], "against": names[against] if against is not None else None,
         "hand": CLASSES[cls], "cards": deal(cls, rng),
         # gain of pushing / calling over folding, in bb or in % of the prize pool

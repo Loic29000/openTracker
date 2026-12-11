@@ -661,6 +661,10 @@ tbody tr.sel td:first-child { box-shadow:inset 3px 0 0 var(--acc); }
       stacks, and results are counted in % of the prize pool. Each table is computed the first time it comes up, then instantly.</p>
     <p class="note" id="trn-icmko-note" style="display:none">Bounties are shown in % of the prize pool: what busting that
       player pays you right away, added to your ICM equity. You can only bust a player you cover.</p>
+    <p class="note" id="trn-pko-note" style="display:none">In a progressive knockout, each bounty shown is the player's whole
+      bounty. Busting them pays you half right away; the other half goes on your own bounty, which you only collect by
+      winning the tournament. With ICM, that half counts for your chance of finishing first (your share of the chips). In
+      chips, far from the end, it is not counted.</p>
     <p class="note" id="trn-ko-note" style="display:none">In a knockout tournament, busting a player pays their bounty right
       away. Each bounty is shown in big blinds worth of chips: what you collect when you bust that player. You can only bust
       a player you cover, so bounties make you call and push wider against shorter stacks. Results are in chips, bounties
@@ -670,6 +674,8 @@ tbody tr.sel td:first-child { box-shadow:inset 3px 0 0 var(--acc); }
         <option value="icm">ICM (each stack and the prizes)</option>
         <option value="bounty">Bounties (knockout tournaments)</option>
         <option value="icm_bounty">ICM and bounties (knockout tournaments, late)</option></select></label>
+      <label id="trn-pko-l" style="display:none">Bounty type <select id="trn-pko"><option value="0">Fixed: paid in full right away</option>
+        <option value="1">Progressive (PKO): half right away, half on your own bounty</option></select></label>
       <label>Game <select id="trn-game"><option value="hu">Heads-up</option><option value="expresso">Expresso (3 players)</option>
         <option value="sng" selected>Sit and go (6 players)</option><option value="mtt">Tournament (9 players)</option></select></label>
       <label>Level <select id="trn-level"><option value="easy">Easy</option><option value="medium" selected>Medium</option><option value="hard">Hard</option></select></label>
@@ -2153,9 +2159,14 @@ function trnGames() {
   $("#trn-icm-note").style.display = icm ? "" : "none";
   $("#trn-ko-note").style.display = ko ? "" : "none";
   $("#trn-icmko-note").style.display = $("#trn-model").value === "icm_bounty" ? "" : "none";
+  const bounty = ko || $("#trn-model").value === "icm_bounty";
+  $("#trn-pko-l").style.display = bounty ? "" : "none";
+  $("#trn-pko-note").style.display = bounty && $("#trn-pko").value === "1" ? "" : "none";
 }
 function trnQuery() {
-  return {model: $("#trn-model").value, game: $("#trn-game").value, level: $("#trn-level").value, situation: $("#trn-situation").value};
+  const m = $("#trn-model").value;
+  return {model: m, game: $("#trn-game").value, level: $("#trn-level").value, situation: $("#trn-situation").value,
+    ...((m === "bounty" || m === "icm_bounty") && $("#trn-pko").value === "1" ? {pko: 1} : {})};
 }
 function trnPrefetch() {
   // the next spot is asked for while you think about this one: an ICM table may take a few seconds the first time
@@ -2195,7 +2206,7 @@ async function trnNext() {
       + s.positions.map((p, i) => { const txt = esc(t("{seat} {stack} bb (bounty {bounty} bb)", {seat: p, stack: s.stacks[i], bounty: s.bounties[i]}));
           return p === s.seat ? `<b>${txt}</b>` : txt; }).join(" · ")
     : esc(t("{players} players · {stack} bb each · ante {ante} % of the big blind", {players: s.players, stack: s.stack, ante}));
-  $("#trn-spot").innerHTML = `<p class="note">${table}</p><b>${esc(s.kind === "push"
+  $("#trn-spot").innerHTML = `<p class="note">${table}${s.progressive ? `<br>${esc(t("Progressive bounties (PKO): half paid right away."))}` : ""}</p><b>${esc(s.kind === "push"
     ? t("Everyone folds to you in the {seat}.", {seat: s.seat})
     : t("The {against} goes all-in, everyone else folds. You are in the {seat}.", {against: s.against, seat: s.seat}))}</b>`;
   $("#trn-hand").innerHTML = cards(s.cards);
@@ -2232,6 +2243,7 @@ function trnAnswer(choice) {
 }
 $("#trn-next").onclick = trnNext;
 $("#trn-model").onchange = () => { trnGames(); TRN.right = TRN.total = TRN.lost = 0; TRN.next = null; trnScore(); };
+$("#trn-pko").onchange = () => { trnGames(); TRN.next = null; };
 document.addEventListener("keydown", e => {
   if (CURRENT_VIEW !== "trainer" || ["INPUT", "SELECT", "TEXTAREA"].includes(document.activeElement.tagName)) return;
   const k = e.key.toLowerCase();

@@ -732,7 +732,8 @@ def install(app: AnalysisApp) -> None:
         _study_allowed(app)
         try:
             return "json", trainer_spot(query.get("game") or "sng", query.get("level") or "medium",
-                                        query.get("situation") or "both", model=query.get("model") or "chips")
+                                        query.get("situation") or "both", model=query.get("model") or "chips",
+                                        progressive=query.get("pko") in ("1", "true"))
         except ValueError:
             raise ApiError(HTTPStatus.BAD_REQUEST, _("Unknown trainer setting."))
 
