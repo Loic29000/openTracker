@@ -255,3 +255,11 @@ def test_pko_trainer_spots():
     s = pf.trainer_spot("sng", "easy", "both", rng, model="bounty")
     assert s["progressive"] is False
     assert pf.trainer_spot("hu", "easy", "push", rng, progressive=True)["progressive"] is False  # no bounties: nothing to change
+
+
+def test_mixed_bounty_spots():
+    rng = random.Random(11)
+    kinds = {pf.trainer_spot("sng", "easy", "both", rng, model="bounty", progressive="mixed")["progressive"] for _ in range(12)}
+    assert kinds == {True, False}  # both kinds come up
+    with pytest.raises(ValueError):
+        pf.trainer_spot("sng", "easy", "both", rng, model="bounty", progressive="sometimes")

@@ -453,13 +453,18 @@ def deal(cls: int, rng: random.Random) -> str:
 
 
 def trainer_spot(game: str, level: str, situation: str, rng: random.Random | None = None,
-                 model: str = "chips", progressive: bool = False) -> dict:
+                 model: str = "chips", progressive: bool | str = False) -> dict:
     """A random push/fold question and its answer (EV of each choice).
     model "chips": equal stacks, EV in bb; "icm": a sit and go or final table
     with a stack per player, EV in % of the prize pool; "bounty": a knockout
     table with a stack and a bounty per player, EV in bb; "icm_bounty": both.
-    `progressive`: the bounties are progressive (PKO) instead of fixed."""
+    `progressive`: the bounties are progressive (PKO) instead of fixed;
+    "mixed": each spot draws fixed or progressive at random."""
     rng = rng or random.Random()
+    if progressive == "mixed":
+        progressive = rng.random() < 0.5
+    elif progressive not in (True, False):
+        raise ValueError("unknown trainer setting")
     icm, ko = model in ("icm", "icm_bounty"), model == "bounty"
     games = ICM_GAMES if icm else KO_GAMES if ko else GAMES
     if (model not in ("chips", "icm", "bounty", "icm_bounty") or game not in games

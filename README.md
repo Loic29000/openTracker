@@ -302,6 +302,7 @@ Stats by street (`bet_f`, `fvb_t`…), fold versus bet size (`fv_small`, `fv_med
 | v1.9.0 | ICM and bounties together, in the solver and the trainer |
 | v1.10.0 | Progressive bounties (PKO) in the push/fold solver |
 | v1.11.0 | Progressive bounties (PKO) in the push/fold trainer |
+| v1.12.0 | Trainer: fixed and progressive bounties mixed at random |
 | next | Translations reviewed by native speakers (help welcome, see [CONTRIBUTING](CONTRIBUTING.md)) |
 | later | Ideas from the community: tell us in the [issues](https://github.com/loic29000/openTracker/issues/new/choose) |
 

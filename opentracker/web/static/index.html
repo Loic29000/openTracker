@@ -675,7 +675,8 @@ tbody tr.sel td:first-child { box-shadow:inset 3px 0 0 var(--acc); }
         <option value="bounty">Bounties (knockout tournaments)</option>
         <option value="icm_bounty">ICM and bounties (knockout tournaments, late)</option></select></label>
       <label id="trn-pko-l" style="display:none">Bounty type <select id="trn-pko"><option value="0">Fixed: paid in full right away</option>
-        <option value="1">Progressive (PKO): half right away, half on your own bounty</option></select></label>
+        <option value="1">Progressive (PKO): half right away, half on your own bounty</option>
+        <option value="mixed">Random: fixed or progressive, spot by spot</option></select></label>
       <label>Game <select id="trn-game"><option value="hu">Heads-up</option><option value="expresso">Expresso (3 players)</option>
         <option value="sng" selected>Sit and go (6 players)</option><option value="mtt">Tournament (9 players)</option></select></label>
       <label>Level <select id="trn-level"><option value="easy">Easy</option><option value="medium" selected>Medium</option><option value="hard">Hard</option></select></label>
@@ -2161,12 +2162,12 @@ function trnGames() {
   $("#trn-icmko-note").style.display = $("#trn-model").value === "icm_bounty" ? "" : "none";
   const bounty = ko || $("#trn-model").value === "icm_bounty";
   $("#trn-pko-l").style.display = bounty ? "" : "none";
-  $("#trn-pko-note").style.display = bounty && $("#trn-pko").value === "1" ? "" : "none";
+  $("#trn-pko-note").style.display = bounty && $("#trn-pko").value !== "0" ? "" : "none";
 }
 function trnQuery() {
   const m = $("#trn-model").value;
   return {model: m, game: $("#trn-game").value, level: $("#trn-level").value, situation: $("#trn-situation").value,
-    ...((m === "bounty" || m === "icm_bounty") && $("#trn-pko").value === "1" ? {pko: 1} : {})};
+    ...((m === "bounty" || m === "icm_bounty") && $("#trn-pko").value !== "0" ? {pko: $("#trn-pko").value} : {})};
 }
 function trnPrefetch() {
   // the next spot is asked for while you think about this one: an ICM table may take a few seconds the first time
@@ -2206,7 +2207,9 @@ async function trnNext() {
       + s.positions.map((p, i) => { const txt = esc(t("{seat} {stack} bb (bounty {bounty} bb)", {seat: p, stack: s.stacks[i], bounty: s.bounties[i]}));
           return p === s.seat ? `<b>${txt}</b>` : txt; }).join(" · ")
     : esc(t("{players} players · {stack} bb each · ante {ante} % of the big blind", {players: s.players, stack: s.stack, ante}));
-  $("#trn-spot").innerHTML = `<p class="note">${table}${s.progressive ? `<br>${esc(t("Progressive bounties (PKO): half paid right away."))}` : ""}</p><b>${esc(s.kind === "push"
+  const kindOfBounty = !s.bounties ? "" : s.progressive ? t("Progressive bounties (PKO): half paid right away.")
+    : $("#trn-pko").value === "mixed" ? t("Fixed bounties: paid in full right away.") : "";
+  $("#trn-spot").innerHTML = `<p class="note">${table}${kindOfBounty ? `<br><b>${esc(kindOfBounty)}</b>` : ""}</p><b>${esc(s.kind === "push"
     ? t("Everyone folds to you in the {seat}.", {seat: s.seat})
     : t("The {against} goes all-in, everyone else folds. You are in the {seat}.", {against: s.against, seat: s.seat}))}</b>`;
   $("#trn-hand").innerHTML = cards(s.cards);
