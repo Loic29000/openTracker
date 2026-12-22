@@ -1,0 +1,19 @@
+name: Smoke
+on:
+  push:
+    branches: [claude/poker-hud-winamax-1njcrx]
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        scenario: [fresh, update, blocked]
+    steps:
+      - uses: actions/checkout@v5
+      - run: python -m pip install -q websockets
+      - shell: pwsh
+        run: ./tools/smoke/run.ps1 -Scenario ${{ matrix.scenario }}
